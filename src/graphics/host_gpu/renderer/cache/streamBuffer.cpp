@@ -162,8 +162,18 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 	}
 
 	VmaAllocationInfo allocation_result {};
-	VkBuffer          native_buffer = VK_NULL_HANDLE;
-	const auto        create        = [&] {
+	VkBuffer native_buffer = VK_NULL_HANDLE;
+	// KYTY_DEBUG_FAIL_BUFFER_ALLOC=N (test): fail the first N video-memory attempts.
+	static std::atomic<int64_t> debug_fail_remaining {[] {
+		const auto* value = std::getenv("KYTY_DEBUG_FAIL_BUFFER_ALLOC");
+		return value != nullptr ? std::strtoll(value, nullptr, 10) : int64_t {0};
+	}()};
+	const auto create = [&] {
+		if (allocation_info.usage != VMA_MEMORY_USAGE_AUTO_PREFER_HOST &&
+		    debug_fail_remaining.load(std::memory_order_relaxed) > 0 &&
+		    debug_fail_remaining.fetch_sub(1, std::memory_order_relaxed) > 0) {
+			return vk::Result::eErrorOutOfDeviceMemory;
+		}
 		return static_cast<vk::Result>(vmaCreateBuffer(
 		    graphics.allocator, static_cast<const VkBufferCreateInfo*>(buffer_info), &allocation_info,
 		    &native_buffer, &m_allocation, &allocation_result));
@@ -176,12 +186,23 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 		graphics.LogMemoryBudget();
 		const auto released = graphics.ReleaseRetainedMemory();
 		result              = create();
-		bool over_budget    = false;
+		bool over_budget   = false;
+		bool system_memory = false;
 		if (result != vk::Result::eSuccess) {
 			allocation_info.flags &= ~static_cast<VmaAllocationCreateFlags>(
 			    VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT);
 			result      = create();
 			over_budget = result == vk::Result::eSuccess;
+		}
+		if (result != vk::Result::eSuccess) {
+			// Last resort: keep the game running with a host-visible buffer rather than fail OOM.
+			allocation_info.usage          = VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
+			allocation_info.requiredFlags  = 0;
+			allocation_info.preferredFlags = VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+			allocation_info.flags &= ~static_cast<VmaAllocationCreateFlags>(
+			    VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT);
+			result        = create();
+			system_memory = result == vk::Result::eSuccess;
 		}
 		static std::atomic<uint32_t> reported {0};
 		if (reported.fetch_add(1, std::memory_order_relaxed) < 8) {
@@ -191,8 +212,9 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 			    size, released,
 			    result != vk::Result::eSuccess
 			        ? vk::to_string(result)
-			        : std::string(over_budget ? "created past the budget (may page to system memory)"
-			                                  : "created")));
+			        : std::string(system_memory ? "created in system memory (slower)"
+			                      : over_budget ? "created past the budget (may page to system memory)"
+			                                    : "created")));
 		}
 	}
 	EXIT_NOT_IMPLEMENTED(result != vk::Result::eSuccess);
