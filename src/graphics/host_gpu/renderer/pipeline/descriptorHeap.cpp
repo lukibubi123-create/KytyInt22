@@ -172,9 +172,9 @@ bool DescriptorHeap::Allocate(vk::DescriptorSetLayout layout, Batch& batch) {
 	allocate.pSetLayouts    = layouts.data();
 
 	if (DescriptorFitEnabled()) {
-		// Only the sets the pool has room for; a refusal anyway retires the pool (no retry).
+		// Only the sets the pool has room for, based on the layout's descriptor counts.
 		const auto& needs = LayoutSizes(layout);
-		uint32_t    count = std::min(DescriptorSetBatch, m_free_sets);
+		uint32_t count = std::min(DescriptorSetBatch, m_free_sets);
 		for (const auto& needed: needs) {
 			const auto* free = FindSize(m_free, needed.type);
 			count = std::min(count, free == nullptr ? 0u : free->descriptorCount / needed.descriptorCount);
@@ -184,38 +184,68 @@ bool DescriptorHeap::Allocate(vk::DescriptorSetLayout layout, Batch& batch) {
 		}
 		allocate.descriptorSetCount = count;
 		const auto result = m_graphics.device.allocateDescriptorSets(&allocate, batch.sets.data());
-		if (result != vk::Result::eSuccess) {
-			EXIT_IF(result != vk::Result::eErrorOutOfPoolMemory &&
-			        result != vk::Result::eErrorFragmentedPool);
-			m_free_sets = 0;
-			return false;
-		}
-		m_free_sets -= count;
-		for (const auto& needed: needs) {
-			if (auto* free = FindSize(m_free, needed.type); free != nullptr) {
-				free->descriptorCount -= needed.descriptorCount * count;
-			}
-		}
-		batch.size = count;
-		return true;
-	}
-
-	for (;;) {
-		allocate.descriptorSetCount = batch.allocation;
-		const auto result = m_graphics.device.allocateDescriptorSets(&allocate, batch.sets.data());
 		if (result == vk::Result::eSuccess) {
-			batch.size = batch.allocation;
+			m_free_sets -= count;
+			for (const auto& needed: needs) {
+				if (auto* free = FindSize(m_free, needed.type); free != nullptr) {
+					free->descriptorCount -= needed.descriptorCount * count;
+				}
+			}
+			batch.size = count;
 			return true;
 		}
 		EXIT_IF(result != vk::Result::eErrorOutOfPoolMemory &&
 		        result != vk::Result::eErrorFragmentedPool);
-		if (batch.allocation == 1) {
-			return false;
-		}
-		batch.allocation /= 2;
-	}
-}
 
+		// A refused batch can still leave room for individual sets. Account each success.
+		allocate.descriptorSetCount = 1;
+		batch.size = 0;
+		while (batch.size < count) {
+			const auto fill_result =
+			    m_graphics.device.allocateDescriptorSets(&allocate, &batch.sets[batch.size]);
+			if (fill_result == vk::Result::eSuccess) {
+				batch.size++;
+				m_free_sets--;
+				for (const auto& needed: needs) {
+					if (auto* free = FindSize(m_free, needed.type); free != nullptr) {
+						free->descriptorCount -= needed.descriptorCount;
+					}
+				}
+				continue;
+			}
+			EXIT_IF(fill_result != vk::Result::eErrorOutOfPoolMemory &&
+			        fill_result != vk::Result::eErrorFragmentedPool);
+			m_free_sets = 0;
+			break;
+		}
+		return batch.size != 0;
+	}
+
+	allocate.descriptorSetCount = batch.allocation;
+	const auto result = m_graphics.device.allocateDescriptorSets(&allocate, batch.sets.data());
+	if (result == vk::Result::eSuccess) {
+		batch.size = batch.allocation;
+		return true;
+	}
+	EXIT_IF(result != vk::Result::eErrorOutOfPoolMemory &&
+	        result != vk::Result::eErrorFragmentedPool);
+
+	// Retry individually: some drivers reject a batch while accepting single-set allocations.
+	allocate.descriptorSetCount = 1;
+	batch.size = 0;
+	while (batch.size < DescriptorSetBatch) {
+		const auto fill_result =
+		    m_graphics.device.allocateDescriptorSets(&allocate, &batch.sets[batch.size]);
+		if (fill_result == vk::Result::eSuccess) {
+			batch.size++;
+			continue;
+		}
+		EXIT_IF(fill_result != vk::Result::eErrorOutOfPoolMemory &&
+		        fill_result != vk::Result::eErrorFragmentedPool);
+		break;
+	}
+	return batch.size != 0;
+}
 void DescriptorHeap::CreateDescriptorPool(std::span<const vk::DescriptorPoolSize> custom) {
 	const auto scale = DescriptorPoolScale();
 	auto       sizes = DescriptorPoolSizes;
