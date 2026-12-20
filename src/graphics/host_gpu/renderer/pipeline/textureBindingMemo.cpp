@@ -2,7 +2,6 @@
 #include "common/staticOnce.h"
 
 #include "common/astroHybrid.h"
-
 #include "common/assert.h"
 #include "common/onceValue.h"
 #include "common/profiler.h"
