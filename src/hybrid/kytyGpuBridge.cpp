@@ -26,7 +26,6 @@
 #include "libs/agc.h"
 #include "libs/controller.h"
 #include "loader/symbolDatabase.h"
-#include "loader/timer.h"
 
 #include <SDL3/SDL.h>
 
@@ -234,7 +233,6 @@ void RendererThread() {
 		subsystems.Initialize<Config::Lifecycle>();
 		Config::Load(options);
 		subsystems.Initialize<Log::Lifecycle>();
-		subsystems.Initialize<Loader::Timer::Lifecycle>();
 		subsystems.Initialize<Libs::LibKernel::PthreadLifecycle>();
 		subsystems.Initialize<Profiler::Lifecycle>();
 		subsystems.Initialize<Libs::LibKernel::Memory::Lifecycle>();
