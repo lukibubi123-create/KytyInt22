@@ -817,21 +817,67 @@ void ApiShutdown() {
 }
 
 int ApiRegisterMemory(uint64_t base, uint64_t size, uint32_t flags, const void* alias) {
-	Log(2, "register_memory(0x%llx, 0x%llx, 0x%x, %p): Kyty memory adapter is milestone 2",
+	std::lock_guard lifecycle(g_lifecycle);
+	constexpr uint32_t known_flags = KYTY_GPU_MEMORY_GPU_READ | KYTY_GPU_MEMORY_GPU_WRITE |
+	                                 KYTY_GPU_MEMORY_DIRECT;
+	if (size == 0 || UINT64_MAX - base < size || (flags & ~known_flags) != 0 ||
+	    (flags & (KYTY_GPU_MEMORY_GPU_READ | KYTY_GPU_MEMORY_GPU_WRITE)) == 0) {
+		return KYTY_GPU_E_ARGUMENT;
+	}
+	if (g_state.load(std::memory_order_acquire) != State::Graphics) {
+		return KYTY_GPU_E_STATE;
+	}
+	// The libkernel map entry points already publish/unpublish ranges through MapGpuRange and
+	// UnmapGpuRange. This callback is a consistency notification, not a second mapping operation.
+	// Keep the host alias for diagnostics; Kyty's GuestBackingStore remains the source of truth.
+	if (!Libs::LibKernel::Memory::IsCommittedSpan(base, size) ||
+	    !Libs::LibKernel::Memory::IsGpuMapped(base, size)) {
+		Log(2, "register_memory: 0x%llx + 0x%llx is not committed and GPU-mapped in Kyty",
+		    static_cast<unsigned long long>(base), static_cast<unsigned long long>(size));
+		return KYTY_GPU_E_STATE;
+	}
+	Log(0, "register_memory: verified 0x%llx + 0x%llx flags=0x%x alias=%p",
 	    static_cast<unsigned long long>(base), static_cast<unsigned long long>(size), flags, alias);
-	return KYTY_GPU_E_NOT_IMPLEMENTED;
+	return KYTY_GPU_OK;
 }
 
 int ApiUnregisterMemory(uint64_t base, uint64_t size) {
-	Log(2, "unregister_memory(0x%llx, 0x%llx): Kyty memory adapter is milestone 2",
-	    static_cast<unsigned long long>(base), static_cast<unsigned long long>(size));
-	return KYTY_GPU_E_NOT_IMPLEMENTED;
+	std::lock_guard lifecycle(g_lifecycle);
+	if (size == 0 || UINT64_MAX - base < size) {
+		return KYTY_GPU_E_ARGUMENT;
+	}
+	if (g_state.load(std::memory_order_acquire) != State::Graphics) {
+		return KYTY_GPU_E_STATE;
+	}
+	// UnmapMemory removes the renderer mapping before the host's notification arrives. Do not
+	// unmap it again here: that path also updates the page tracker and backing-store ownership.
+	if (Libs::LibKernel::Memory::IsCommittedSpan(base, size) ||
+	    Libs::LibKernel::Memory::IsGpuMapped(base, size)) {
+		Log(2, "unregister_memory: 0x%llx + 0x%llx is still mapped in Kyty",
+		    static_cast<unsigned long long>(base), static_cast<unsigned long long>(size));
+		return KYTY_GPU_E_STATE;
+	}
+	return KYTY_GPU_OK;
 }
 
 int ApiInvalidateMemory(uint64_t base, uint64_t size) {
-	Log(2, "invalidate_memory(0x%llx, 0x%llx): Kyty memory adapter is milestone 2",
-	    static_cast<unsigned long long>(base), static_cast<unsigned long long>(size));
-	return KYTY_GPU_E_NOT_IMPLEMENTED;
+	std::lock_guard lifecycle(g_lifecycle);
+	if (size == 0 || UINT64_MAX - base < size) {
+		return KYTY_GPU_E_ARGUMENT;
+	}
+	if (g_state.load(std::memory_order_acquire) != State::Graphics) {
+		return KYTY_GPU_E_STATE;
+	}
+	if (!Libs::LibKernel::Memory::IsCommittedSpan(base, size) ||
+	    !Libs::LibKernel::Memory::IsGpuMapped(base, size)) {
+		Log(2, "invalidate_memory: 0x%llx + 0x%llx is not committed and GPU-mapped in Kyty",
+		    static_cast<unsigned long long>(base), static_cast<unsigned long long>(size));
+		return KYTY_GPU_E_STATE;
+	}
+	// The host has written CPU data into the guest range. Invalidate Kyty's GPU-side cached
+	// representations through the same path used by the kernel's own memory-coherence logic.
+	Libs::LibKernel::Memory::InvalidateMemory(base, size);
+	return KYTY_GPU_OK;
 }
 
 static_assert(sizeof(KytyGpuPacket) == sizeof(Libs::Graphics::Gen5Driver::Packet));
