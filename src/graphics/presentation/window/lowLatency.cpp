@@ -255,6 +255,23 @@ const void* SwapchainCreateNext(const void* next) {
 	return &s.create_info;
 }
 
+void OnDeviceDestroyed() {
+	auto& s = Get();
+	std::lock_guard<std::mutex> lock(s.mutex);
+	if (s.semaphore != VK_NULL_HANDLE && s.device != VK_NULL_HANDLE) {
+		VULKAN_HPP_DEFAULT_DISPATCHER.vkDestroySemaphore(s.device, s.semaphore, nullptr);
+	}
+	s.semaphore = VK_NULL_HANDLE;
+	s.device = VK_NULL_HANDLE;
+	s.set_sleep_mode = nullptr;
+	s.sleep = nullptr;
+	s.marker = nullptr;
+	s.timings = nullptr;
+	s.swapchain = VK_NULL_HANDLE;
+	s.sleep_on = false;
+	s.enabled.store(false, std::memory_order_release);
+}
+
 void OnSwapchainCreated(VkSwapchainKHR swapchain) {
 	auto& s = Get();
 	if (!Enabled()) {

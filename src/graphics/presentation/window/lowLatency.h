@@ -35,6 +35,7 @@ namespace Libs::Graphics::LowLatency {
 [[nodiscard]] bool WantExtensions(bool has_low_latency2, bool has_present_id);
 // After vkCreateDevice with them and presentId enabled.
 void OnDeviceCreated(VkDevice device);
+void OnDeviceDestroyed();
 [[nodiscard]] bool Enabled();
 // Swapchain creation: the pNext to chain into VkSwapchainCreateInfoKHR (nullptr when disabled).
 [[nodiscard]] const void* SwapchainCreateNext(const void* next);
