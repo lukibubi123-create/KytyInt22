@@ -880,6 +880,10 @@ int ApiInvalidateMemory(uint64_t base, uint64_t size) {
 	return KYTY_GPU_OK;
 }
 
+// The AnyPS5 host module's current ABI 1.5 callback table is 104 bytes; ABI 1.3 hosts
+// end immediately before fetch_pad_output (88 bytes). Keep the cross-compiler layout explicit.
+static_assert(KYTY_GPU_HOST_CALLBACKS_SIZE_1_3 == 88);
+static_assert(sizeof(KytyGpuHostCallbacks) == 104);
 static_assert(sizeof(KytyGpuPacket) == sizeof(Libs::Graphics::Gen5Driver::Packet));
 static_assert(offsetof(KytyGpuPacket, dw_num) == offsetof(Libs::Graphics::Gen5Driver::Packet, dw_num));
 static_assert(offsetof(KytyGpuPacket, flags) == offsetof(Libs::Graphics::Gen5Driver::Packet, flags));
