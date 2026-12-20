@@ -314,6 +314,8 @@ static callback_func_t g_test_before_backing_map = nullptr;
 static callback_func_t g_test_backing_read       = nullptr;
 #endif
 
+static std::vector<std::pair<uint64_t, uint64_t>> g_host_placeholders;
+
 #include "memoryAddressSpace.inc"
 
 enum class VirtualRangeType {
@@ -2861,6 +2863,12 @@ static void InitializeMemorySizes() {
 	     g_flexible_memory_size / (1024ull * 1024ull),
 	     (g_guest_memory_size - g_flexible_memory_size) / (1024ull * 1024ull),
 	     UpstreamMemoryDefaults() ? " (KYTY_UPSTREAM_MEMORY_DEFAULTS)" : "");
+}
+
+void AdoptHostPlaceholders(uint64_t vaddr, uint64_t size) {
+	EXIT_IF(g_guest_address_space != nullptr);
+	EXIT_IF(size == 0);
+	g_host_placeholders.emplace_back(vaddr, size);
 }
 
 void Initialize() {
