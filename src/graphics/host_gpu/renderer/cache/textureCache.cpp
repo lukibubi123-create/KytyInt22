@@ -11613,11 +11613,16 @@ void TextureCache::NoteFrameTick(uint64_t frame, uint64_t tick) {
 // frames, 2-3 times a map in Demon's Souls). Kept only with plenty of video memory: pressure and
 // budget collection still free them. Adapted from chenxiao07/KytyPS5 928366303 (no scene tags).
 uint64_t TextureCache::RelieveMemoryPressure(uint64_t bytes) {
-	if (!m_lock.try_lock()) {
+	// Image creation normally reaches VMA from FindImage/InsertImage while this thread already
+	// owns m_lock. Reuse that ownership instead of making the pressure callback a guaranteed no-op.
+	const bool already_locked = m_lock.IsOwnedByCurrentThread();
+	if (!already_locked && !m_lock.try_lock()) {
 		return 0;
 	}
 	const auto freed = RetireUnusedImages(m_frame.load(std::memory_order_relaxed), 2, 4096, bytes);
-	m_lock.unlock();
+	if (!already_locked) {
+		m_lock.unlock();
+	}
 	if (freed != 0) {
 		static std::atomic<uint32_t> reported {0};
 		if (reported.fetch_add(1, std::memory_order_relaxed) < 16) {
@@ -11655,20 +11660,26 @@ uint64_t TextureCache::RetireUnusedImages(uint64_t frame, uint64_t min_age, size
 		return 0;
 	}
 	const auto           limit_tick = std::prev(newer)->second;
-	std::vector<ImageId> candidates;
-	size_t               scanned = 0;
+	if (max_count == 0) {
+		return 0;
+	}
+	// Bounded collection: keep candidate storage off the heap, including during OOM recovery.
+	std::array<ImageId, 4096> candidates {};
+	size_t candidate_count = 0;
+	size_t scanned = 0;
+	const auto candidate_limit = std::min(max_count, candidates.size());
 	// Oldest first, bounded per pass. Entries it may not free (GPU-modified render targets at the
 	// LRU head) are passed over, not counted as deletions.
 	m_lru_cache.ForEachItemBelow(limit_tick, [&](ImageId id) {
 		const auto* image = m_slot_images.try_get(id);
 		if (image != nullptr && IdleRetirable(*image, frame, min_age) &&
 		    !(idle_pass && KeptIdlePool(*image))) {
-			candidates.push_back(id);
+			candidates[candidate_count++] = id;
 		}
-		return ++scanned >= 16384 || candidates.size() >= max_count;
+		return ++scanned >= 16384 || candidate_count >= candidate_limit;
 	});
 	uint64_t freed = 0;
-	for (const auto id: candidates) {
+	for (const auto id: std::span(candidates).first(candidate_count)) {
 		if (freed >= enough) {
 			break;
 		}

@@ -57,6 +57,9 @@ public:
 		m_owner.store(thread, std::memory_order_relaxed);
 		return true;
 	}
+	[[nodiscard]] bool IsOwnedByCurrentThread() const noexcept {
+		return m_owner.load(std::memory_order_relaxed) == CurrentThread();
+	}
 	void unlock() noexcept {
 		if (m_owner.load(std::memory_order_relaxed) != CurrentThread()) {
 			EXIT("region tracking lock released by non-owner\n");
