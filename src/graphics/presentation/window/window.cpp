@@ -19,6 +19,7 @@
 #include "graphics/presentation/systemOverlay.h"
 #include "graphics/presentation/window/hostInput.h"
 #include "graphics/presentation/window/windowInternal.h"
+#include "graphics/presentation/videoOut.h"
 #include "kytyGitVersion.h"
 #include "libs/controller.h"
 #include "libs/wheelHost.h"
