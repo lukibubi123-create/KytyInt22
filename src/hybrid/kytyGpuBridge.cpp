@@ -717,6 +717,7 @@ int ApiStartGraphics() {
 		if (g_host.donate_guest_range(g_host.user, FixedSize, &fixed) != 0 || fixed != FixedBase) {
 			Log(2, "start_graphics: the host could not release 0x%llx + 0x%llx for Kyty's driver memory",
 			    static_cast<unsigned long long>(FixedBase), static_cast<unsigned long long>(FixedSize));
+			g_state.store(State::Stopped);
 			return KYTY_GPU_E_HOST_CALLBACK;
 		}
 		Libs::LibKernel::Memory::AdoptHostPlaceholders(FixedBase, FixedSize);
@@ -728,6 +729,7 @@ int ApiStartGraphics() {
 		if (g_host.donate_guest_range(g_host.user, LowSize, &low) != 0 || low != LowBase) {
 			Log(2, "start_graphics: the host could not release 0x%llx + 0x%llx (the PS5 system-managed area)",
 			    static_cast<unsigned long long>(LowBase), static_cast<unsigned long long>(LowSize));
+			g_state.store(State::Stopped);
 			return KYTY_GPU_E_HOST_CALLBACK;
 		}
 		Libs::LibKernel::Memory::AdoptHostPlaceholders(LowBase, LowSize);
@@ -737,6 +739,7 @@ int ApiStartGraphics() {
 		if (donated != 0) {
 			Log(2, "start_graphics: the host could not release %llu GiB of guest address space (%d)",
 			    static_cast<unsigned long long>(gib), donated);
+			g_state.store(State::Stopped);
 			return KYTY_GPU_E_HOST_CALLBACK;
 		}
 		Libs::LibKernel::Memory::AdoptHostPlaceholders(base, gib << 30u);
