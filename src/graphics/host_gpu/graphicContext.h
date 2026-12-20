@@ -12,6 +12,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -331,6 +332,8 @@ struct GraphicContext {
 	// An allocation failed for lack of device memory: destroys what is only retained for reuse
 	// (the native image pool) before the caller retries. Returns the bytes released.
 	uint64_t               ReleaseRetainedMemory();
+	// Texture cache callback used after a device-memory allocation fails; returns bytes evicted.
+	std::function<uint64_t(uint64_t)> relieve_memory_pressure;
 	// KYTY_TEXTURE_SPARSE_RESIDENCY (sparse_residency_image_enabled): creates `info` as a sparse
 	// residency image with memory bound behind levels >= first_level only (a single-layer,
 	// single-sample 2D image whose format, usage and flags support sparse residency; false and

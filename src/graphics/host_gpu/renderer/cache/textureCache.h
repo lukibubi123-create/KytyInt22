@@ -483,6 +483,8 @@ public:
 	[[nodiscard]] static bool LightGridGuestApplies(const Image& image);
 	static void ProbeLightGrid(const ImageInfo& info, uint64_t shader_hash);
 	void RunGarbageCollector();
+	// GraphicContext::relieve_memory_pressure: clean images unused for two or more frames.
+	uint64_t RelieveMemoryPressure(uint64_t bytes);
 	// KYTY_BINDLESS_GUEST_DROP_FRAMES: no heap key refers to this bindless image any more (the
 	// guest replaced or cleared its entries): free it once no draw has used it for that many
 	// frames, whatever the memory pressure (RunGarbageCollector). Any thread but m_lock's holder.
