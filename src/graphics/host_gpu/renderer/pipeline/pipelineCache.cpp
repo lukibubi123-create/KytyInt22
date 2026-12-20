@@ -9396,7 +9396,11 @@ void PipelineCache::InitializeShaderPrecompile() {
 	// compiling it on the command processor (a cold Miles start spent 20 s there). Created before the
 	// replay check: a first start has an empty journal.
 	m_compute_ahead = EnvU64("KYTY_PIPELINE_COMPUTE_AHEAD", 0) != 0;
-	if (EnvU64("KYTY_PIPELINE_PREWARM_COMPUTE", m_list != nullptr ? 1 : 0) != 0) {
+	// When the user enables shader journaling/replay, also prebuild replayed compute pipelines.
+	// This keeps cold ordinary compute pipeline creation off the command processor on later runs;
+	// without shader precompile (or a prepared pipeline list), the queue remains disabled.
+	const bool prewarm_compute_default = m_list != nullptr || EnvU64("KYTY_SHADER_PRECOMPILE", 0) != 0;
+	if (EnvU64("KYTY_PIPELINE_PREWARM_COMPUTE", prewarm_compute_default ? 1 : 0) != 0) {
 		const auto threads = static_cast<size_t>(
 		    std::clamp<uint64_t>(EnvU64("KYTY_PIPELINE_PREWARM_THREADS", prepare ? 4 : 1), 1, 16));
 		m_compute_prewarm  = std::make_unique<ComputePrewarm>(*this, threads);
