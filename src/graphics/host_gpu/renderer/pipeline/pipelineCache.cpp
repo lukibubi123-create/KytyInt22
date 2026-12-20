@@ -112,7 +112,7 @@ namespace Libs::Graphics {
 
 namespace {
 
-Live::Switch g_pipeline_prefetch("KYTY_PIPELINE_PREFETCH", Live::ParseDefaultOff);
+Live::Switch g_pipeline_prefetch("KYTY_PIPELINE_PREFETCH", Live::ParseDefaultOn);
 Live::Switch g_program_prefetch("KYTY_PIPELINE_PREFETCH_PROGRAMS", Live::ParseDefaultOff);
 // KYTY_SRT_GPU_FILL (live, default 0 in this line, 2 in the Insomniac title presets; =1 without store offsets; =0 off; port of senaxx 0845beadf): a compute refresh on
 // the command processor leaves a flat SRT slot that only the shader uses (the plan's
