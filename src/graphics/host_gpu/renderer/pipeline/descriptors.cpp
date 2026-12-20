@@ -2302,7 +2302,7 @@ vk::DescriptorBufferInfo RenderExecutor::UploadShaderData(std::span<const uint32
 				Profiler::CountFrameEvent(Profiler::FrameEvent::ShaderUploadReuseHits);
 				Profiler::CountFrameEvent(Profiler::FrameEvent::ShaderUploadBytesAvoided,
 				                          data.size_bytes());
-				return last.allocation;
+				return reused(last.allocation);
 			}
 			const auto allocation = NativeUpload(m_context, data);
 			last.words.assign(data.begin(), data.end());
@@ -5610,11 +5610,14 @@ void RenderExecutor::RebindBuffers(PreparedBindings& prepared) {
 	// KYTY_CP_BINDING_BATCH_PREFETCH: the memo slots of every read binding first, so their cache
 	// misses overlap (a hint only; the lookups below are unchanged).
 	BufferLookupStats::PartScope prefetch_scope(BufferLookupStats::Part::Prefetch);
-	for (uint32_t i = 0; i < program.info.buffers.size(); i++) {
-		const auto& source   = prepared.buffer_sources[i];
-		const auto& resource = program.info.buffers[i];
-		if (source.address != 0 && source.size != 0 && !resource.written && !resource.formatted) {
-			m_context.GetBufferCache().PrefetchReadBinding(source.address, source.size);
+	auto& prefetch_cache = m_context.GetBufferCache();
+	if (prefetch_cache.CanPrefetchReadBinding(false)) {
+		for (uint32_t i = 0; i < program.info.buffers.size(); i++) {
+			const auto& source   = prepared.buffer_sources[i];
+			const auto& resource = program.info.buffers[i];
+			if (source.address != 0 && source.size != 0 && !resource.written && !resource.formatted) {
+				prefetch_cache.PrefetchReadBindingHint(source.address, source.size);
+			}
 		}
 	}
 	prefetch_scope.Stop();
