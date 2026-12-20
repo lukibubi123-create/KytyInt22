@@ -82,8 +82,11 @@ def find_llvm_bin(build):
 
 def vs_environment():
     vcvars = find_vcvars64()
-    command = f'cmd /d /s /c ""{vcvars}" >nul && set"'
-    output = subprocess.run(command, capture_output=True, text=True, shell=True, check=True).stdout
+    command = f'""{vcvars}" >nul && set"'
+    output = subprocess.run(
+        ["cmd.exe", "/d", "/s", "/c", command],
+        capture_output=True, text=True, check=True,
+    ).stdout
     env = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
     if "INCLUDE" not in env or "LIB" not in env:
         sys.exit(f"vcvars64.bat did not provide INCLUDE and LIB: {vcvars}")
