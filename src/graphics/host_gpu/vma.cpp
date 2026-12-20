@@ -107,6 +107,23 @@ bool MemoryAllocationFailure(vk::Result result) {
 	       result == vk::Result::eErrorFragmentedPool;
 }
 
+static int64_t DebugFailCount(const char* name) {
+	const auto* value = std::getenv(name);
+	return value != nullptr ? std::strtoll(value, nullptr, 10) : 0;
+}
+
+static bool DebugFailSparseAllocation() {
+	static std::atomic<int64_t> remaining {DebugFailCount("KYTY_DEBUG_FAIL_SPARSE_ALLOC")};
+	return remaining.load(std::memory_order_relaxed) > 0 &&
+	       remaining.fetch_sub(1, std::memory_order_relaxed) > 0;
+}
+
+static bool DebugFailImageAllocation() {
+	static std::atomic<int64_t> remaining {DebugFailCount("KYTY_DEBUG_FAIL_IMAGE_ALLOC")};
+	return remaining.load(std::memory_order_relaxed) > 0 &&
+	       remaining.fetch_sub(1, std::memory_order_relaxed) > 0;
+}
+
 // KYTY_NATIVE_IMAGE_POOL_IDLE_MS=N (default 0: off): a retained native image that no create has
 // reused for N ms is destroyed (TrimRetiredImages, from the garbage collector). The pool then holds
 // what the current churn recycles instead of up to its whole limit of images retired in earlier
@@ -543,7 +560,14 @@ bool GraphicContext::CreateSparseImage(const vk::ImageCreateInfo& info, uint32_t
 	image.subresource_states.clear();
 	image.pool_eligible    = false;
 	image.pool_create_info = vk::ImageCreateInfo {};
-	BindSparseImageLevels(image, first_level);
+	if (!BindSparseImageLevels(image, first_level)) {
+		// No memory for the initially resident levels: undo sparse creation so the caller can
+		// fall back to an ordinary image, whose allocator has its own system-memory retry.
+		device.destroyImage(native, nullptr);
+		image.image = nullptr;
+		image.sparse.reset();
+		return false;
+	}
 	if (HangTrace::Enabled()) {
 		HangTrace::RecordNativeImage(true, false, static_cast<uint32_t>(sparse_info.format),
 		                             sparse_info.extent.width, sparse_info.extent.height,
@@ -583,14 +607,17 @@ void GraphicContext::WaitSparseBinds() {
 	RequireVulkanSuccess(device.waitSemaphores(&wait, UINT64_MAX), "wait for sparse image binds");
 }
 
-void GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_level,
+bool GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_level,
                                            vk::Semaphore wait_semaphore, uint64_t wait_value) {
 	EXIT_IF(!image.sparse || image.image == nullptr);
 	auto&      state  = *image.sparse;
 	const auto levels = image.mip_levels;
 	const auto first  = std::min(first_level, levels - 1);
 	if (first >= state.first_bound) {
-		return;
+		return true;
+	}
+	if (state.bind_failed) {
+		return false;
 	}
 	// New levels: [first, end). Levels from tail_first on live in the mip tail, bound as a whole.
 	const auto end        = std::min(state.first_bound, levels);
@@ -614,7 +641,7 @@ void GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_le
 	bytes += tail_bytes;
 	if (bytes == 0) {
 		state.first_bound = first;
-		return;
+		return true;
 	}
 	VkMemoryRequirements requirements {};
 	requirements.size           = bytes;
@@ -628,15 +655,45 @@ void GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_le
 	}
 	VmaAllocation     allocation = nullptr;
 	VmaAllocationInfo info {};
-	auto result = static_cast<vk::Result>(
-	    vmaAllocateMemory(allocator, &requirements, &create, &allocation, &info));
+	auto allocate = [&] {
+		if (create.requiredFlags != 0 && DebugFailSparseAllocation()) {
+			return vk::Result::eErrorOutOfDeviceMemory;
+		}
+		return static_cast<vk::Result>(
+		    vmaAllocateMemory(allocator, &requirements, &create, &allocation, &info));
+	};
+	auto result = allocate();
 	if (MemoryAllocationFailure(result) && create.flags != 0) {
 		// Budget estimates are advisory; preserve the previous best-effort behavior as a fallback.
 		create.flags = 0;
-		result = static_cast<vk::Result>(
-		    vmaAllocateMemory(allocator, &requirements, &create, &allocation, &info));
+		result = allocate();
 	}
-	RequireVulkanSuccess(result, "allocate sparse image memory");
+	if (result != vk::Result::eSuccess && !MemoryAllocationFailure(result)) {
+		RequireVulkanSuccess(result, "allocate sparse image memory");
+	}
+	if (MemoryAllocationFailure(result)) {
+		ReleaseRetainedMemory();
+		result = allocate();
+		if (MemoryAllocationFailure(result) && ImageSystemMemoryFallbackEnabled()) {
+			create.requiredFlags = 0;
+			create.preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+			result = allocate();
+		}
+		static std::atomic<uint32_t> reported {0};
+		if (reported.fetch_add(1, std::memory_order_relaxed) < 8) {
+			std::fprintf(stderr,
+			             "Vulkan: video memory full, %s: %ux%u levels %u-%u, %llu bytes (%s; KYTY_IMAGE_SYSMEM_FALLBACK)\n",
+			             result == vk::Result::eSuccess ? "sparse image levels are in system memory"
+			                                            : "sparse image levels stay unbound",
+			             image.extent.width, image.extent.height, first, end - 1,
+			             static_cast<unsigned long long>(bytes), vk::to_string(result).c_str());
+			LogMemoryBudget();
+		}
+		if (result != vk::Result::eSuccess) {
+			state.bind_failed = true;
+			return false;
+		}
+	}
 	EXIT_IF(info.offset % state.block_size != 0);
 	uint64_t offset = info.offset;
 	for (uint32_t level = first; level < std::min(end, tail_first); ++level) {
@@ -705,6 +762,7 @@ void GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_le
 	state.first_bound = first;
 	state.tail_bound |= need_tail;
 	VramStats::Note(VramStats::Kind::Image, true, static_cast<int64_t>(bytes));
+	return true;
 }
 
 void GraphicContext::ClearRetiredImages() {
@@ -1003,6 +1061,9 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
 			alloc_info.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT;
 		}
 		auto allocate = [&] {
+			if (alloc_info.requiredFlags != 0 && DebugFailImageAllocation()) {
+				return vk::Result::eErrorOutOfDeviceMemory;
+			}
 			Profiler::ScopedFrameWait timing(Profiler::FrameWait::NativeImageCreate);
 			vk::Image::CType native_image = VK_NULL_HANDLE;
 			VmaAllocation allocation = nullptr;
@@ -1016,30 +1077,30 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
 			return result;
 		};
 		auto result = allocate();
-		if (result == vk::Result::eErrorOutOfDeviceMemory && NativeImagePoolEnabled()) {
+		if (MemoryAllocationFailure(result) && NativeImagePoolEnabled()) {
 			// Retained objects are optional. Release them before one allocation retry.
 			ClearRetiredImages();
 			FlushImageGraveyard(); // KYTY_IMAGE_DESTROY_WORKER
 			result = allocate();
-		} else if (result == vk::Result::eErrorOutOfDeviceMemory && ImageDestroyWorkerEnabled()) {
+		} else if (MemoryAllocationFailure(result) && ImageDestroyWorkerEnabled()) {
 			FlushImageGraveyard();
 			result = allocate();
 		}
-		if (result == vk::Result::eErrorOutOfDeviceMemory && ImageSystemMemoryFallbackEnabled()) {
+		if (MemoryAllocationFailure(result) && alloc_info.flags != 0) {
+			// Remove the advisory budget gate before the memory-type fallback.
+			alloc_info.flags = 0;
+			result = allocate();
+		}
+		if (MemoryAllocationFailure(result) && ImageSystemMemoryFallbackEnabled()) {
 			// From chenxiao07/KytyPS5 86910c0d2: out of video memory, the image goes to any memory
 			// type the driver allows for it (NVIDIA: system memory for optimal images). Slower to
 			// sample, but the game goes on instead of ending at "failed to create image".
 			alloc_info.requiredFlags  = 0;
 			alloc_info.preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 			result                    = allocate();
-			if (MemoryAllocationFailure(result) && alloc_info.flags != 0) {
-				// Budget estimates are not hard limits: retain the old best-effort path.
-				alloc_info.flags = 0;
+			if (MemoryAllocationFailure(result)) {
+				alloc_info.preferredFlags = 0;
 				result = allocate();
-				if (MemoryAllocationFailure(result)) {
-					alloc_info.preferredFlags = 0;
-					result = allocate();
-				}
 			}
 			static std::atomic<uint32_t> reported {0};
 			if (reported.fetch_add(1, std::memory_order_relaxed) < 8) {
@@ -1054,6 +1115,10 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
 			}
 		}
 		if (result != vk::Result::eSuccess) {
+			std::fprintf(stderr, "Vulkan: image creation failed with %s: %ux%ux%u format=%d layers=%u levels=%u\n",
+			             vk::to_string(result).c_str(), image_info.extent.width, image_info.extent.height,
+			             image_info.extent.depth, static_cast<int>(image_info.format),
+			             image_info.arrayLayers, image_info.mipLevels);
 			LogMemoryBudget();
 			return false;
 		}
