@@ -739,7 +739,13 @@ int ApiStartGraphics() {
 		    static_cast<unsigned long long>(FixedBase));
 	}
 	g_renderer_result = 1;
-	g_renderer_thread = std::thread(RendererThread);
+	try {
+		g_renderer_thread = std::thread(RendererThread);
+	} catch (...) {
+		Log(2, "start_graphics: could not create the renderer thread");
+		g_state.store(State::Stopped);
+		return KYTY_GPU_E_STATE;
+	}
 	std::unique_lock lock(g_renderer_mutex);
 	const auto started = std::chrono::steady_clock::now();
 	if (!g_renderer_ready.wait_for(lock, std::chrono::seconds(120), [] { return g_renderer_result == 0; })) {
@@ -766,7 +772,16 @@ int ApiStartGraphics() {
 	}
 	if (g_host.publish_pad != nullptr) {
 		g_relay_stop.store(false, std::memory_order_release);
-		g_relay = std::thread(Relay);
+		try {
+			g_relay = std::thread(Relay);
+		} catch (...) {
+			Log(2, "start_graphics: could not create the controller relay thread; rolling back startup");
+			StopProxy();
+			lock.unlock();
+			StopRendererThread();
+			g_state.store(State::Stopped);
+			return KYTY_GPU_E_STATE;
+		}
 	}
 	g_state.store(State::Graphics);
 	Log(0, "start_graphics: Kyty renderer running (%lld ms)",
