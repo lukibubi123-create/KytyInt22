@@ -228,13 +228,29 @@ int main(int argc, char** argv) {
 
 	KytyGpuPacket packet = {NULL, 0, 0, {0, 0, 0}};
 	CHECK(api->submit_dcb(&packet) == KYTY_GPU_E_STATE, "submit_dcb before start_graphics was accepted");
-	CHECK(api->register_memory(0x10000, 0x1000, KYTY_GPU_MEMORY_GPU_READ, NULL) == KYTY_GPU_E_NOT_IMPLEMENTED, "register_memory did not report it is not implemented yet");
+	/* Memory notifications are consistency checks around Kyty's own libkernel mapping path.
+	 * Before the renderer starts, valid ranges are rejected by the lifecycle gate; malformed
+	 * ranges/flags are rejected independently of lifecycle. */
+	CHECK(api->register_memory(0x10000, 0x1000, KYTY_GPU_MEMORY_GPU_READ, NULL) == KYTY_GPU_E_STATE,
+	      "register_memory accepted a range before start_graphics");
+	CHECK(api->register_memory(0x10000, 0x1000, 0, NULL) == KYTY_GPU_E_ARGUMENT,
+	      "register_memory accepted empty GPU access flags");
+	CHECK(api->register_memory(UINT64_MAX - 0x7ffu, 0x1000, KYTY_GPU_MEMORY_GPU_READ, NULL) == KYTY_GPU_E_ARGUMENT,
+	      "register_memory accepted an overflowing range");
+	CHECK(api->unregister_memory(0x10000, 0x1000) == KYTY_GPU_E_STATE,
+	      "unregister_memory accepted a call before start_graphics");
+	CHECK(api->invalidate_memory(0x10000, 0x1000) == KYTY_GPU_E_STATE,
+	      "invalidate_memory accepted a call before start_graphics");
 	if (graphics) {
 		const DWORD started = GetTickCount();
 		const int start = api->start_graphics();
 		CHECK(start == KYTY_GPU_OK, "start_graphics returned %d", start);
 		printf("start_graphics: %d after %lu ms\n", start, GetTickCount() - started);
 		CHECK(api->start_graphics() == KYTY_GPU_E_STATE, "a second start_graphics was accepted");
+		CHECK(api->register_memory(0x10000, 0x1000, KYTY_GPU_MEMORY_GPU_READ, NULL) == KYTY_GPU_E_STATE,
+		      "register_memory accepted a range not mapped by Kyty");
+		CHECK(api->invalidate_memory(0x10000, 0x1000) == KYTY_GPU_E_STATE,
+		      "invalidate_memory accepted a range not mapped by Kyty");
 		Sleep(3000);
 		const DWORD stopping = GetTickCount();
 		api->shutdown();
