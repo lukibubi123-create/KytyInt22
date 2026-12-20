@@ -55,6 +55,15 @@ constexpr size_t WATCHES_RESERVE_CHUNK   = 0x1000;
 		result = value;
 		return true;
 	}
+	const auto mask = alignment - 1;
+	if ((alignment & mask) == 0) {
+		const auto padding = (uint64_t {0} - value) & mask;
+		if (padding > UINT64_MAX - value) {
+			return false;
+		}
+		result = value + padding;
+		return true;
+	}
 	const auto aligned = Common::AlignUp(value, alignment);
 	if (aligned < value) {
 		return false;

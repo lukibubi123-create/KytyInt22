@@ -68,6 +68,9 @@ private:
 	vk::DescriptorPool                                  m_current_pool = nullptr;
 	std::deque<std::pair<vk::DescriptorPool, uint64_t>> m_pending_pools;
 	std::unordered_map<vk::DescriptorSetLayout, Batch>  m_sets;
+	// Node references survive unordered_map rehash; invalidate before clear.
+	vk::DescriptorSetLayout m_last_layout = nullptr;
+	Batch* m_last_batch = nullptr;
 	// KYTY_DESCRIPTOR_FIT: the room the current pool has left (descriptors per type, sets).
 	std::vector<vk::DescriptorPoolSize>                                              m_free;
 	uint32_t                                                                         m_free_sets = 0;
