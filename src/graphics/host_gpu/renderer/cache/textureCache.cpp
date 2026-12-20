@@ -555,6 +555,7 @@ TextureCache::TextureCache(GraphicContext& graphics, CommandScheduler& scheduler
       m_readback_linear_images(Config::ReadbackLinearImagesEnabled()),
       m_readback_tiled_images(Config::ReadbackTiledImagesEnabled()),
       m_readback_storage_images(Config::ReadbackStorageImagesEnabled()) {
+	m_graphics.relieve_memory_pressure = [this](uint64_t bytes) { return RelieveMemoryPressure(bytes); };
 	m_image_page_counts = std::make_unique<std::atomic<uint32_t>[]>(
 	    size_t {1} << (ImagePageTable::kAddressSpaceBits - ImagePageTable::kPageBits));
 	m_fault_fast_path = EnvNotZero("KYTY_TEXTURE_FAULT_FAST_PATH");
@@ -808,6 +809,7 @@ StreamBuffer& TextureCache::StagingRing() {
 }
 
 TextureCache::~TextureCache() {
+	m_graphics.relieve_memory_pressure = nullptr;
 	if (m_staging_copier) {
 		// The scheduler has drained by now; no later submission may wait on the copier.
 		m_scheduler.SetSubmitDependency(nullptr);
@@ -11609,6 +11611,22 @@ void TextureCache::NoteFrameTick(uint64_t frame, uint64_t tick) {
 // whole pool from guest memory (chenxiao07/KytyPS5 928366303: 1.3-2 GB uploads, 150-460 ms
 // frames, 2-3 times a map in Demon's Souls). Kept only with plenty of video memory: pressure and
 // budget collection still free them. Adapted from chenxiao07/KytyPS5 928366303 (no scene tags).
+uint64_t TextureCache::RelieveMemoryPressure(uint64_t bytes) {
+	if (!m_lock.try_lock()) {
+		return 0;
+	}
+	const auto freed = RetireUnusedImages(m_frame.load(std::memory_order_relaxed), 2, 4096, bytes);
+	m_lock.unlock();
+	if (freed != 0) {
+		static std::atomic<uint32_t> reported {0};
+		if (reported.fetch_add(1, std::memory_order_relaxed) < 16) {
+			std::printf("Kyty VRAM: evicted %" PRIu64 " MiB of unused images to make room\n", freed >> 20u);
+			std::fflush(stdout);
+		}
+	}
+	return freed;
+}
+
 bool TextureCache::KeptIdlePool(const Image& image) const {
 	if (m_idle_keep_pool_bytes == 0 || image.info.resources.levels != 1 ||
 	    image.info.resources.layers <= 1 || image.AccountedSize() < m_idle_keep_pool_bytes ||

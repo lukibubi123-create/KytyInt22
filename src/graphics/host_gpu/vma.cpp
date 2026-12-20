@@ -674,6 +674,14 @@ bool GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_le
 	if (MemoryAllocationFailure(result)) {
 		ReleaseRetainedMemory();
 		result = allocate();
+		if (MemoryAllocationFailure(result) && relieve_memory_pressure) {
+			const auto target = std::max<uint64_t>(64ull * 1024ull * 1024ull, bytes);
+			if (relieve_memory_pressure(target) != 0) {
+				ReleaseRetainedMemory();
+				FlushImageGraveyard();
+				result = allocate();
+			}
+		}
 		if (MemoryAllocationFailure(result) && ImageSystemMemoryFallbackEnabled()) {
 			create.requiredFlags = 0;
 			create.preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
@@ -1085,6 +1093,18 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
 		} else if (MemoryAllocationFailure(result) && ImageDestroyWorkerEnabled()) {
 			FlushImageGraveyard();
 			result = allocate();
+		}
+		if (MemoryAllocationFailure(result) && relieve_memory_pressure) {
+			const uint64_t approx_bytes = std::max<uint64_t>(
+			    64ull * 1024ull * 1024ull,
+			    static_cast<uint64_t>(image_info.extent.width) * image_info.extent.height *
+			        std::max<uint32_t>(1u, image_info.extent.depth) *
+			        std::max<uint32_t>(1u, image_info.arrayLayers) * 4ull);
+			if (relieve_memory_pressure(approx_bytes) != 0) {
+				ReleaseRetainedMemory();
+				FlushImageGraveyard();
+				result = allocate();
+			}
 		}
 		if (MemoryAllocationFailure(result) && alloc_info.flags != 0) {
 			// Remove the advisory budget gate before the memory-type fallback.
