@@ -582,6 +582,13 @@ void RendererThread() {
 		Config::ConfigOptions options {};
 		options.screen_width  = EnvironmentSize("KYTY_GPU_WIDTH", options.screen_width);
 		options.screen_height = EnvironmentSize("KYTY_GPU_HEIGHT", options.screen_height);
+		// KYTY_GPU_FULLSCREEN=1: start in desktop fullscreen with the cursor hidden (F11 or Alt+Enter
+		// still toggles it).
+		if (const char* fullscreen = std::getenv("KYTY_GPU_FULLSCREEN");
+		    fullscreen != nullptr && std::strcmp(fullscreen, "1") == 0) {
+			options.fullscreen_enabled  = true;
+			options.hide_cursor_enabled = true;
+		}
 		options.present_mode  = PresentModeFromEnvironment();
 		options.shader_optimization_type = ShaderOptimizationFromEnvironment();
 		options.vblank_frequency         = EnvironmentFrequency("KYTY_GPU_VBLANK_HZ", 60);
