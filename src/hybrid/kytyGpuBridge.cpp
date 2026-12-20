@@ -29,6 +29,7 @@
 #include "kytyGitVersion.h"
 #include "libs/agc.h"
 #include "libs/controller.h"
+#include "libs/padData.h"
 #include "loader/symbolDatabase.h"
 
 #include <SDL3/SDL.h>
@@ -213,6 +214,52 @@ void Pump() {
 	}
 }
 
+// Input. Kyty's window turns keyboard and gamepad events into Kyty pad state (the same path
+// kyty_emulator uses); the relay reads that state and publishes it to the host's pad library,
+// which the game reads.
+std::thread       g_relay;
+std::atomic<bool> g_relay_stop {false};
+
+void Relay() {
+	namespace Controller = Libs::Controller;
+	if (Controller::PadInit() != 0) {
+		Log(2, "input relay: Kyty's PadInit failed");
+		return;
+	}
+	const int user = Config::GetUserId();
+	int handle = Controller::PadOpen(user, 0, 0, nullptr);
+	if (handle < 0) {
+		handle = Controller::PadGetHandle(user, 0, 0);
+	}
+	if (handle < 0) {
+		Log(2, "input relay: Kyty opened no pad for user %d (0x%x)", user, static_cast<unsigned>(handle));
+		return;
+	}
+	Log(0, "input relay: Kyty pad %d for user %d -> host port 0", handle, user);
+	while (!g_relay_stop.load(std::memory_order_acquire)) {
+		Controller::PadData data {};
+		if (Controller::PadReadState(handle, &data) == 0) {
+			KytyGpuPadState state {};
+			state.buttons   = data.buttons;
+			state.sticks[0] = data.left_stick_x;
+			state.sticks[1] = data.left_stick_y;
+			state.sticks[2] = data.right_stick_x;
+			state.sticks[3] = data.right_stick_y;
+			state.l2        = data.analog_buttons_l2;
+			state.r2        = data.analog_buttons_r2;
+			state.connected = data.connected ? 1 : 0;
+			for (int i = 0; i < 2; ++i) {
+				state.touch[i].active = i < data.touch_data.touch_num ? 1 : 0;
+				state.touch[i].x      = data.touch_data.touch[i].x;
+				state.touch[i].y      = data.touch_data.touch[i].y;
+				state.touch[i].id     = data.touch_data.touch[i].id;
+			}
+			g_host.publish_pad(g_host.user, 0, &state);
+		}
+		std::this_thread::sleep_for(std::chrono::milliseconds(4));
+	}
+}
+
 bool StartProxy() {
 	std::lock_guard lock(g_proxy_mutex);
 	if (g_proxy != EventQueue::KERNEL_EQUEUE_INVALID || g_pump.joinable()) {
@@ -241,6 +288,14 @@ bool StartProxy() {
 	g_proxy_eop.clear();
 	g_proxy_flip.clear();
 	return true;
+}
+
+void StopRelay() {
+	if (!g_relay.joinable()) {
+		return;
+	}
+	g_relay_stop.store(true, std::memory_order_release);
+	g_relay.join();
 }
 
 void StopProxy() {
@@ -510,6 +565,10 @@ int ApiStartGraphics() {
 		g_state.store(State::Stopped);
 		return KYTY_GPU_E_STATE;
 	}
+	if (g_host.publish_pad != nullptr) {
+		g_relay_stop.store(false, std::memory_order_release);
+		g_relay = std::thread(Relay);
+	}
 	g_state.store(State::Graphics);
 	Log(0, "start_graphics: Kyty renderer running (%lld ms)",
 	    static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -520,6 +579,7 @@ int ApiStartGraphics() {
 
 void ApiShutdown() {
 	std::lock_guard lock(g_lifecycle);
+	StopRelay();
 	StopProxy();
 	if (g_renderer_thread.joinable()) {
 		SDL_Event quit {};
