@@ -17,10 +17,13 @@ jobs:
   windows:
     name: Windows x64 Release + kyty_gpu.dll
     runs-on: windows-2025
-    timeout-minutes: 90
+    timeout-minutes: 30
     env:
       KYTY_BUILD_ORIGIN: Fork
       KYTY_BUILD_REPOSITORY: ${{ github.repository }}
+      SCCACHE_GHA_ENABLED: "true"
+      GLSLANG_VERSION: "16.7.0"
+      GLSLANG_SHA256: "33ac52645145fe2f31f4d7bd451d9b5b8843a38d43efb8945aab49cc9fe28ae1"
 
     steps:
       - name: Checkout repository
@@ -36,30 +39,33 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Locate vcpkg
-        id: vcpkg
-        shell: pwsh
-        run: |
-          $vcpkgRoot = Split-Path (Get-Command vcpkg).Source
-          $portHash = (Get-FileHash "$vcpkgRoot\ports\glslang\vcpkg.json" -Algorithm SHA256).Hash
-          "root=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-          "port_hash=$($portHash.ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-
       - name: Cache glslang
         id: glslang_cache
         uses: actions/cache@v4
         with:
-          path: ${{ steps.vcpkg.outputs.root }}\installed\x64-windows
-          key: glslang-${{ runner.os }}-${{ runner.arch }}-${{ steps.vcpkg.outputs.port_hash }}-tools-opt
+          path: ${{ runner.temp }}\\glslang-${{ env.GLSLANG_VERSION }}
+          key: glslang-windows-x64-${{ env.GLSLANG_VERSION }}-${{ env.GLSLANG_SHA256 }}
 
-      - name: Install glslang
+      - name: Install prebuilt glslang
         shell: pwsh
         run: |
-          $vcpkgRoot = "${{ steps.vcpkg.outputs.root }}"
-          if ("${{ steps.glslang_cache.outputs.cache-hit }}" -ne "true") {
-            vcpkg install glslang[tools,opt]:x64-windows
+          $root = Join-Path $env:RUNNER_TEMP "glslang-$env:GLSLANG_VERSION"
+          if (!(Test-Path $root)) {
+            New-Item -ItemType Directory -Path $root -Force | Out-Null
+            $archive = Join-Path $env:RUNNER_TEMP "glslang-$env:GLSLANG_VERSION-windows-x86_64-release.zip"
+            $url = "https://github.com/KhronosGroup/glslang/releases/download/$env:GLSLANG_VERSION/glslang-$env:GLSLANG_VERSION-windows-x86_64-release.zip"
+            Invoke-WebRequest -Uri $url -OutFile $archive
+            $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $env:GLSLANG_SHA256) {
+              throw "glslang checksum mismatch: $actual"
+            }
+            Expand-Archive -Path $archive -DestinationPath $root -Force
           }
-          "$vcpkgRoot\installed\x64-windows\tools\glslang" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $exe = Get-ChildItem -Path $root -Filter glslangValidator.exe -Recurse |
+            Select-Object -First 1
+          if (!$exe) { throw "glslangValidator.exe not found in the prebuilt archive" }
+          $exe.Directory.FullName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & $exe.FullName --version
 
       - name: Install Qt 6.10.3
         uses: jurplel/install-qt-action@v4
@@ -70,6 +76,9 @@ jobs:
           arch: win64_msvc2022_64
           cache: true
 
+      - name: Setup sccache
+        uses: mozilla-actions/sccache-action@v0.0.11
+
       - name: Verify toolchain
         shell: cmd
         run: |
@@ -79,6 +88,7 @@ jobs:
           clang-cl --version
           lld-link --version
           glslangValidator --version
+          sccache --version
           python --version
           echo Qt6_DIR=%Qt6_DIR%
 
@@ -93,6 +103,8 @@ jobs:
             -DKYTY_BUILD_REPOSITORY=%KYTY_BUILD_REPOSITORY% ^
             -DCMAKE_C_COMPILER=clang-cl ^
             -DCMAKE_CXX_COMPILER=clang-cl ^
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache ^
+            -DCMAKE_CXX_COMPILER_LAUNCHER=sccache ^
             -DCMAKE_PREFIX_PATH="%Qt6_DIR%"
 
       - name: Build kyty_emulator
@@ -110,6 +122,11 @@ jobs:
           if (Test-Path "_Build/hybrid/libwinpthread-1.dll") {
             Get-Item "_Build/hybrid/libwinpthread-1.dll"
           }
+
+      - name: Show compiler cache statistics
+        if: always()
+        shell: pwsh
+        run: sccache --show-stats
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
