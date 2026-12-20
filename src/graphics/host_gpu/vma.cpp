@@ -103,6 +103,13 @@ static bool ImageSystemMemoryFallbackEnabled() {
 	return enabled;
 }
 
+bool MemoryAllocationFailure(vk::Result result) {
+	return result == vk::Result::eErrorOutOfDeviceMemory ||
+	       result == vk::Result::eErrorOutOfHostMemory ||
+	       result == vk::Result::eErrorFragmentation ||
+	       result == vk::Result::eErrorFragmentedPool;
+}
+
 // KYTY_NATIVE_IMAGE_POOL_IDLE_MS=N (default 0: off): a retained native image that no create has
 // reused for N ms is destroyed (TrimRetiredImages, from the garbage collector). The pool then holds
 // what the current churn recycles instead of up to its whole limit of images retired in earlier
@@ -611,11 +618,21 @@ void GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_le
 	requirements.memoryTypeBits = state.memory_type_bits;
 	VmaAllocationCreateInfo create {};
 	create.requiredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+	// Respect the reported heap budget before growing sparse image allocations.
+	if (CanReportMemoryUsage() && ImageSystemMemoryFallbackEnabled()) {
+		create.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT;
+	}
 	VmaAllocation     allocation = nullptr;
 	VmaAllocationInfo info {};
-	RequireVulkanSuccess(static_cast<vk::Result>(
-	                         vmaAllocateMemory(allocator, &requirements, &create, &allocation, &info)),
-	                     "allocate sparse image memory");
+	auto result = static_cast<vk::Result>(
+	    vmaAllocateMemory(allocator, &requirements, &create, &allocation, &info));
+	if (MemoryAllocationFailure(result) && create.flags != 0) {
+		// Budget estimates are advisory; preserve the previous best-effort behavior as a fallback.
+		create.flags = 0;
+		result = static_cast<vk::Result>(
+		    vmaAllocateMemory(allocator, &requirements, &create, &allocation, &info));
+	}
+	RequireVulkanSuccess(result, "allocate sparse image memory");
 	EXIT_IF(info.offset % state.block_size != 0);
 	uint64_t offset = info.offset;
 	for (uint32_t level = first; level < std::min(end, tail_first); ++level) {
@@ -969,6 +986,10 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
 	if (image.image == nullptr) {
 		VmaAllocationCreateInfo alloc_info {};
 		alloc_info.requiredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+		// Try to stay within the reported heap budget before allowing OS paging.
+		if (CanReportMemoryUsage() && ImageSystemMemoryFallbackEnabled()) {
+			alloc_info.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT;
+		}
 		auto allocate = [&] {
 			Profiler::ScopedFrameWait timing(Profiler::FrameWait::NativeImageCreate);
 			vk::Image::CType native_image = VK_NULL_HANDLE;
@@ -999,6 +1020,15 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
 			alloc_info.requiredFlags  = 0;
 			alloc_info.preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 			result                    = allocate();
+			if (MemoryAllocationFailure(result) && alloc_info.flags != 0) {
+				// Budget estimates are not hard limits: retain the old best-effort path.
+				alloc_info.flags = 0;
+				result = allocate();
+				if (MemoryAllocationFailure(result)) {
+					alloc_info.preferredFlags = 0;
+					result = allocate();
+				}
+			}
 			static std::atomic<uint32_t> reported {0};
 			if (reported.fetch_add(1, std::memory_order_relaxed) < 8) {
 				std::fprintf(stderr, "Vulkan: video memory full, %s: %ux%ux%u format=%d layers=%u levels=%u "
