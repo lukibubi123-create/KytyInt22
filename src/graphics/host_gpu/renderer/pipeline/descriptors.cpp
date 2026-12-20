@@ -32,6 +32,7 @@
 #include "graphics/host_gpu/renderer/depthRenderTarget.h"
 #include "graphics/host_gpu/renderer/drawPrep/bindingPlan.h"
 #include "graphics/host_gpu/renderer/drawPrep/commitStats.h"
+#include "graphics/host_gpu/renderer/drawPrep/cpGaps.h"
 #include "graphics/host_gpu/renderer/drawPrep/imgSide.h"
 #include "graphics/shader/recompiler/backend/spirv/SpirvEmitter.h"
 #include "graphics/host_gpu/renderer/drawPrep/xframeReuse.h"
@@ -5492,6 +5493,8 @@ static Live::Switch g_rebind_lean("KYTY_REBIND_LEAN", Live::ParseDefaultOff);
 
 void RenderExecutor::RebindBuffers(PreparedBindings& prepared) {
 	KYTY_PROFILER_FUNCTION();
+	auto* pass = CpGaps::CurrentDrawPassSample();
+	const auto start = pass != nullptr ? CpGaps::Tsc() : 0;
 	prepared.write_preparation_tick = BufferCache::ShaderWriteRetickEnabled()
 	                                      ? m_context.GetCommandScheduler().CurrentTick()
 	                                      : UINT64_MAX;
@@ -5730,6 +5733,9 @@ void RenderExecutor::RebindBuffers(PreparedBindings& prepared) {
 		BufferLookupStats::NoteStage(SyncEpoch::Current());
 	}
 	CommitStats::StepMark(CommitStats::Step::RbTables);
+	if (pass != nullptr) [[unlikely]] {
+		pass->rebind_ticks += CpGaps::Tsc() - start;
+	}
 }
 
 // KYTY_SPARSE_HOLES=1 (TextureCache::ResetUnmappedDepth): after a stage's views are acquired (and
@@ -6782,6 +6788,8 @@ void RenderExecutor::EncodeCommit(Sink& sink, DrawEncode::Shadow& shadow, Comman
 		CommitStats::AddItems(CommitStats::Item::DescWrites, scratch.writes.size());
 	}
 	CommitStats::StepMark(CommitStats::Step::CbPushConst);
+	auto* pass = point == vk::PipelineBindPoint::eGraphics ? CpGaps::CurrentDrawPassSample() : nullptr;
+	const auto descriptor_start = pass != nullptr ? CpGaps::Tsc() : 0;
 	if (!scratch.writes.empty()) {
 		EXIT_IF(pipeline.descriptor_set_layout == nullptr);
 		if (DescriptorOffsetAuditEnabled()) [[unlikely]] {
@@ -6799,6 +6807,9 @@ void RenderExecutor::EncodeCommit(Sink& sink, DrawEncode::Shadow& shadow, Comman
 			EXIT_IF(&scratch != &m_descriptor_scratch);
 			const CommitStats::SubScope desc_scope(CommitStats::Sub::DescSet);
 			CommitDescriptorSet(buffer, point, pipeline, built.fresh);
+		}
+		if (pass != nullptr) [[unlikely]] {
+			pass->descriptor_ticks += CpGaps::Tsc() - descriptor_start;
 		}
 	}
 	if (pipeline.uses_bindless) [[unlikely]] {
