@@ -658,7 +658,11 @@ void RendererThread() {
 			g_renderer_result = 0;
 		}
 		g_renderer_ready.notify_all();
-		Libs::Graphics::WindowRun();
+		// A startup rollback may request shutdown while the renderer is still initializing.
+		// Do not enter the window loop after that request.
+		if (!g_shutdown_requested.load(std::memory_order_acquire)) {
+			Libs::Graphics::WindowRun();
+		}
 		if (!g_shutdown_requested.load(std::memory_order_acquire)) {
 			if (g_host.request_exit != nullptr) {
 				Log(0, "renderer: the window was closed, asking the host to exit");
@@ -673,6 +677,19 @@ void RendererThread() {
 		Log(0, "renderer: window loop ended, shutting the subsystems down");
 	}
 	Log(0, "renderer: stopped");
+}
+
+void StopRendererThread() {
+	g_shutdown_requested.store(true, std::memory_order_release);
+	if (!g_renderer_thread.joinable()) {
+		return;
+	}
+	// If WindowRun has already started, this wakes its event loop. If SDL is not ready yet,
+	// RendererThread observes g_shutdown_requested before entering WindowRun.
+	SDL_Event quit {};
+	quit.type = SDL_EVENT_QUIT;
+	(void)SDL_PushEvent(&quit);
+	g_renderer_thread.join();
 }
 
 int ApiStartGraphics() {
@@ -726,16 +743,24 @@ int ApiStartGraphics() {
 	std::unique_lock lock(g_renderer_mutex);
 	const auto started = std::chrono::steady_clock::now();
 	if (!g_renderer_ready.wait_for(lock, std::chrono::seconds(120), [] { return g_renderer_result == 0; })) {
-		Log(2, "start_graphics: Kyty's renderer did not come up within 120 s");
+		Log(2, "start_graphics: Kyty's renderer did not come up within 120 s; stopping its thread");
+		lock.unlock();
+		StopRendererThread();
 		g_state.store(State::Stopped);
 		return KYTY_GPU_E_STATE;
 	}
 	if (g_host.deliver_event != nullptr && !StartProxy()) {
+		Log(2, "start_graphics: event proxy startup failed; stopping the renderer");
+		lock.unlock();
+		StopRendererThread();
 		g_state.store(State::Stopped);
 		return KYTY_GPU_E_STATE;
 	}
 	if (!Common::HostException::InstallFirstAccessHandler(BridgeGuestAccessFault)) {
-		Log(2, "start_graphics: Kyty's guest memory fault handler could not be installed");
+		Log(2, "start_graphics: Kyty's guest memory fault handler could not be installed; rolling back startup");
+		StopProxy();
+		lock.unlock();
+		StopRendererThread();
 		g_state.store(State::Stopped);
 		return KYTY_GPU_E_STATE;
 	}
