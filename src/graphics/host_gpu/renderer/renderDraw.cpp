@@ -2055,7 +2055,7 @@ RenderExecutor::OffloadJob* RenderExecutor::OffloadBindings(CommandBuffer& buffe
 	job->known_miss = DrawEncode::FreshSkipEnabled() && job->built.fresh;
 	EXIT_IF(!job->scratch.writes.empty() && (!job->known_miss || pipeline.descriptor_set_layout == nullptr));
 	if (!job->scratch.writes.empty() && !job->verify && DrawEncode::OffsetAuditEnabled()) [[unlikely]] {
-		NoteDescriptorOffsetAudit(pipeline, job->scratch.writes);
+		NoteDescriptorOffsetAudit(pipeline, job->scratch.writes, true);
 	}
 	job->bindless     = pipeline.uses_bindless;
 	job->bindless_set = pipeline.uses_bindless ? m_context.GetBindlessTable().Set() : vk::DescriptorSet {};

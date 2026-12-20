@@ -1297,7 +1297,7 @@ public:
 	                  DrawEncode::DescriptorScratch& scratch, DrawEncode::BuiltDescriptors& built);
 	[[nodiscard]] DrawEncode::DescriptorEnv MakeDescriptorEnv(std::span<PreparedBindings* const> stages);
 	void NoteDescriptorOffsetAudit(const PipelineCache::Pipeline&          pipeline,
-	                               std::span<const vk::WriteDescriptorSet> writes);
+	                               std::span<const vk::WriteDescriptorSet> writes, bool graphics);
 
 	// Draw-prep: hands the committed draw's preparation to its program refresh (once).
 	[[nodiscard]] DrawPrep::PreparedDraw* TakePreparedDraw() noexcept {
