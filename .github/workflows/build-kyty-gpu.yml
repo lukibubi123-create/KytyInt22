@@ -43,7 +43,7 @@ jobs:
         id: glslang_cache
         uses: actions/cache@v4
         with:
-          path: ${{ runner.temp }}\\glslang-${{ env.GLSLANG_VERSION }}
+          path: ${{ runner.temp }}\glslang-${{ env.GLSLANG_VERSION }}
           key: glslang-windows-x64-${{ env.GLSLANG_VERSION }}-${{ env.GLSLANG_SHA256 }}
 
       - name: Install prebuilt glslang
