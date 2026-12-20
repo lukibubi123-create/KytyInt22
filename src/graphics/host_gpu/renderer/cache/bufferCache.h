@@ -1368,6 +1368,10 @@ private:
 		uint64_t verify_checks = 0;
 		uint64_t verify_mismatches = 0;
 		uint64_t verify_races = 0;
+		uint64_t read_fast = 0;
+		uint64_t read_verify_checks = 0;
+		uint64_t read_verify_mismatches = 0;
+		uint64_t read_verify_races = 0;
 		int64_t printed_ns = 0;
 	};
 	std::unique_ptr<WrittenEpochMemo[]> m_written_epoch;

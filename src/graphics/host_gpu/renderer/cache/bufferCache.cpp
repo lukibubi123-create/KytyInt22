@@ -4944,14 +4944,19 @@ void BufferCache::PrintWrittenEpochSummary() {
 	}
 	const double lookups = static_cast<double>(std::max<uint64_t>(1, totals.lookups));
 	std::printf("CommitEpochFast 10s: written bindings %llu, accepted %llu (%.1f%%), records %llu | "
-	            "verify %llu checks, %llu mismatches, %llu races\n",
+	            "verify %llu checks, %llu mismatches, %llu races | read cross-epoch from clean memo "
+	            "%llu, verify %llu checks, %llu mismatches, %llu races\n",
 	            static_cast<unsigned long long>(totals.lookups),
 	            static_cast<unsigned long long>(totals.hits),
 	            100.0 * static_cast<double>(totals.hits) / lookups,
 	            static_cast<unsigned long long>(totals.records),
 	            static_cast<unsigned long long>(totals.verify_checks),
 	            static_cast<unsigned long long>(totals.verify_mismatches),
-	            static_cast<unsigned long long>(totals.verify_races));
+	            static_cast<unsigned long long>(totals.verify_races),
+	            static_cast<unsigned long long>(totals.read_fast),
+	            static_cast<unsigned long long>(totals.read_verify_checks),
+	            static_cast<unsigned long long>(totals.read_verify_mismatches),
+	            static_cast<unsigned long long>(totals.read_verify_races));
 	std::fflush(stdout);
 	totals = {};
 	totals.printed_ns = now;
@@ -5152,10 +5157,15 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainReadBindingMemo(uint64_t vaddr, 
 			// progress then, and an unchanged signature means none started since. The final
 			// signature comparison still runs. 2 (verify) runs the queries too and counts the
 			// checks where they would reject.
-			const auto settled_mode = g_binding_cross_settled.Get();
-			const bool settled      = settled_mode != 0 && !stream && m_binding_memo_cross && memo.settled;
+			// int22 already stores the successful locked proof in BindingMemo::settled. Reuse it
+			// when either the dedicated switch or AstroHybrid's writable-binding fast path is on.
+			const auto settled_mode = std::max<int64_t>(g_binding_cross_settled.Get(), m_written_epoch_mode);
+			const bool settled = settled_mode != 0 && !stream && m_binding_memo_cross && memo.settled;
 			if (settled && settled_mode == 1) {
 				m_cross_epoch_totals.fast++;
+				if (m_written_epoch_mode != 0) {
+					m_written_epoch_totals.read_fast++;
+				}
 				cross = m_memory_tracker.RangeSignature(vaddr, size) == before;
 			} else {
 				cross = !stream && m_binding_memo_cross &&
@@ -5164,13 +5174,26 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainReadBindingMemo(uint64_t vaddr, 
 				        m_memory_tracker.RangeSignature(vaddr, size) == before;
 				if (settled) {
 					m_cross_epoch_totals.verify_checks++;
-					if (!cross && m_memory_tracker.RangeSignature(vaddr, size) == before) {
-						const auto count = ++m_cross_epoch_totals.verify_mismatches;
-						if (count <= 16) {
-							std::fprintf(stderr,
-							             "BindingCrossSettled: a settled memo is CPU-dirty with its "
-							             "signature unchanged: addr=0x%016" PRIx64 " size=0x%" PRIx64 "\n",
-							             vaddr, size);
+					if (m_written_epoch_mode != 0) {
+						m_written_epoch_totals.read_verify_checks++;
+					}
+					if (!cross) {
+						if (m_memory_tracker.RangeSignature(vaddr, size) == before) {
+							const auto count = ++m_cross_epoch_totals.verify_mismatches;
+							if (m_written_epoch_mode != 0) {
+								m_written_epoch_totals.read_verify_mismatches++;
+							}
+							if (count <= 16) {
+								std::fprintf(stderr,
+								             "BindingCrossSettled: a settled memo is CPU-dirty with its "
+								             "signature unchanged: addr=0x%016" PRIx64 " size=0x%" PRIx64 "\n",
+								             vaddr, size);
+							}
+							if (m_written_epoch_mode == 3) {
+								EXIT("CommitEpochFastVerify: a clean read memo has CPU-dirty pages\n");
+							}
+						} else if (m_written_epoch_mode != 0) {
+							m_written_epoch_totals.read_verify_races++;
 						}
 					}
 					if ((m_cross_epoch_totals.verify_checks & 0xfffffu) == 0) {
