@@ -33,6 +33,7 @@
 #include "graphics/presentation/systemOverlay.h"
 #include "graphics/presentation/videoOut.h"
 #include "graphics/presentation/window.h"
+#include "graphics/presentation/window/lowLatency.h"
 #include "graphics/presentation/window/f32FlushSelfTest.h"
 #include "graphics/presentation/window/windowInternal.h"
 #include "graphics/shader/recompiler/CodegenOptions.h"
@@ -1653,6 +1654,12 @@ static vk::Device VulkanCreateDevice(GraphicContext& graphics,
 		conditional_rendering.pNext = const_cast<void*>(create_info.pNext);
 		create_info.pNext = &conditional_rendering;
 	}
+	vk::PhysicalDevicePresentIdFeaturesKHR present_id {};
+	if (HasExtension(device_extensions, VK_KHR_PRESENT_ID_EXTENSION_NAME)) {
+		present_id.presentId = VK_TRUE;
+		present_id.pNext     = const_cast<void*>(create_info.pNext);
+		create_info.pNext    = &present_id;
+	}
 	// The renderer only uses the Vulkan 1.3 core dynamic states, but RADV (Mesa 26.3) creates its
 	// PS epilog cache only when this EXT feature is enabled and crashes in vkCmdDraw when a
 	// depth- or stencil-writing fragment shader needs an epilog (upstream 597137e8b).
@@ -2546,6 +2553,21 @@ void WindowContext::CreateVulkan() {
 				device_extensions.push_back(VK_KHR_MAINTENANCE_8_EXTENSION_NAME);
 			}
 		}
+		// ASTROHYBRID_LOW_LATENCY: require both extensions and the optional presentId feature.
+		const bool has_low_latency2 = HasExtension(available_extensions, VK_NV_LOW_LATENCY_2_EXTENSION_NAME);
+		const bool has_present_id = HasExtension(available_extensions, VK_KHR_PRESENT_ID_EXTENSION_NAME);
+		bool present_id_supported = false;
+		if (LowLatency::Requested() && has_low_latency2 && has_present_id) {
+			vk::PhysicalDevicePresentIdFeaturesKHR supported_present_id {};
+			vk::PhysicalDeviceFeatures2 supported {};
+			supported.pNext = &supported_present_id;
+			graphic_ctx.physical_device.getFeatures2(&supported);
+			present_id_supported = supported_present_id.presentId == VK_TRUE;
+		}
+		if (LowLatency::WantExtensions(has_low_latency2, has_present_id && present_id_supported)) {
+			device_extensions.push_back(VK_NV_LOW_LATENCY_2_EXTENSION_NAME);
+			device_extensions.push_back(VK_KHR_PRESENT_ID_EXTENSION_NAME);
+		}
 		// Graphics pipeline libraries (KYTY_PIPELINE_LIBRARY, pipeline/pipelineLibrary.h): only
 		// enabled when requested, so the default device is unchanged.
 		if (PipelineLibraryRequested() &&
@@ -2649,6 +2671,9 @@ void WindowContext::CreateVulkan() {
 		EXIT("Could not create device");
 	}
 	VULKAN_HPP_DEFAULT_DISPATCHER.init(graphic_ctx.device);
+	if (HasExtension(device_extensions, VK_NV_LOW_LATENCY_2_EXTENSION_NAME)) {
+		LowLatency::OnDeviceCreated(static_cast<VkDevice>(graphic_ctx.device));
+	}
 	// KYTY_EMPTY_FS (pipelineFeedback.h): before any graphics pipeline.
 	EmptyFragment::Configure(graphic_ctx.device, graphic_ctx.physical_device_properties.vendorID);
 	// Diagnostic only (KYTY_GPU_OP_PROFILE / KYTY_GPU_OP_COUNTERS): wraps dispatcher entries.

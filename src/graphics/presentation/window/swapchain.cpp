@@ -18,6 +18,7 @@
 #include "graphics/presentation/openxrHeadset.h"
 #include "graphics/presentation/performanceOverlay.h"
 #include "graphics/presentation/presenter.h"
+#include "graphics/presentation/window/lowLatency.h"
 #include "graphics/presentation/systemOverlay.h"
 #include "graphics/presentation/videoOut.h"
 #include "graphics/presentation/window/windowInternal.h"
@@ -516,9 +517,11 @@ void Swapchain::Create() {
 		create_info.pNext               = &exclusive;
 	}
 #endif
+	create_info.pNext = LowLatency::SwapchainCreateNext(create_info.pNext);
 	RequireVulkanSuccess(graphics.device.createSwapchainKHR(&create_info, nullptr, &m_handle),
 	                     "vkCreateSwapchainKHR");
 	EXIT_IF(m_handle == nullptr);
+	LowLatency::OnSwapchainCreated(static_cast<VkSwapchainKHR>(m_handle));
 	LOGF("Vulkan presentation: %s\n", m_hdr_active ? "HDR10 (PQ)" : "SDR");
 
 	m_images = EnumerateVulkan<vk::Image>(
@@ -612,6 +615,7 @@ void Swapchain::Destroy() {
 		}
 	}
 	if (m_handle != nullptr) {
+		LowLatency::OnSwapchainDestroyed(static_cast<VkSwapchainKHR>(m_handle));
 		graphics.device.destroySwapchainKHR(m_handle, nullptr);
 	}
 
@@ -1271,6 +1275,15 @@ Swapchain::Status Swapchain::Present() {
 	present.waitSemaphoreCount = 1;
 
 	vk::Result result;
+	// ASTROHYBRID_LOW_LATENCY: attach the presented guest frame as a Vulkan present ID.
+	const auto latency_id = LowLatency::BeginPresent(static_cast<VkSwapchainKHR>(m_handle));
+	vk::PresentIdKHR present_id {};
+	if (latency_id != 0) {
+		present_id.swapchainCount = 1;
+		present_id.pPresentIds    = &latency_id;
+		present_id.pNext          = present.pNext;
+		present.pNext             = &present_id;
+	}
 	{
 		// The blit this present waits for goes ahead of game batches still waiting for their
 		// texture copies: the present never waits for them, nor for a signal not yet submitted.
@@ -1283,6 +1296,7 @@ Swapchain::Status Swapchain::Present() {
 		HangWatchdog::Scope present_scope("vkQueuePresentKHR", queue, m_image_index);
 		result = m_window.graphic_ctx.queue.presentKHR(&present);
 	}
+	LowLatency::EndPresent(static_cast<VkSwapchainKHR>(m_handle), latency_id);
 	switch (result) {
 		case vk::Result::eSuccess: break;
 		case vk::Result::eSuboptimalKHR:
