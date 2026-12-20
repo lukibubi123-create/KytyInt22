@@ -237,11 +237,25 @@ void TextureBindingMemo::ReportRevalidateMismatch() {
 	}
 }
 
+// ASTROHYBRID_OPT_1=1 (startup, default 0): use a 32768-entry texture binding memo
+// instead of the original 4096-entry default. KYTY_TEXTURE_MEMO_SLOTS still overrides it.
+static bool AstroHybridOpt1() {
+	static const bool enabled = [] {
+		const auto* value = std::getenv("ASTROHYBRID_OPT_1");
+		const bool  on    = value != nullptr && std::strcmp(value, "1") == 0;
+		std::printf("AstroHybrid: ASTROHYBRID_OPT_1=%d (texture binding memo default %u entries)\n", on ? 1 : 0,
+		            on ? 32768u : 4096u);
+		return on;
+	}();
+	return enabled;
+}
+
 uint32_t TextureBindingMemo::SlotCount() {
 	static constexpr auto slots_init = [] {
 		const auto* value = std::getenv("KYTY_TEXTURE_MEMO_SLOTS");
+		const uint32_t fallback = AstroHybridOpt1() ? 32768u : 4096u;
 		const auto  count = value != nullptr && value[0] != '\0' ? std::strtoul(value, nullptr, 10) : 0ul;
-		return count >= 64 && count <= (1ul << 22u) ? static_cast<uint32_t>(count) : 4096u;
+		return count >= 64 && count <= (1ul << 22u) ? static_cast<uint32_t>(count) : fallback;
 	};
 	static constinit Common::StaticOnce<std::remove_cvref_t<decltype(slots_init())>> slots_once;
 	const uint32_t& slots = slots_once.Get(slots_init);
