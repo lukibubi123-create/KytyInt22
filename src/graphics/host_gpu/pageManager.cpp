@@ -2,6 +2,7 @@
 #include "common/staticOnce.h"
 
 #include "common/alignment.h"
+#include "common/astroHybrid.h"
 #include "common/liveSwitch.h"
 #include "common/profiler.h"
 #include "common/virtualMemory.h"
@@ -625,7 +626,32 @@ struct PageManager::Impl {
 	// Brings the host protection of pages [first, last) to what their counts ask, calling the
 	// host only for the runs whose recorded protection differs (a run may bridge pages already at
 	// its level). Takes both locks itself. Returns the host calls made.
+	// ASTROHYBRID_OPT_1: check the settled state under `lock` alone. `applied` is updated only
+	// after the corresponding host protection call returns, so a settled span needs no host call.
+	// A pending page anywhere in the region makes this conservative fast path decline.
+	bool SpanSettled(Region& region, size_t first, size_t last) noexcept {
+		SpinGuard counts(region.lock);
+		if (region.pending_count != 0) {
+			return false;
+		}
+		for (size_t page = first; page < last; page++) {
+			if (ToLevel(region.pages[page].Perms()) != region.applied[page]) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	uint32_t ApplySpan(Region& region, uint64_t base_addr, size_t first, size_t last) noexcept {
+		if (AstroHybrid::Opt1() && GetDeferMode() != DeferMode::Verify && SpanSettled(region, first, last)) {
+			static std::atomic<uint64_t> skipped {0};
+			const auto                   count = skipped.fetch_add(1, std::memory_order_relaxed) + 1;
+			if ((count & 0xfffu) == 0) {
+				std::printf("AstroHybrid OPT_1: %" PRIu64 " settled spans skipped host_lock\n", count);
+				std::fflush(stdout);
+			}
+			return 0;
+		}
 		SpinGuard host(region.host_lock, FaultCost::Split::HostLock);
 		RunList   runs;
 		uint32_t  calls = 0;
