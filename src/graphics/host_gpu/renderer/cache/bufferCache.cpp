@@ -4870,12 +4870,16 @@ std::pair<Buffer*, uint64_t> BufferCache::ApplyWrittenEpochHit(BufferId id, uint
 	TouchBuffer(buffer);
 	buffer.MarkContentWritten();
 	if (!narrowed) {
+		// Match the normal writable-binding path: a GPU write must preserve/invalidate any
+		// overlapping cached images before the command is submitted.
+		PreserveImagesForGpuWrite(id, vaddr, size);
 		WatchRange::NoteWriter("bind", vaddr, size);
 		NoteBufferContentWrite(vaddr, size);
 		ForgetKnownFills(vaddr, size);
 		HangTrace::NoteGpuWrite(vaddr, size);
 	} else {
 		for (const auto& range: written) {
+			PreserveImagesForGpuWrite(id, range.address, range.size);
 			WatchRange::NoteWriter("written-range", range.address, range.size);
 			NoteBufferContentWrite(range.address, range.size);
 			ForgetKnownFills(range.address, range.size);
