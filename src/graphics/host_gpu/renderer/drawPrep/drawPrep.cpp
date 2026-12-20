@@ -2374,8 +2374,8 @@ Engine::Slot& Engine::ReadyHead() {
 	prep_stats.occupancy += window.Occupancy();
 	// KYTY_HANDOFF_LEAN: a head a worker has finished is seen with a plain acquire load, without
 	// the locked compare-exchange that would fail on it anyway.
-	const bool head_done = Common::HandoffLean::On() && window.HeadDone();
-	if (!head_done && window.TryClaimHead()) {
+	const auto head_result = window.ClaimOrObserveHead();
+	if (head_result == Window<Slot>::HeadResult::SelfClaimed) {
 		// No worker has started it: prepare it here, with the exact clean predicate.
 		const CpGaps::Scope gap(CpGaps::Cat::HeadSelf);
 		{
@@ -2389,7 +2389,7 @@ Engine::Slot& Engine::ReadyHead() {
 		}
 		prep_stats.self++;
 		prep_stats.self_tsc += PrepStats::Tsc() - head_tsc;
-	} else if (head_done || window.HeadDone()) {
+	} else if (head_result == Window<Slot>::HeadResult::Done || window.HeadDone()) {
 		Profiler::CountFrameEvent(Profiler::FrameEvent::DrawPrepReady);
 		prep_stats.ready++;
 		const auto lead = head_tsc > slot.done_tsc ? head_tsc - slot.done_tsc : 0;
