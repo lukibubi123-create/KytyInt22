@@ -1,4 +1,4 @@
-/* AstroHybrid milestone 1 acceptance test for kyty_gpu.dll.
+/* AstroHybrid bridge acceptance test for kyty_gpu.dll.
  *
  * Built with AnyPS5's toolchain (MinGW GCC), not Kyty's, so it checks the C interface and the
  * System V NID exports across the two compilers, the way AstroBot.exe will use them:
@@ -8,7 +8,8 @@
  *   4. init binds every export; a wrong host ABI is refused
  *   5. System V calls through the thunks: a bridge function reaches the host callback with the
  *      exact arguments, Kyty functions return their AGC results
- *   6. lifecycle errors: start_graphics is not implemented yet, submit before graphics is refused
+ *   6. lifecycle and memory-notification errors: submit before graphics is refused; malformed,
+ *      pre-start and unmapped memory notifications are rejected
  *
  *   7. --graphics: start_graphics brings Kyty's renderer up on its own thread (window and Vulkan
  *      device), DCB submission is accepted, shutdown stops the thread
