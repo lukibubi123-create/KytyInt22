@@ -173,6 +173,14 @@ public:
 		if (m_failure != ReadFailure::None) {
 			return false;
 		}
+		if (m_lean && m_inconsistent) {
+			Fail(ReadFailure::Inconsistent);
+			return false;
+		}
+		if (m_lean && m_online) {
+			m_finished = true;
+			return true;
+		}
 		m_ranges.clear();
 		m_range_offsets.clear();
 		m_merged.clear();
@@ -182,14 +190,6 @@ public:
 				m_ranges.push_back({read.address, read.address + read.size});
 				m_range_offsets.push_back(read.offset);
 			}
-			m_finished = true;
-			return true;
-		}
-		if (m_lean && m_inconsistent) {
-			Fail(ReadFailure::Inconsistent);
-			return false;
-		}
-		if (m_lean && m_online) {
 			m_finished = true;
 			return true;
 		}
