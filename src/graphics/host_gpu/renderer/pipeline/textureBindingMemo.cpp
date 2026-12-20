@@ -253,6 +253,14 @@ uint32_t TextureBindingMemo::SlotCount() {
 	return slots;
 }
 
+// Power-of-two memo sizes use the same low-bit slot as modulo; explicit irregular sizes retain
+// their exact modulo semantics.
+uint32_t TextureBindingMemo::SlotIndex(uint64_t hash) {
+	const auto count = SlotCount();
+	const auto mask = count - 1u;
+	return static_cast<uint32_t>((count & mask) == 0 ? hash & mask : hash % count);
+}
+
 TextureBindingMemo::TextureBindingMemo() = default;
 TextureBindingMemo::~TextureBindingMemo() = default;
 
@@ -380,8 +388,11 @@ bool TextureBindingMemo::FindHint(const Key& key, uint64_t hash, uint64_t& tag) 
 	if (entries == nullptr) {
 		return false;
 	}
-	const auto& entry  = entries[hash % SlotCount()];
-	const auto  packed = PackKey(key);
+	const auto& entry = entries[SlotIndex(hash)];
+	if (entry.published_tag.load(std::memory_order_relaxed) == 0) {
+		return false;
+	}
+	const auto packed = PackKey(key);
 	if (ReadHint(entry.seq, entry.published_tag, entry.packed_key, packed, tag)) {
 		return true;
 	}
@@ -442,7 +453,7 @@ uint32_t TextureBindingMemo::TryResolveRun(TextureCache& cache, std::span<const 
 	const bool second = m_second && ImgSide::Memo2Mode() == ImgSide::Mode::On &&
 	                    ImgSide::InplaceMode() == ImgSide::Mode::On;
 	for (; hits < bindings.size(); hits++) {
-		auto   slot  = static_cast<uint32_t>(hashes[hits] % SlotCount());
+		auto   slot  = SlotIndex(hashes[hits]);
 		Entry* found = &m_entries[slot];
 		if (tags[hits] == 0) {
 			break;
@@ -754,7 +765,7 @@ bool TextureBindingMemo::TryResolve(TextureCache& cache, const Key& key, uint64_
 		ImgSide::Count(ImgSide::C::MissEmpty);
 		return false;
 	}
-	const auto slot       = static_cast<uint32_t>(hash % SlotCount());
+	const auto slot       = SlotIndex(hash);
 	Entry*     entry      = &m_entries[slot];
 	uint32_t   entry_slot = slot;
 	// A hint naming this entry's tag proves the key (FindHint); otherwise compare it.
@@ -1184,7 +1195,7 @@ void TextureBindingMemo::Record(TextureCache& cache, const Key& key, uint64_t ha
 		std::printf("TextureBindingMemo: %u entries (%zu KiB)\n", SlotCount(),
 		            static_cast<size_t>(SlotCount()) * sizeof(Entry) / 1024u);
 	}
-	const auto slot  = static_cast<uint32_t>(hash % SlotCount());
+	const auto slot  = SlotIndex(hash);
 	auto&      entry = m_entries[slot];
 	// KYTY_IMG_MEMO2: the recording this one replaces stays in the second level.
 	if (ImgSide::Memo2Mode() != ImgSide::Mode::Off && entry.tag != 0 && !(entry.key == key)) {
