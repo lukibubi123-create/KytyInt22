@@ -7280,8 +7280,8 @@ bool DecodeJournalPayload(std::span<const uint8_t> bytes, JournalPayload& out) {
 
 } // namespace
 
-// KYTY_PIPELINE_PREWARM_COMPUTE=1 (default off, on with KYTY_PIPELINE_LIST; needs the shader
-// precompile replay): the pipeline of every compute program the replay publishes is built on a
+// KYTY_PIPELINE_PREWARM_COMPUTE=1 (default off; also enabled by KYTY_SHADER_PRECOMPILE=1 or
+// KYTY_PIPELINE_LIST): the pipeline of every compute program the replay publishes is built on a
 // below-normal-priority thread into the driver cache and published, so the first dispatch finds it
 // instead of building it on the command processor. The software ray-tracing kernels keep their own
 // path (RtState). A dispatch that comes first builds its pipeline as usual and the prewarmed one is
