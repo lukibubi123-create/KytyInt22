@@ -479,18 +479,18 @@ int ApiInit(const KytyGpuHostCallbacks* host) {
 	if (host == nullptr) {
 		return KYTY_GPU_E_ARGUMENT;
 	}
-	// ABI 1.3 includes this field, and the renderer cannot safely reserve Kyty's guest
-	// address space inside the host process without the host donating its placeholder ranges.
-	if (host->donate_guest_range == nullptr) {
-		std::fprintf(stderr, "[kyty_gpu] init: host omitted required donate_guest_range callback\\n");
-		return KYTY_GPU_E_HOST_CALLBACK;
-	}
 	if ((host->abi_version >> 16u) != KYTY_GPU_ABI_VERSION_MAJOR ||
 	    host->struct_size < KYTY_GPU_HOST_CALLBACKS_SIZE_1_3) {
 		Log(2, "init: host ABI %u.%u with %u-byte callbacks, this DLL needs %u.x and at least %zu bytes",
 		    host->abi_version >> 16u, host->abi_version & 0xffffu, host->struct_size,
 		    KYTY_GPU_ABI_VERSION_MAJOR, offsetof(KytyGpuHostCallbacks, donate_guest_range));
 		return KYTY_GPU_E_VERSION;
+	}
+	// The size check above guarantees this ABI 1.3 field is present. The renderer cannot safely
+	// reserve Kyty's guest address space inside the host process without these donated placeholders.
+	if (host->donate_guest_range == nullptr) {
+		std::fprintf(stderr, "[kyty_gpu] init: host omitted required donate_guest_range callback\\n");
+		return KYTY_GPU_E_HOST_CALLBACK;
 	}
 	std::lock_guard lock(g_lifecycle);
 	if (g_state.load() != State::Loaded) {
