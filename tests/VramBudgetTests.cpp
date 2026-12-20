@@ -43,6 +43,13 @@ void TestPlans() {
 	const auto critical = PlanImages(medium, 9 * GiB + 256 * MiB, 0);
 	Expect(critical.retire && critical.age_frames == DefaultAgeFrames / 4,
 	       "12 GB: above the critical mark a quarter of the age");
+	// Pending native destruction is still in driver usage: don't evict twice while it completes.
+	const auto pending = PlanImagesWithRetirements(medium, 8 * GiB, 0, 2 * GiB);
+	Expect(!pending.retire, "pending retirements below critical pressure suppress duplicate eviction");
+	// At critical pressure, pending bytes cannot be assumed released yet.
+	const auto pending_critical = PlanImagesWithRetirements(medium, 9 * GiB + 256 * MiB, 0, 2 * GiB);
+	Expect(pending_critical.retire && pending_critical.age_frames == DefaultAgeFrames / 4,
+	       "critical pressure does not discount pending retirements");
 	// 8 GB card: 5.8 GB is above the trigger.
 	const uint64_t small = 6 * GiB + 300 * MiB;
 	const auto     tight = PlanImages(small, 5800 * MiB, 0);

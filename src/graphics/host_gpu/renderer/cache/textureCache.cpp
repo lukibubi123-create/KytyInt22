@@ -1437,11 +1437,10 @@ void TextureCache::DeleteImage(ImageId id) {
 	}
 	UnregisterImage(id);
 	if (m_scheduler.Active()) {
-		uint64_t retiring_bytes = 0;
-		if (m_pressure_gc_enabled) {
-			retiring_bytes = m_graphics.NativeImageBytes(image->backing);
-			m_pressure_retirement_bytes += retiring_bytes;
-		}
+		// Deferred native destruction still contributes to the driver's reported usage.
+		const uint64_t retiring_bytes = m_graphics.CanReportMemoryUsage()
+		    ? m_graphics.NativeImageBytes(image->backing) : 0;
+		m_pressure_retirement_bytes += retiring_bytes;
 		m_scheduler.DeferOperation([this, id, retiring_bytes] {
 			m_slot_images.erase(id);
 			NoteImageStateChange();
@@ -11578,7 +11577,8 @@ bool TextureCache::RunBudgetGarbageCollector(uint64_t frame) {
 	m_budget_frame    = frame;
 	const auto budget = m_graphics.GetTotalMemoryBudget();
 	m_budget_last     = budget;
-	const auto plan   = VramBudget::PlanImages(budget, m_total_used_memory, m_pressure_frames);
+	const auto plan = VramBudget::PlanImagesWithRetirements(
+	    budget, m_total_used_memory, m_pressure_frames, m_pressure_retirement_bytes);
 	if (!plan.retire) {
 		return true;
 	}
