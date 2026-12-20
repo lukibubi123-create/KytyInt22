@@ -1347,6 +1347,47 @@ private:
 		uint64_t verify_mismatches = 0;
 	};
 	WrittenSyncTotals m_written_sync_totals;
+	// ASTROHYBRID_COMMIT_EPOCH_FASTPATH: generation-validated writable-binding memo.
+	struct WrittenEpochMemo {
+		uint64_t vaddr = 0;
+		uint64_t size = 0;
+		uint64_t ranges = 0;
+		uint64_t signature = 0;
+		uint64_t structure = 0;
+		uint64_t removals = 0;
+		BufferId caller {};
+		BufferId id {};
+		bool narrowed = false;
+		bool valid = false;
+	};
+	static constexpr size_t WrittenEpochSlots = 4096;
+	struct WrittenEpochTotals {
+		uint64_t lookups = 0;
+		uint64_t hits = 0;
+		uint64_t records = 0;
+		uint64_t verify_checks = 0;
+		uint64_t verify_mismatches = 0;
+		uint64_t verify_races = 0;
+		int64_t printed_ns = 0;
+	};
+	std::unique_ptr<WrittenEpochMemo[]> m_written_epoch;
+	int m_written_epoch_mode = 0;
+	WrittenEpochTotals m_written_epoch_totals;
+	std::atomic_uint64_t m_gpu_range_removals {1};
+	[[nodiscard]] std::pair<Buffer*, uint64_t> ObtainWrittenEpoch(uint64_t vaddr, uint64_t size,
+	                                                              std::span<const GuestRange> written,
+	                                                              bool narrowed, BufferId id);
+	[[nodiscard]] std::pair<Buffer*, uint64_t> ObtainWrittenBufferNow(
+	    uint64_t vaddr, uint64_t size, std::span<const GuestRange> written, BufferId id,
+	    BufferId* obtained);
+	[[nodiscard]] std::pair<Buffer*, uint64_t> ApplyWrittenEpochHit(BufferId id, uint64_t vaddr,
+	                                                                uint64_t size,
+	                                                                std::span<const GuestRange> written,
+	                                                                bool narrowed);
+	void RecordWrittenEpoch(WrittenEpochMemo& slot, uint64_t vaddr, uint64_t size, uint64_t key,
+	                        bool narrowed, BufferId caller, BufferId obtained, uint64_t structure,
+	                        uint64_t removals, std::span<const GuestRange> written);
+	void PrintWrittenEpochSummary();
 	// KYTY_FALSE_SHARING_WRITES (TryFalseSharingWrite): switch, verify mode, the releases whose
 	// publication has not been seen landed yet (GPU thread), and the outcomes (tests read them;
 	// the verify counts are updated by the publications).
