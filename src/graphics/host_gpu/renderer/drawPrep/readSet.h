@@ -173,6 +173,18 @@ public:
 		if (m_failure != ReadFailure::None) {
 			return false;
 		}
+		m_ranges.clear();
+		m_range_offsets.clear();
+		m_merged.clear();
+		if (m_reads.size() <= 1) {
+			if (!m_reads.empty()) {
+				const auto& read = m_reads.front();
+				m_ranges.push_back({read.address, read.address + read.size});
+				m_range_offsets.push_back(read.offset);
+			}
+			m_finished = true;
+			return true;
+		}
 		if (m_lean && m_inconsistent) {
 			Fail(ReadFailure::Inconsistent);
 			return false;
@@ -191,16 +203,22 @@ public:
 		if (!std::is_sorted(m_order.begin(), m_order.end(), before)) {
 			std::sort(m_order.begin(), m_order.end(), before);
 		}
-		m_ranges.clear();
-		m_range_offsets.clear();
-		m_merged.clear();
+		// If no reads overlap or join away from a guest-page boundary, the recorded bytes
+		// already are the final independent ranges; avoid copying them into m_merged.
+		if (RangesAreSeparate()) {
+			for (const auto index: m_order) {
+				const auto& read = m_reads[index];
+				m_ranges.push_back({read.address, read.address + read.size});
+				m_range_offsets.push_back(read.offset);
+			}
+			m_finished = true;
+			return true;
+		}
 		for (const auto index: m_order) {
 			const auto& read  = m_reads[index];
 			const auto* bytes = m_bytes.data() + read.offset;
 			const auto  end   = read.address + read.size;
-			if (!m_ranges.empty() &&
-			    (read.address < m_ranges.back().end ||
-			     (read.address == m_ranges.back().end && (read.address & (PageSize - 1u)) != 0))) {
+			if (!m_ranges.empty() && JoinsPreviousRange(read.address, m_ranges.back().end)) {
 				auto&      range       = m_ranges.back();
 				const auto base        = m_range_offsets.back();
 				const auto overlap_end = std::min(end, range.end);
@@ -261,7 +279,8 @@ public:
 	}
 	[[nodiscard]] std::span<const uint8_t> RangeBytes(size_t index) const noexcept {
 		const auto& range = m_ranges[index];
-		return {m_merged.data() + m_range_offsets[index], range.end - range.begin};
+		const auto& storage = m_merged.empty() ? m_bytes : m_merged;
+		return {storage.data() + m_range_offsets[index], range.end - range.begin};
 	}
 
 	// read(address, destination, size) -> bool: the coherent clean-backing read of the caller.
@@ -338,6 +357,23 @@ public:
 	}
 
 private:
+	static bool JoinsPreviousRange(uint64_t address, uint64_t previous_end) noexcept {
+		return address < previous_end ||
+		       (address == previous_end && (address & (PageSize - 1u)) != 0);
+	}
+
+	[[nodiscard]] bool RangesAreSeparate() const noexcept {
+		uint64_t previous_end = 0;
+		for (const auto index: m_order) {
+			const auto& read = m_reads[index];
+			if (JoinsPreviousRange(read.address, previous_end)) {
+				return false;
+			}
+			previous_end = read.address + read.size;
+		}
+		return true;
+	}
+
 	struct Read {
 		uint64_t address = 0;
 		uint32_t size    = 0;
