@@ -198,6 +198,7 @@ int main(int argc, char** argv) {
 	host.struct_size = sizeof(host);
 	const int init = api->init(&host);
 	CHECK(init == KYTY_GPU_OK, "init returned %d", init);
+	if (init != KYTY_GPU_OK) return 1;
 	CHECK(api->init(&host) == KYTY_GPU_E_STATE, "a second init was accepted");
 	uint32_t bound = 0;
 	for (uint32_t i = 0; i < count; ++i) bound += api->nid_info(i)->bound != 0;
