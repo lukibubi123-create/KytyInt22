@@ -229,12 +229,28 @@ std::string PipelineCacheTitleId() {
 	return title_id;
 }
 
+// The hybrid renderer has no standalone loader metadata. This override identifies only
+// cache files; it does not imply that Kyty owns the title's filesystem or loader.
+std::string PipelineCacheFileTitleId() {
+	auto title_id = PipelineCacheTitleId();
+	if (!title_id.empty()) {
+		return title_id;
+	}
+	const auto* value = std::getenv("ASTROHYBRID_CACHE_TITLE_ID");
+	const std::string_view id = value != nullptr ? value : "";
+	if (id.size() != 9 || !id.starts_with("PPSA") ||
+	    !std::ranges::all_of(id.substr(4), [](char c) { return c >= '0' && c <= '9'; })) {
+		return {};
+	}
+	return std::string(id);
+}
+
 // The stem of the cache files written under _PipelineCache. Under --rd, RenderDoc reports another
 // Vulkan version (1.4.0) and wraps the device, so the program and driver caches are rejected and
 // would be overwritten: a RenderDoc session keeps its own set ("<title>.renderdoc.*") and the
 // normal play cache stays untouched.
 static std::string PipelineCacheFileStem() {
-	auto stem = PipelineCacheTitleId();
+	auto stem = PipelineCacheFileTitleId();
 	if (!stem.empty() && Config::RenderDocEnabled()) {
 		stem += ".renderdoc";
 	}
@@ -252,7 +268,7 @@ static void SeedRenderDocCacheFile(const std::filesystem::path& path, const char
 	if (std::filesystem::exists(path, error)) {
 		return;
 	}
-	const auto normal = path.parent_path() / (PipelineCacheTitleId() + suffix);
+	const auto normal = path.parent_path() / (PipelineCacheFileTitleId() + suffix);
 	if (!std::filesystem::exists(normal, error)) {
 		return;
 	}
