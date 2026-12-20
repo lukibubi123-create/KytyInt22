@@ -1,0 +1,125 @@
+name: Build Kyty emulator and AstroBot GPU DLL
+
+on:
+  push:
+    branches:
+      - ci/linux-release/u59-windows-20261118-int22
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kyty-windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows x64 Release + kyty_gpu.dll
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      KYTY_BUILD_ORIGIN: Fork
+      KYTY_BUILD_REPOSITORY: ${{ github.repository }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Visual Studio environment
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Locate vcpkg
+        id: vcpkg
+        shell: pwsh
+        run: |
+          $vcpkgRoot = Split-Path (Get-Command vcpkg).Source
+          $portHash = (Get-FileHash "$vcpkgRoot\ports\glslang\vcpkg.json" -Algorithm SHA256).Hash
+          "root=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "port_hash=$($portHash.ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Cache glslang
+        id: glslang_cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.vcpkg.outputs.root }}\installed\x64-windows
+          key: glslang-${{ runner.os }}-${{ runner.arch }}-${{ steps.vcpkg.outputs.port_hash }}-tools-opt
+
+      - name: Install glslang
+        shell: pwsh
+        run: |
+          $vcpkgRoot = "${{ steps.vcpkg.outputs.root }}"
+          if ("${{ steps.glslang_cache.outputs.cache-hit }}" -ne "true") {
+            vcpkg install glslang[tools,opt]:x64-windows
+          }
+          "$vcpkgRoot\installed\x64-windows\tools\glslang" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Install Qt 6.10.3
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.10.3"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          cache: true
+
+      - name: Verify toolchain
+        shell: cmd
+        run: |
+          git --version
+          cmake --version
+          ninja --version
+          clang-cl --version
+          lld-link --version
+          glslangValidator --version
+          python --version
+          echo Qt6_DIR=%Qt6_DIR%
+
+      - name: Configure
+        shell: cmd
+        run: |
+          cmake -S . -B _Build/windows ^
+            -G Ninja ^
+            -DCMAKE_BUILD_TYPE=Release ^
+            -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON ^
+            -DKYTY_BUILD_ORIGIN=%KYTY_BUILD_ORIGIN% ^
+            -DKYTY_BUILD_REPOSITORY=%KYTY_BUILD_REPOSITORY% ^
+            -DCMAKE_C_COMPILER=clang-cl ^
+            -DCMAKE_CXX_COMPILER=clang-cl ^
+            -DCMAKE_PREFIX_PATH="%Qt6_DIR%"
+
+      - name: Build kyty_emulator
+        shell: cmd
+        run: |
+          cmake --build _Build/windows --target kyty_emulator --parallel
+
+      - name: Build kyty_gpu.dll
+        shell: pwsh
+        run: |
+          python tools/hybrid/build_kyty_gpu.py _Build/windows _Build/hybrid
+          $dll = Get-Item "_Build/hybrid/kyty_gpu.dll"
+          if ($dll.Length -lt 100KB) { throw "kyty_gpu.dll is unexpectedly small ($($dll.Length) bytes)" }
+          Get-Item "_Build/windows/kyty_emulator.exe", $dll.FullName
+          if (Test-Path "_Build/hybrid/libwinpthread-1.dll") {
+            Get-Item "_Build/hybrid/libwinpthread-1.dll"
+          }
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: KytyInt22-AstroBot-Windows-x64
+          path: |
+            _Build/windows/kyty_emulator.exe
+            _Build/hybrid/kyty_gpu.dll
+            _Build/hybrid/kyty_gpu.pdb
+            _Build/hybrid/kyty_gpu.lib
+            _Build/hybrid/libwinpthread-1.dll
+          if-no-files-found: warn
+          retention-days: 14
