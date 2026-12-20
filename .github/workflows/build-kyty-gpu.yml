@@ -34,6 +34,21 @@ jobs:
       - name: Setup Visual Studio environment
         uses: ilammy/msvc-dev-cmd@v1
 
+      - name: Prefer Visual Studio bundled LLVM
+        shell: pwsh
+        run: |
+          # windows-2025 currently has a standalone LLVM 20 earlier on PATH,
+          # while the VS 2026 STL requires Clang 22+. Use the LLVM shipped
+          # with the selected Visual Studio installation instead.
+          $llvmBin = Join-Path $env:VCToolsInstallDir "Llvm\bin"
+          $clang = Join-Path $llvmBin "clang-cl.exe"
+          if (!(Test-Path $clang)) {
+            throw "Visual Studio LLVM toolchain not found: $clang"
+          }
+          $llvmBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & $clang --version
+          & (Join-Path $llvmBin "lld-link.exe") --version
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
