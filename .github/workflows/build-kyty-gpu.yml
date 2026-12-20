@@ -40,11 +40,18 @@ jobs:
           # windows-2025 currently has a standalone LLVM 20 earlier on PATH,
           # while the VS 2026 STL requires Clang 22+. Use the LLVM shipped
           # with the selected Visual Studio installation instead.
-          $llvmBin = Join-Path $env:VCToolsInstallDir "Llvm\bin"
-          $clang = Join-Path $llvmBin "clang-cl.exe"
-          if (!(Test-Path $clang)) {
-            throw "Visual Studio LLVM toolchain not found: $clang"
+          # VS 2026 installs its bundled LLVM under VC\Tools\Llvm\x64\bin,
+          # alongside (not inside) the versioned VC\Tools\MSVC directory.
+          $vcToolsDir = Split-Path $env:VCToolsInstallDir -Parent
+          $llvmCandidates = @(
+            (Join-Path $vcToolsDir "Llvm\x64\bin"),
+            (Join-Path $env:VSINSTALLDIR "VC\Tools\Llvm\x64\bin")
+          ) | Select-Object -Unique
+          $llvmBin = $llvmCandidates | Where-Object { Test-Path (Join-Path $_ "clang-cl.exe") } | Select-Object -First 1
+          if (!$llvmBin) {
+            throw "Visual Studio bundled LLVM not found. Checked: $($llvmCandidates -join '; ') "
           }
+          $clang = Join-Path $llvmBin "clang-cl.exe"
           $llvmBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           & $clang --version
           & (Join-Path $llvmBin "lld-link.exe") --version
