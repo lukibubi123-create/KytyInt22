@@ -2271,6 +2271,21 @@ void DumpSelectedShader(const char* stage_name, uint64_t hash, const std::string
 	write(".spv", spirv.data(), spirv.size() * sizeof(uint32_t));
 }
 
+// KYTY_SHADER_DUMP also writes the original guest code, independently of GraphicsDebugDump.
+void DumpSelectedShaderOriginal(const char* stage_name, uint64_t hash, std::span<const uint32_t> code) {
+	if (!ShaderDumpSelected(hash) || code.empty()) return;
+	const auto& request = ShaderDumpSettings();
+	std::error_code error;
+	std::filesystem::create_directories(request.folder, error);
+	if (error) return;
+	auto path = std::filesystem::path(request.folder) / fmt::format("{}_{:016x}", stage_name, hash);
+	path += ".bin";
+	if (std::FILE* file = std::fopen(path.string().c_str(), "wb"); file != nullptr) {
+		std::fwrite(code.data(), sizeof(uint32_t), code.size(), file);
+		std::fclose(file);
+	}
+}
+
 // KYTY_SPIRV_TRY=<flags>@<hash>[,<hash>...][+<flags>@<hashes>...] (diagnostics, default off): the
 // modules given to the driver for the listed guest shaders are edited (the program cache keeps the
 // emitted words). Flags: z drops the SignedZeroInfNanPreserve execution mode and capability; c drops
@@ -3494,6 +3509,7 @@ struct PipelineCache::ProgramCache {
 		DumpMatchedShaderInputs(params, options, stage_name, static_state,
 		                        push_data_start_dword, result.spirv, result.ir_dump);
 		DumpShaderOriginal(stage_name, options.shader_hash, params.code, result.decoded_dump);
+		DumpSelectedShaderOriginal(stage_name, options.shader_hash, params.code);
 		DumpSelectedShader(stage_name, options.shader_hash, result.decoded_dump, result.ir_dump,
 		                   result.spirv);
 		return {.spirv       = std::move(result.spirv),
@@ -4907,6 +4923,7 @@ struct PipelineCache::ProgramCache {
 				// Skipped ray-tracing shaders are never compiled; dump their guest code here.
 				DumpShaderOriginal(ProgramStageName(options.stage), options.shader_hash,
 				                   params.code, translated.decoded_dump);
+				DumpSelectedShaderOriginal(ProgramStageName(options.stage), options.shader_hash, params.code);
 				auto call_targets = translated.call_targets;
 				// The call-table description reads guest memory: only for dumps or
 				// KYTY_CALL_TABLE_LOG=1 (startup, default off).
