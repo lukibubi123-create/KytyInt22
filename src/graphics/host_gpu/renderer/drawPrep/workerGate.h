@@ -238,7 +238,7 @@ void RunPreparationWorkerBatched(WorkerGate& gate, WindowT& window, uint32_t ind
 	const auto wanted     = hot ? hot_spin_ns : cold_spin_ns;
 	auto       spin_limit = wanted;
 	bool       idle_begun = false; // this idle period asked the hooks for its spin
-	auto       idle_start = WorkerNowNs();
+	auto       idle_start = spin_limit != 0 ? WorkerNowNs() : uint64_t {0};
 	uint32_t   spins      = 0;
 	// PrepStats (prepStats.h): TSC split of this worker's time into preparing, spinning, parked.
 	auto& stats    = PrepStats::t_local;
@@ -279,7 +279,7 @@ void RunPreparationWorkerBatched(WorkerGate& gate, WindowT& window, uint32_t ind
 			if (stats.slots >= 32u) {
 				PrepStats::Flush(stats);
 			}
-			idle_start = WorkerNowNs();
+			idle_start = spin_limit != 0 ? WorkerNowNs() : uint64_t {0};
 			spins      = 0;
 			continue;
 		}
@@ -287,9 +287,11 @@ void RunPreparationWorkerBatched(WorkerGate& gate, WindowT& window, uint32_t ind
 			idle_begun = true;
 			spin_limit = hooks.SpinLimit(wanted);
 		}
-		WorkerRelax();
-		if ((++spins & 255u) != 0u || WorkerNowNs() - idle_start < spin_limit) {
-			continue;
+		if (spin_limit != 0) {
+			WorkerRelax();
+			if ((++spins & 255u) != 0u || WorkerNowNs() - idle_start < spin_limit) {
+				continue;
+			}
 		}
 		const auto park_tsc = PrepStats::Tsc();
 		stats.spin += park_tsc - idle_tsc;
@@ -305,7 +307,7 @@ void RunPreparationWorkerBatched(WorkerGate& gate, WindowT& window, uint32_t ind
 		stats.park += idle_tsc - park_tsc;
 		stats.parks++;
 		PrepStats::Flush(stats);
-		idle_start = WorkerNowNs();
+		idle_start = spin_limit != 0 ? WorkerNowNs() : uint64_t {0};
 	}
 	PrepStats::Flush(stats);
 }
