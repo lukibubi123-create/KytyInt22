@@ -8,17 +8,18 @@ build directory is only read. Runs inside the Visual Studio x64 environment (vcv
 Usage: python tools/hybrid/build_kyty_gpu.py <kyty build dir> <out dir>
 """
 
+import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-VCVARS = r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
 # Kyty core sources the hybrid branch changes: compiled here with kyty_emulator's flags, their
 # objects replace the emulator's in the link (the emulator build directory stays as it is).
 HYBRID_SOURCES = ("src/kernel/memory.cpp",)
-LLVM_DEFAULT = pathlib.Path(r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\Llvm\x64\bin")
+
 
 
 def cache_value(build, name):
@@ -28,11 +29,64 @@ def cache_value(build, name):
     return None
 
 
+def find_vcvars64():
+    candidates = []
+    override = os.environ.get("KYTY_VCVARS64")
+    if override:
+        candidates.append(pathlib.Path(override))
+
+    vs_install = os.environ.get("VSINSTALLDIR")
+    if vs_install:
+        candidates.append(pathlib.Path(vs_install) / "VC/Auxiliary/Build/vcvars64.bat")
+
+    program_files_x86 = pathlib.Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+    vswhere = program_files_x86 / "Microsoft Visual Studio/Installer/vswhere.exe"
+    if vswhere.is_file():
+        result = subprocess.run(
+            [str(vswhere), "-latest", "-products", "*",
+             "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+             "-property", "installationPath"],
+            capture_output=True, text=True, check=False,
+        )
+        if result.returncode == 0 and result.stdout.strip():
+            candidates.append(pathlib.Path(result.stdout.strip()) / "VC/Auxiliary/Build/vcvars64.bat")
+
+    # Explicit fallbacks for machines without vswhere; VS 18 is the current local toolchain.
+    candidates.extend([
+        program_files_x86 / "Microsoft Visual Studio/18/BuildTools/VC/Auxiliary/Build/vcvars64.bat",
+        program_files_x86 / "Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat",
+    ])
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    sys.exit("Could not find vcvars64.bat. Set KYTY_VCVARS64 to its full path.")
+
+
+def find_llvm_bin(build):
+    compiler = cache_value(build, "CMAKE_CXX_COMPILER")
+    candidates = []
+    if compiler:
+        candidates.append(pathlib.Path(compiler).parent)
+    override = os.environ.get("KYTY_LLVM_BIN")
+    if override:
+        candidates.append(pathlib.Path(override))
+    found = shutil.which("clang-cl.exe") or shutil.which("clang-cl")
+    if found:
+        candidates.append(pathlib.Path(found).parent)
+    candidates.append(pathlib.Path(r"C:\Program Files\LLVM\bin"))
+    for candidate in candidates:
+        if (candidate / "clang-cl.exe").is_file() and (candidate / "lld-link.exe").is_file():
+            return candidate
+    sys.exit("Could not find clang-cl.exe and lld-link.exe. Set KYTY_LLVM_BIN to their directory.")
+
+
 def vs_environment():
-    output = subprocess.run(f'cmd /s /c ""{VCVARS}" >nul && set"', capture_output=True, text=True, shell=True, check=True).stdout
+    vcvars = find_vcvars64()
+    command = f'cmd /d /s /c ""{vcvars}" >nul && set"'
+    output = subprocess.run(command, capture_output=True, text=True, shell=True, check=True).stdout
     env = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
     if "INCLUDE" not in env or "LIB" not in env:
-        sys.exit("vcvars64.bat did not provide INCLUDE and LIB")
+        sys.exit(f"vcvars64.bat did not provide INCLUDE and LIB: {vcvars}")
     return env
 
 
@@ -72,8 +126,7 @@ def main():
     objects = [p for p in ninja_paths(inputs)[1:] if p.endswith(".obj") and not p.endswith("main.cpp.obj")]
     libraries = ninja_paths(link_vars["LINK_LIBRARIES"])
 
-    compiler = cache_value(build, "CMAKE_CXX_COMPILER")
-    llvm = pathlib.Path(compiler).parent if compiler else LLVM_DEFAULT
+    llvm = find_llvm_bin(build)
     source_root = pathlib.Path(cache_value(build, "CMAKE_HOME_DIRECTORY") or ROOT)
     print(f"toolchain {llvm}, sources {source_root}", flush=True)
     env = vs_environment()
