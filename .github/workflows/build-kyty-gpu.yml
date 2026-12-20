@@ -65,7 +65,19 @@ jobs:
           }
           $exe = Get-ChildItem -Path $root -Filter glslangValidator.exe -Recurse -ErrorAction SilentlyContinue |
             Select-Object -First 1
-          if (!$exe) { throw "glslangValidator.exe not found in the prebuilt archive" }
+          if (!$exe) {
+            # Khronos' versioned Windows release ZIP ships glslang.exe, not
+            # glslangValidator.exe. They are the same CLI tool; provide the
+            # conventional validator name expected by CMake and this workflow.
+            $exe = Get-ChildItem -Path $root -Filter glslang.exe -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if ($exe) {
+              $validator = Join-Path $exe.Directory.FullName "glslangValidator.exe"
+              Copy-Item -LiteralPath $exe.FullName -Destination $validator -Force
+              $exe = Get-Item -LiteralPath $validator
+            }
+          }
+          if (!$exe) { throw "Neither glslangValidator.exe nor glslang.exe found in the prebuilt archive" }
           $exe.Directory.FullName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           & $exe.FullName --version
 
