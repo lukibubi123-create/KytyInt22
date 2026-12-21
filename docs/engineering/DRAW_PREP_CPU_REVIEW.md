@@ -11,7 +11,7 @@ Scope: static review of the normal draw-preparation, certificate-validation, com
 - [ ] Verify the correctness invariants of `Coherence::Summary` against `Coherence::Log::Check`, including wraparound, wide ranges, universe entries, and concurrent publication.
 - [x] Trace read-set construction, sorting/coalescing, and certificate-range generation costs.
 - [ ] Trace successful prepared-draw validation through binding-plan application and the ordinary draw/dispatch path.
-- [ ] Inspect command-processor sequencing, window draining, and submission batching for per-draw synchronization or redundant work.
+- [x] Inspect command-processor sequencing, window draining, and submission batching for per-draw synchronization or redundant work.
 - [ ] Review memory/coherence bookkeeping costs on the producer side that scale with draw count.
 - [ ] Record findings with file/function references and classify confidence (confirmed / plausible / needs runtime proof).
 - [x] Make only narrowly justified changes; preserve a clean revert path.
@@ -38,3 +38,15 @@ Coverage: `TestReadSetLeanMatchesPlain()` checks equivalence of the read-set pat
 Commits: `8405b83` (read-set default), `3f0daf6` (batched claims default), `a0e8f56` (header documentation).
 
 Status: static review only; not yet compiled or runtime-compared on the Windows game build.
+
+### F-03 — Sequentially consistent handoff on every draw drained the store buffer (high-confidence hot-path cost; Windows optimization enabled)
+
+With `KYTY_CP_SEQ=1`, the resolver calls `Sequencer::NoteExecuted()` for each completed op, including each draw. With `KYTY_HANDOFF_LEAN` unset, this uses sequentially consistent publication and parked-state checks. The same GPU thread also retires each DrawPrep window head with a sequentially consistent `m_head` store. On x86 these seq_cst handoffs can compile to locked operations and drain the store buffer on the draw path.
+
+The existing Windows-only lean protocol replaces those per-draw handoffs with release/acquire operations and a compiler barrier. The parking side uses `FlushProcessWriteBuffers()` before its final predicate re-check; the code documents the asymmetric-fence argument that prevents lost wakes. This fence is paid only when a peer actually parks. The resolver-side publication path is the one covered; the command recorder ring uses its own protocol and is not changed here.
+
+Change: unset `KYTY_HANDOFF_LEAN` now enables the existing protocol on Windows; explicit `KYTY_HANDOFF_LEAN=0` retains the seq_cst path. Non-Windows remains off. No synchronization algorithm was rewritten.
+
+Confidence: the per-draw seq_cst handoff cost is directly visible in the code and comments; actual frame-time benefit and Windows wake behavior still require build/runtime validation. This is a more relevant candidate than the certificate summary's documented ~1.6% CP cost, but must be tested carefully because it changes a concurrency protocol.
+
+Commit: `e087f2f` (implementation), `71e9293` (registration comment).
