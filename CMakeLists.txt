@@ -1271,6 +1271,9 @@ add_executable(thread_service_tests EXCLUDE_FROM_ALL
 	"${KYTY_TESTS_DIR}/ThreadServiceTests.cpp"
 )
 target_link_libraries(thread_service_tests common)
+if(WIN32)
+\ttarget_link_libraries(thread_service_tests winmm)
+endif()
 target_include_directories(thread_service_tests PRIVATE ${inc_headers})
 
 add_kyty_full_emulator_test(kernel_file_system_tests
