@@ -274,6 +274,9 @@ void NoteForeignActivity(const char* what = "other") noexcept;
 // targets_key (optional): the hash of the registers alone (KYTY_DRAW_RUN_TARGETS); swap_key
 // (optional): the key without the vertex program (KYTY_DRAW_RUN_PIPESWAP); texture_free_key (optional):
 // the key without the T#/S# words (KYTY_DRAW_RUN_TEXDELTA, texDelta.h); 0 with the key.
+// Populate the live context's cached register hash before it is copied into a draw slot.
+void CacheContextKey(const HW::Context& context);
+
 [[nodiscard]] uint64_t StructureKey(const HW::Context& context, const HW::UserConfig& user_config,
                                     const DrawPrep::PreparedDraw& prepared,
                                     uint64_t* targets_key = nullptr, uint64_t* swap_key = nullptr,
