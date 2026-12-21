@@ -8,6 +8,7 @@ result is claimed.
 - [U59 feature changes and performance evidence](docs/CHANGES-U59.md)
 - [Fork commit and file catalog through U59](docs/CHANGE-CATALOG.md)
 - [Current release: what is new, launch and build guide](docs/EXPERIMENTAL.md)
+- [AstroBot int22 integration: direct Kyty source build, patch-series decision and validation](docs/ASTROBOT-INT22-INTEGRATION.md)
 
 This fork retains sanitized development history and upstream attribution.
 The badges and general project description below refer to upstream. Packaged
