@@ -22,7 +22,11 @@ Goal: reduce CPU work per visible draw in high-object-count scenes and improve f
 - [x] Skip `vkCmdBindVertexBuffers2` only when every requested slot is already valid and bit-for-bit equal. A changed slot still emits the full requested prefix, preserving the existing command semantics.
 - [x] Preserve Vulkan's per-slot behavior when a later draw uses fewer vertex buffers: higher slots remain untouched in both Vulkan and the shadow, and are checked if a later draw uses them again.
 - [x] Reset the shadow at command-buffer begin; share it with the existing encode-offload path and include it in offload verify comparisons.
-- [ ] Windows Actions build + Release publication and same-scene runtime comparison pending.
+- [x] Windows Actions build #138 succeeded, including `kyty_emulator`, `kyty_gpu.dll`, package preparation, and GitHub Release publication. [Workflow run](https://github.com/lukibubi123-create/KytyInt22/actions/runs/50881921758).
+- [x] User runtime-tested the Sprint 2 DLL and reported another small improvement. The high-object-count vista scene is now very close to a stable 60 FPS; a few remaining edge cases still cause dips. No numerical frame-time capture was supplied, so this remains qualitative validation.
+- [x] Recorded visual artifact accepted for now: when AstroBot runs through tall grass or bushes, a small black spot briefly flickers on the path he just crossed for approximately 1–2 frames.
+- [ ] Compare the grass/bush artifact against the earlier known-good Sprint 1 branch (`perf/incremental-draw-state-u60`) to determine whether it was already present there. Until that A/B check is done, do not attribute the artifact to Sprint 2.
+- Decision: keep the minor visual artifact documented and tolerated for now; prioritize stability/performance work, but do not silently treat the visual comparison as resolved.
 - Safety: no guest state is reordered; no resource lookup, lifetime, alias, barrier, descriptor, or attachment rules change. The fast path compares only Vulkan binding identity/offset/size and uses the existing command-buffer-owned shadow. It is gated by the existing renderer-batch dedup flag.
 
 
@@ -55,3 +59,12 @@ Goal: reduce CPU work per visible draw in high-object-count scenes and improve f
 - User tested the resulting DLL and reported a **strong improvement** in the previously CPU-heavy high-object-count vista scene. The exact numerical uplift and frame-time percentiles were not captured; treat the result as a strong qualitative confirmation, not a measured percentage.
 - The tested branch `perf/incremental-draw-state-u60` is intentionally kept unchanged as the known-good Sprint 1 checkpoint.
 - Follow-up work starts on `perf/binding-state-diff-u61`, branched from that checkpoint.
+
+
+### Sprint 2 runtime outcome and visual note (2026-12-21)
+
+- GitHub Actions run #138 succeeded for commit `f79f0d1caf5d60b310a14b151aad10d81aff0946`: emulator build, DLL build, release package preparation, and GitHub Release publication all completed successfully. [Workflow run](https://github.com/lukibubi123-create/KytyInt22/actions/runs/50881921758).
+- User tested the published Sprint 2 DLL and reported a further, smaller performance improvement. In the previously CPU-heavy vista scene, performance is now close to a stable 60 FPS, with a few remaining intermittent edge-case dips. This is a qualitative report; no numerical frame-time distribution was captured.
+- **Known minor visual artifact (accepted for now):** when AstroBot moves through tall grass or bushes, a small black spot briefly appears on the path he has just crossed and flickers for about 1–2 frames.
+- **Attribution unresolved:** compare the same traversal against the earlier Sprint 1 known-good branch, `perf/incremental-draw-state-u60`, to establish whether the artifact was already present before Sprint 2. Do not assume Sprint 2 introduced it until that comparison is performed.
+- Current decision: tolerate and track the artifact; no visual fix is authorized by this note. Preserve the Sprint 1 branch unchanged.
