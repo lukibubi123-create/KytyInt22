@@ -1,5 +1,4 @@
 #version 460
-#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
 // Dispatch argument guard (KYTY_INDIRECT_GUARD, renderer/dispatchGuard.h). Copies one guest
 // DispatchIndirect record (3 dwords) into the guard slot, replaced by 0,0,0 when a component or the
 // product exceeds the host limits: a record the emulation produced from stale or garbage data would
@@ -37,8 +36,19 @@ void main() {
 		y = Groups(y, push_data.local_y);
 		z = Groups(z, push_data.local_z);
 	}
-	bool bad = push_data.max_dim != 0u && (x > push_data.max_dim || y > push_data.max_dim || z > push_data.max_dim ||
-	           (uint64_t(x) * uint64_t(y) * uint64_t(z)) > uint64_t(push_data.max_total));
+	// Check the product without 64-bit shader arithmetic: test each multiplication before
+	// performing it, so x*y cannot overflow uint and exceed the configured total unnoticed.
+	bool bad = false;
+	if (push_data.max_dim != 0u) {
+		bad = x > push_data.max_dim || y > push_data.max_dim || z > push_data.max_dim;
+		if (!bad && x != 0u && y > push_data.max_total / x) {
+			bad = true;
+		}
+		uint xy = bad ? 0u : x * y;
+		if (!bad && xy != 0u && z > push_data.max_total / xy) {
+			bad = true;
+		}
+	}
 	uint o = push_data.out_word;
 	slot.words[o] = bad ? 0u : x;
 	slot.words[o + 1u] = bad ? 0u : y;
