@@ -2092,9 +2092,9 @@ Engine::Engine(RenderContext& renderer, std::function<void()> service_commands,
 		steal.min_unclaimed  = EnvUnsigned("KYTY_DRAW_PREP_STEAL", 0, 0, 1024);
 		const auto steal_us  = EnvUnsigned("KYTY_DRAW_PREP_STEAL_AFTER_US", 0, 0, 1000000);
 		steal.after_ns       = uint64_t {steal_us} * 1000u;
-		// KYTY_DRAW_PREP_COLD_TOKEN=1: the cold-wake protocol whose wakes cannot stick
-		// (workerGate.h); with the default one the cold workers stop waking after a race.
-		const bool cold_token = EnvUnsigned("KYTY_DRAW_PREP_COLD_TOKEN", 0, 0, 1) != 0;
+		// KYTY_DRAW_PREP_COLD_TOKEN=1: use the token protocol (workerGate.h), which
+		// cannot lose a cold-worker wake. The legacy pending-flag protocol remains opt-out (=0).
+		const bool cold_token = EnvUnsigned("KYTY_DRAW_PREP_COLD_TOKEN", 1, 0, 1) != 0;
 		// KYTY_DRAW_PREP_ADAPT=1 (adaptivePool.h): the demand-sized pool instead of the hot/cold
 		// gate (KYTY_DRAW_PREP_HOT, _SPIN_US, _COLD_SPIN_US, _WAKE_BACKLOG are then unused).
 		AdaptConfig adapt;
