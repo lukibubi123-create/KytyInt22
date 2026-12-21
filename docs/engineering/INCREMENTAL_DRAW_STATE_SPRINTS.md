@@ -33,6 +33,10 @@ Goal: reduce CPU work per visible draw in high-object-count scenes and improve f
 ## Sprint 3 — Commit-path cost and bounded batching (branch: `perf/commit-path-optimization-u62`)
 
 - This branch was created from the fully tested Sprint 2 branch `perf/binding-state-diff-u61` after recording its runtime result. Sprint 2 remains an immutable known-good checkpoint; all new optimization work starts here.
+- [x] First narrow fast path: exact index-buffer binding shadow in `DrawEncode::Shadow`.
+- [x] Track index buffer handle, offset and index type for the current command buffer; skip `vkCmdBindIndexBuffer` only when all three match and renderer-batch dedup is enabled.
+- [x] Share the shadow with the encode-offload path and include it in offload verification; reset validity at command-buffer begin.
+- [ ] Windows Actions build + Release publication and same-scene runtime comparison pending.
 - Revisit remaining serial per-draw work after Sprint 1/2.
 - Determine whether command recording or commit-side validation remains the scaling limit.
 - Look for bounded batching opportunities in preparation/recording without reordering guest commands.
@@ -77,3 +81,12 @@ Goal: reduce CPU work per visible draw in high-object-count scenes and improve f
 - New work continues on `perf/commit-path-optimization-u62`, created directly from `perf/binding-state-diff-u61` after the Sprint 2 runtime result and visual artifact were documented.
 - The Windows Release workflow now includes the Sprint 3 branch, so successful pushes will build and publish a downloadable DLL without a local duplicate build.
 - The next branch is authorized for further optimization. Keep changes isolated and incremental; retain the Sprint 1 and Sprint 2 branches as rollback checkpoints.
+
+
+### Sprint 3 first change — index-buffer binding shadow (2026-12-21)
+
+- On `perf/commit-path-optimization-u62`, the existing per-command-buffer `DrawEncode::Shadow` now tracks the index-buffer binding: Vulkan buffer handle, offset, and index type.
+- `vkCmdBindIndexBuffer` is omitted only when renderer-batch dedup is enabled and all three values exactly match the binding already recorded in this command buffer. A changed binding still emits the normal command. A null prepared index buffer emits nothing and does not invalidate the previous binding, matching the existing behavior for non-indexed draws.
+- The same shadow is used by inline encoding and `KYTY_ENC_OFFLOAD`; offload verification compares the index binding state too. The validity bit resets at command-buffer begin.
+- This is a command-state redundancy removal only. It does not change buffer acquisition, guest memory reads, resource lifetime, barriers, index contents, draw order, or draw parameters.
+- Build and runtime validation are pending. Keep Sprint 1 and Sprint 2 branches unchanged as rollback checkpoints.
