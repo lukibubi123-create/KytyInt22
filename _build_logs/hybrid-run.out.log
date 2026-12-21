@@ -24,31 +24,31 @@ Kyty stability switches: KYTY_DEFER_PROTECTS=all KYTY_TEXTURE_SPARSE_RESIDENCY=a
 Kyty submission mode: queued (up to 64 commands per driver call; completion coalescing enabled)
 Kyty end-of-pipe timestamps: GPU times (KYTY_EOP_TIMESTAMPS), 16384 queries, 64 valid bits, 1.000 ns/tick
 Vulkan pipeline cache: loading _PipelineCache\PPSA21567.bin
-Vulkan pipeline cache: loaded 47.07 MB from _PipelineCache\PPSA21567.bin
-Known pipelines: 889 keys loaded from _PipelineCache\PPSA21567.pipelines.known (0 ms)
+Vulkan pipeline cache: loaded 47.11 MB from _PipelineCache\PPSA21567.bin
+Known pipelines: 891 keys loaded from _PipelineCache\PPSA21567.pipelines.known (0 ms)
 Program cache: enabled (_PipelineCache\PPSA21567.programs.bin; codegen 9f74d21136e30e01)
 Program cache: 18 known-valid shrunk modules (_PipelineCache\PPSA21567.programs.bin.shrinkval)
 Shader precompile: journal _PipelineCache\PPSA21567.shaders.journal: 500 sources, 536 permutations loaded (7 ms)
 Compute prewarm: the pipelines of replayed compute programs are built on 1 background thread(s)
 Shader precompile: replaying 536 permutations of 500 sources on 2 threads
 GET_LOD_STATS plain variant: on
-Pipeline journal: _PipelineCache\PPSA21567.pipelines.journal: 810 pipelines loaded (1 ms)
+Pipeline journal: _PipelineCache\PPSA21567.pipelines.journal: 812 pipelines loaded (1 ms)
 Pipeline fast-first: new pipelines are built unoptimized and optimized in the background (driver-cache probe: pipelines known to be cached); pipeline prefetch (KYTY_PIPELINE_PREFETCH) is off with it
 Pipeline skip: 3 background builders; draws that only change the picture wait 2000 us for a new pipeline, then are skipped until it is built (KYTY_PIPELINE_SKIP_THREADS, KYTY_PIPELINE_SKIP_WAIT_US)
 Kyty Function-storage arrays: shrunk to their proven index bound (KYTY_FUNCTION_ARRAY_SHRINK=1)
-Program cache: loaded 500 sources and 536 permutations (103.9 MiB) from _PipelineCache\PPSA21567.programs.bin in 35.9 ms
+Program cache: loaded 500 sources and 536 permutations (103.9 MiB) from _PipelineCache\PPSA21567.programs.bin in 37.2 ms
 Shader precompile: 53/536 (9%): 0 compiled, 53 reloaded, 0 present, 0 skipped, 0 failed, 0.0 s
 Shader precompile: 106/536 (19%): 0 compiled, 106 reloaded, 0 present, 0 skipped, 0 failed, 0.0 s
-KYTY_CP_COMMIT: parts 0xff
 Shader precompile: 159/536 (29%): 0 compiled, 159 reloaded, 0 present, 0 skipped, 0 failed, 0.0 s
 Kyty Function-storage arrays (KYTY_FUNCTION_ARRAY_SHRINK): lds_dwords 256 -> 160 elements, 1024 -> 640 bytes per invocation
+Shader precompile: 212/536 (39%): 0 compiled, 212 reloaded, 0 present, 0 skipped, 0 failed, 0.0 s
+Kyty Function-storage arrays (KYTY_FUNCTION_ARRAY_SHRINK): lds_dwords 128 -> 96 elements, 512 -> 384 bytes per invocation
+KYTY_CP_COMMIT: parts 0xff
+Shader precompile: 265/536 (49%): 0 compiled, 265 reloaded, 0 present, 0 skipped, 0 failed, 0.1 s
 Kyty platform: Windows 10.0.26300; hypervisor absent; memory integrity (HVCI) off, VBS secure kernel off (code integrity options 0x00000001); registry: VBS unset, HVCI unset; QPC 10.000 MHz
 Kyty platform: ntdll entry points: NtProtectVirtualMemory ok (4c 8b d1 b8); NtContinue ok (4c 8b d1 b8); KiUserExceptionDispatcher ok (fc 48 8b 05)
 Kyty platform: 1 module(s) from outside Windows and the emulator folder: graphics-hook64.dll
-Kyty fault cost: write fault round trip 2.80 us (0.60 us of it the VirtualProtect in the handler); VirtualProtect read-only 1.10 us/call + 0.016 us/page, read-write 0.60 us/call + 0.022 us/page; clock read 19 ns; a frame with 1,500 faults would spend ~4.5 ms on them (benchmark 1.0 ms)
-Shader precompile: 212/536 (39%): 0 compiled, 212 reloaded, 0 present, 0 skipped, 0 failed, 0.0 s
-Kyty Function-storage arrays (KYTY_FUNCTION_ARRAY_SHRINK): lds_dwords 128 -> 96 elements, 512 -> 384 bytes per invocation
-Shader precompile: 265/536 (49%): 0 compiled, 265 reloaded, 0 present, 0 skipped, 0 failed, 0.1 s
+Kyty fault cost: write fault round trip 2.80 us (0.60 us of it the VirtualProtect in the handler); VirtualProtect read-only 1.10 us/call + 0.014 us/page, read-write 0.60 us/call + 0.022 us/page; clock read 20 ns; a frame with 1,500 faults would spend ~4.4 ms on them (benchmark 1.0 ms)
 Shader precompile: 318/536 (59%): 0 compiled, 318 reloaded, 0 present, 0 skipped, 0 failed, 0.1 s
 Shader precompile: 371/536 (69%): 0 compiled, 371 reloaded, 0 present, 0 skipped, 0 failed, 0.1 s
 Shader precompile: 424/536 (79%): 0 compiled, 424 reloaded, 0 present, 0 skipped, 0 failed, 0.1 s
@@ -57,7 +57,7 @@ Shader precompile: 477/536 (88%): 0 compiled, 477 reloaded, 0 present, 0 skipped
 Kyty Function-storage arrays (KYTY_FUNCTION_ARRAY_SHRINK): lds_dwords 256 -> 224 elements, 1024 -> 896 bytes per invocation
 Shader precompile: 530/536 (98%): 0 compiled, 530 reloaded, 0 present, 0 skipped, 0 failed, 0.1 s
 Shader precompile: done, 536/536: 0 compiled, 536 reloaded, 0 present, 0 skipped, 0 failed, 0.1 s
-Pipeline journal: replay done after 0.1 s: 0 built (0.0 ms; 0 with another translator's modules, 0 from the pipeline list), 810 skipped as known, 0 with modules not published, 0 failed, 0 beyond the driver cache limit (0 of the boot level '' first); driver cache 47069598 bytes
+Pipeline journal: replay done after 0.1 s: 0 built (0.0 ms; 0 with another translator's modules, 0 from the pipeline list), 812 skipped as known, 0 with modules not published, 0 failed, 0 beyond the driver cache limit (0 of the boot level '' first); driver cache 47108162 bytes
 GET_LOD_STATS count: clamp
 Kyty CP sequencer: on (KYTY_CP_SEQ=1, verify=0, 64 snapshots of 4176 bytes)
 Initialized: Graphics
@@ -71,7 +71,7 @@ Transferring control to ELF entry point
 =============================================
 ASOBI PlayRoom
 =============================================
-Current Time    : Mon Dec 21 16:29:11 2026
+Current Time    : Mon Dec 21 16:48:29 2026
 [src/Open.cpp:321 sceKernelOpen] path=/app0/debuginfo.txt flags=0x0 nativeFlags=0x8000 mode=00
 Build_Date Time : 296393 May  7 2026 11:17:42
 =============================================
@@ -80,16 +80,16 @@ ARGS: file: /app0/args.txt
 [src/Open.cpp:321 sceKernelOpen] path=/app0/args.txt flags=0x0 nativeFlags=0x8000 mode=00
 ARGS: line: -package -sequence product -mode product -odxBinary -perfDisplay false -debugDisplay false -debugInput false 
 ARGS: C:\Astrobot_TEST\Build\RunHybrid\AstroBot-NonRT-SoftAssert.exe -package -sequence product -mode product -odxBinary -perfDisplay false -debugDisplay false -debugInput false 
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003009614e0 self=000001002edfd4b0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7a90 self=000001002edfdb70
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3c40 self=000000ffe9ed25b0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3cb0 self=000000ffe9ed3b10
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d20 self=000000ffe9ed39f0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d90 self=000000ffe9ed2010
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e00 self=000000ffe9ed2910
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e70 self=000000ffe9ed2b50
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3ee0 self=000000ffe9ed2d90
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3f50 self=000000ffe9ed2eb0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003009614e0 self=000001001cc83440
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7a90 self=000001001cc83560
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3c40 self=000001001cc837a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3cb0 self=000001001cc839e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d20 self=000000ffe9f38b10
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d90 self=000000ffe9f37b50
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e00 self=000000ffe9f38570
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e70 self=000000ffe9f37fd0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3ee0 self=000000ffe9f38690
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3f50 self=000000ffe9f388d0
 --------------------------------------------------------------------------------
 
 	js::GpuDevice ready to go!!
@@ -212,41 +212,41 @@ Setup MaterialPackedShaderBinaries ...[1]
 
 Kyty AgcSuspendPoint: bounded (two frames in flight) (KYTY_AGC_DONE_MODE)
 version = 13
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e120 self=000000ffe9ed3210
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e420 self=000000fc004eab50
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313623e20 self=000000fc004ea130
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638500 self=000000fff443a3a0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638860 self=000000fff443a4c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638bc0 self=000000fff4439860
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638fa0 self=000000fff4439980
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313639340 self=000000fff44388a0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003136396e0 self=000000fff4439aa0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300960aa0 self=000000fff44389c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a740 self=000000fff443a040
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a820 self=000000fff4439080
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a900 self=000000fff44393e0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a9e0 self=000000fff4438e40
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aac0 self=000000fff4439bc0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aba0 self=000000fff4439e00
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ac80 self=000000fff443a160
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ad60 self=000000ffa315aa50
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000031363ba30 self=000000ffa315a150
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003143a0f20 self=000000ffa315b590
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547d850 self=000000ffa315aff0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dd50 self=000000ffa315a390
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dc10 self=000000ffa315a930
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e750 self=000000ffa315b350
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e610 self=000000ffa315b6b0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e4d0 self=000000ffa315a4b0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547f330 self=000000ffa315b7d0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315779680 self=000000ffa315ba10
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003154518e0 self=000000ffa315bb30
-[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000319be9c00 self=000000ffa315ab70
-[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=00000003161521d0 self=000000ffa315bc50
-[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000316152300 self=000000ffea325f80
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315756000 self=000000ffea326e20
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300a9e040 self=000000ffea3258c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000320a6ab70 self=000000ffea3259e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e120 self=0000000011004050
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e420 self=0000000011003870
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313623e20 self=00000000110044d0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638500 self=0000000011003bd0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638860 self=000001001943e370
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638bc0 self=000000fff45eadb0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638fa0 self=000000fff45eba10
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313639340 self=000000fff45eb6b0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003136396e0 self=000000fff45ea5d0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300960aa0 self=000000fff45ea930
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a740 self=000000fff45eaff0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a820 self=000000fff45eab70
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a900 self=000000fff45ea030
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a9e0 self=000000fff45ea6f0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aac0 self=000000fff45eb110
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aba0 self=000000fff45eb350
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ac80 self=000000fff45ea150
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ad60 self=000000fff45ea810
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000031363ba30 self=000000ffea34ac70
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003143a0f20 self=000000ffea34ab50
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547d850 self=000000ffea34ad90
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dd50 self=000000ffea34a6d0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dc10 self=000000ffea34b210
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e750 self=000000ffea34a7f0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e610 self=000000ffea34b570
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e4d0 self=000000ffea34a010
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547f330 self=000000ffea349cb0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315779680 self=000000ffea34a130
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003154518e0 self=000000ffea349ef0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000319be9c00 self=000000ffea34a5b0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=00000003161521d0 self=000000ffea34a250
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000316152300 self=000000ffea34b0f0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315756000 self=000000ffea34b7b0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300a9e040 self=000001001c63cf50
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000320a6ab70 self=000001001c63c530
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180700C7 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSans-Bold.ttf
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180700C7 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Bold.ttf
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x1A0835D7 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Bold.ttc
@@ -271,39 +271,39 @@ version = 13
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180700C5 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSans-Medium.ttf
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180700C5 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Medium.ttf
 MODL: PlayGo finished.
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003244787a0 self=0000010039735ee0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964680 self=0000010039736240
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964700 self=0000010039735940
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964580 self=0000010039735a60
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964480 self=0000010039735040
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964600 self=0000010039734ce0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964380 self=0000010039734e00
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964500 self=00000100397355e0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964200 self=00000100397343e0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964280 self=0000010039735ca0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964400 self=0000010039734740
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964300 self=00000100397354c0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003244787a0 self=0000010046d88d50
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964680 self=0000010046d8a970
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964700 self=0000010046d8a190
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964580 self=0000010046d89d10
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964480 self=0000010046d8aa90
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964380 self=0000010046d89410
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964600 self=0000010046d890b0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964400 self=0000010046d88f90
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964500 self=0000010046d89770
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964200 self=0000010046d899b0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964280 self=0000010046d89890
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964300 self=0000010046d8a070
 CP wait journal: 1 self-label waits passed without stopping the parse
 Kyty end-of-pipe labels: written at completion, CP waits see them at record time (KYTY_LABEL_MODE)
 Kyty page protection: write-watcher releases after the caller's lock (KYTY_DEFER_UNPROTECT)
 AstroHybrid: ASTROHYBRID_OPT_2=1 (texture binding memo default 32768 entries)
-GAME: Resident Load end 0.024000s
+GAME: Resident Load end 0.025000s
 TextureBindingMemo: 32768 entries (36864 KiB)
 AstroHybrid: ASTROHYBRID_OPT_1=1 (deferred unprotect skips host_lock when settled)
 GET_LOD_STATS mode: gpu
 GET_LOD_STATS reports: completion
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547fbf0 self=000001004d21cd30
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315480870 self=000001004dcecca0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315480ff0 self=000001004dceb860
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=00000003154841f0 self=000001004dceb080
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315483930 self=000001004dcec940
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315732f10 self=000001004dced000
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315732510 self=000001004dceb1a0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000327b30970 self=000001004dceda20
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000032aa42210 self=000001004dcec040
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000032d9641d0 self=000001004dceae40
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000033089f0f0 self=000001004dced360
-KYTY_EVENT: first-flip frame=14 t=1.577
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547fbf0 self=000001004f9549a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315480870 self=000001004f955ba0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315480ff0 self=000001004f954be0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=00000003154841f0 self=000001004f955f00
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315483930 self=000001004f954d00
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315732f10 self=000001004f954e20
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315732510 self=000001004f957220
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000327b30910 self=000001004f955180
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000032aa421b0 self=000001004f955a80
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000032d964170 self=000001004f956800
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000033089f090 self=000001004f955de0
+KYTY_EVENT: first-flip frame=13 t=1.636
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x18082444 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Regular.ttc
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x18082444 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Regular.ttc
@@ -315,19 +315,19 @@ KYTY_EVENT: first-flip frame=14 t=1.577
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x18070044 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSans-Regular.ttf
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180804C7 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Bold.ttc
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180804C7 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Bold.ttf
-GAME: Armadillo Load end 0.585000s
-Haptics loading time: data/prein/haptics : 41.492000
+GAME: Armadillo Load end 0.592000s
+Haptics loading time: data/prein/haptics : 40.807000
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
-GAME: Armadillo Load end 0.178000s
-Haptics loading time: data/prein/haptics : 5.990000
+GAME: Armadillo Load end 0.189000s
+Haptics loading time: data/prein/haptics : 5.313000
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
-GAME: Transition Load end 0.030000s
+GAME: Transition Load end 0.031000s
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
-GAME: Armadillo Load end 0.179000s
-Haptics loading time: data/prein/haptics : 6.150000
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000f770c90 self=00000100b8b8fbf0
+GAME: Armadillo Load end 0.185000s
+Haptics loading time: data/prein/haptics : 5.498000
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000f770c90 self=00000100ba931010
 LevelDocument Loaded: ui_pause_next [pause_menu]
-GAME: LoadLevelResources: ui_pause_next : 0.510 sec.
+GAME: LoadLevelResources: ui_pause_next : 0.504 sec.
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/ui_pause_hub/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 LevelDocument Loaded: ui_pause_hub [pause_menu_hub]
 LevelDocument Loaded: ui_pause_simple [pause_menu_simple]
@@ -336,39 +336,39 @@ LevelDocument Loaded: ui_coin_counter [ui_coin_counter]
 LevelDocument Loaded: ui_blueprint [ui_blueprint]
 LevelDocument Loaded: ui_camera_reset [ui_camera_reset]
 LevelDocument Loaded: ps_logo [ps_logo]
-PLAY: [0:02] StartLevel ps_logo : Heap Used 889.376MB, 814668
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000338d0fac0 self=00000100b8b8f1d0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000338e83320 self=00000100b8b93430
+PLAY: [0:02] StartLevel ps_logo : Heap Used 889.377MB, 814670
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000338d0e2e0 self=00000100ba9344f0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000338e817c0 self=00000100ba933e30
 GAME: Level has started: 
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7fc0 self=00000100b8b904f0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000338eec870 self=00000100b8b91ff0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7fc0 self=00000100ba933ad0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000338ee8310 self=00000100ba932330
 GAME: Level has started: ps_logo
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003390f3860 self=00000100b8b8f650
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003390ebea0 self=00000100ba932450
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 1 so far)
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/title_controller_ship/layers flags=0x20000 nativeFlags=0x8000 mode=0555
 Occlusion queries: treated as always visible (performance mode). If objects show through walls, turn on accurate occlusion queries in the launcher (--gpu-occlusion on, KYTY_GPU_OCCLUSION=1).
 Pipeline skip: 0 draws skipped so far; 1 pipelines queued (1 ms building), 1 published (1 within the wait); 0 lookups found the queue full
 LevelDocument Loaded: title_controller_ship [title]
-KYTY_EVENT: shader-compile-idle frame=188 t=4.583 builds=555 idle_since=1.577
+KYTY_EVENT: shader-compile-idle frame=190 t=4.643 builds=555 idle_since=1.636
 Pipeline skip: 0 draws skipped so far; 2 pipelines queued (1 ms building), 2 published (2 within the wait); 0 lookups found the queue full
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 431/s spin 75.9 ms/s parks 271/s | recorder: waits 4443/s spin 55.6 ms/s parks 564/s | commit-head: waits 54/s spin 0.4 ms/s parks 0/s | recorder-drain: waits 63/s spin 0.6 ms/s parks 0/s | resolver: waits 832/s spin 5.4 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-DispatchOverlap 10s (off): 35004 direct dispatches, 1161 unordered pairs (3.3%), 0 overlapped, 1308 indirect (0 empty skipped)
-DrawPrep 10s: 7778 committed from a prepared slot, 3565 fell back to the serial path; unclean=586 backing=2966 shadermap=13
-DrawPrep plans 10s: 7014 plans committed, 7001 used; pipelines: 6976 taken, 25 abstained, 0 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=0 key=0 absent=25
+SpinBudget 10s: KYTY_SPIN_BUDGET=1 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 3.0 spinning 2.0 idle-spinners 2.0 (window mean; busy 2.14 spin 0.17 cores), scan 12 threads 32 us avg 60 us max (0.127 ms/s) | sequencer: waits 427/s spin 75.4 ms/s parks 269/s | recorder: waits 4224/s spin 55.2 ms/s parks 549/s | commit-head: waits 53/s spin 0.4 ms/s parks 0/s | recorder-drain: waits 61/s spin 0.6 ms/s parks 0/s | resolver: waits 820/s spin 4.4 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+DispatchOverlap 10s (off): 34787 direct dispatches, 1157 unordered pairs (3.3%), 0 overlapped, 1293 indirect (0 empty skipped)
+DrawPrep 10s: 7783 committed from a prepared slot, 3572 fell back to the serial path; unclean=588 backing=2961 shadermap=23
+DrawPrep plans 10s: 7033 plans committed, 7012 used; pipelines: 6988 taken, 24 abstained, 0 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=0 key=0 absent=24
 PrepStats sizes: slot 40408 registers 4176 prepared 33304 plan 2288 reads 256
-DrawRun 10s (on): 11343 draws, 6001 eligible, 0 key matches, 0 continued (0.0%), 0 late fallbacks; misses: none; verify 0 checks, 0 mismatches; 0 alias-excluded, 0 acquisitions reused, 0 dynamic re-emitted, 0 partial pushes, 0 depth-promotions excluded, 0 deferred; writes: 0 records, 0 continued; recall: 1937 matches, 0 recalled, 0 sets missed; image epoch: 0 skips, verify 0 checks, 0 mismatches; targets: 0 kept, 0 late; pipeswap: 0 matches, 0 swapped, 0 incompatible
+DrawRun 10s (on): 11355 draws, 6009 eligible, 0 key matches, 0 continued (0.0%), 0 late fallbacks; misses: none; verify 0 checks, 0 mismatches; 0 alias-excluded, 0 acquisitions reused, 0 dynamic re-emitted, 0 partial pushes, 0 depth-promotions excluded, 0 deferred; writes: 0 records, 0 continued; recall: 1962 matches, 0 recalled, 0 sets missed; image epoch: 0 skips, verify 0 checks, 0 mismatches; targets: 0 kept, 0 late; pipeswap: 0 matches, 0 swapped, 0 incompatible
 CP wait journal: 65536 self-label waits passed without stopping the parse
 TrackerResync: host protection of GPU memory 0x0000000338e84000 +0x4000 replaced and resynced (1 so far)
-TrackerResync: host protection of GPU memory 0x0000000338d14000 +0x4000 replaced and resynced (2 so far)
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000f770db0 self=00000100b8b8f410
+TrackerResync: host protection of GPU memory 0x0000000338d10000 +0x4000 replaced and resynced (2 so far)
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000f770db0 self=00000100ba933d10
 LevelDocument Loaded: title_controller_ship [title]
-PLAY: [0:15] StartLevel title : Heap Used 871.320MB, 757457
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000339a34560 self=00000100b8b8f890
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003398b7cc0 self=00000100b8b955f0
+PLAY: [0:15] StartLevel title : Heap Used 871.260MB, 757284
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003375a52a0 self=00000100ba931250
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000336abe2a0 self=00000100ba9367d0
 GAME: Level has started: 
 GAME: Level has started: title_controller_ship
-CommitEpochFast 10s: written bindings 24576, accepted 9115 (37.1%), records 15460 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 22166, verify 0 checks, 0 mismatches, 0 races
+CommitEpochFast 10s: written bindings 24576, accepted 9143 (37.2%), records 15432 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 19731, verify 0 checks, 0 mismatches, 0 races
 PLAY: Playing: aerial_garden, Continue: worldmap
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -388,8 +388,8 @@ Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 9 so far)
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 MRT split: draw #2 runs a second pass for colour slots 0x2 (one surface bound to several slots)
 MRT split: draw #3 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 MRT split: draw #4 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -415,21 +415,21 @@ MRT split: draw #4 runs a second pass for colour slots 0x2 (one surface bound to
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world5_intro/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world5_unlock/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 LevelDocument Loaded: worldmap [worldmap]
-GAME: LoadLevelResources: worldmap : 1.262 sec.
+GAME: LoadLevelResources: worldmap : 1.240 sec.
 Pipeline skip: 0 draws skipped so far; 22 pipelines queued (11 ms building), 22 published (22 within the wait); 0 lookups found the queue full
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 3303/s spin 138.4 ms/s parks 373/s | recorder: waits 8684/s spin 104.5 ms/s parks 894/s | commit-head: waits 106/s spin 0.9 ms/s parks 0/s | recorder-drain: waits 62/s spin 0.7 ms/s parks 0/s | resolver: waits 954/s spin 6.1 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-DispatchOverlap 10s (off): 39744 direct dispatches, 1189 unordered pairs (3.0%), 0 overlapped, 1674 indirect (0 empty skipped)
-DrawPrep 10s: 55553 committed from a prepared slot, 4428 fell back to the serial path; unclean=636 backing=3671 shadermap=121
-DrawPrep plans 10s: 54654 plans committed, 54533 used; pipelines: 54072 taken, 459 abstained, 2 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=244 key=0 absent=215
-PrepStats 10s: tsc 3400 MHz | heads 6578/s ready 94.8% waited 1.8% (1.02 ms/s) self 3.4% (1.70 ms/s) | lead avg 409.3 us hist 246/1304/5142/15129/39682/937 | occupancy 21.3 | workers 7854 slots/s 11.92 us/slot busy 94 spin 37 park 4411 ms/s parks 2248/s | w1:4847/s,11.09us,b54,s23,p1994,n1394 w2:2995/s,13.14us,b39,s14,p2018,n841 w3:7/s,16.69us,b0,s0,p100,n4 w4:2/s,73.13us,b0,s0,p100,n4 w5:2/s,87.36us,b0,s0,p100,n3 w6:1/s,119.37us,b0,s0,p99,n1
-PrepStats cp idle 10s: starved 12.36 ms/s (1874/s) | outside slices: empty 0.00 blocked 14.68 fence 1326.39 nowork 75.96 ms/s
-PrepStats spin 10s: workers 37 sequencer 233 recorder 175 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.19 cores
-DrawRun 10s (on): 60225 draws, 30844 eligible, 11727 key matches, 11254 continued (18.7%), 170 late fallbacks; misses: activity=321 command=152 images=170 (activity by service command=321); verify 0 checks, 0 mismatches; 3331 alias-excluded, 3411 acquisitions reused, 3623 dynamic re-emitted, 8640 partial pushes, 0 depth-promotions excluded, 11660 deferred; writes: 0 records, 0 continued; recall: 8493 matches, 3625 recalled, 287 sets missed; image epoch: 18789 skips, verify 0 checks, 0 mismatches; targets: 528 kept, 2 late; pipeswap: 0 matches, 0 swapped, 0 incompatible
+SpinBudget 10s: KYTY_SPIN_BUDGET=1 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 2.0 spinning 2.0 idle-spinners 2.0 (window mean; busy 1.54 spin 0.40 cores), scan 12 threads 35 us avg 82 us max (0.139 ms/s) | sequencer: waits 3189/s spin 134.1 ms/s parks 365/s | recorder: waits 8557/s spin 100.5 ms/s parks 860/s | commit-head: waits 105/s spin 0.8 ms/s parks 0/s | recorder-drain: waits 65/s spin 0.7 ms/s parks 0/s | resolver: waits 959/s spin 6.2 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+DispatchOverlap 10s (off): 39874 direct dispatches, 1193 unordered pairs (3.0%), 0 overlapped, 1680 indirect (0 empty skipped)
+DrawPrep 10s: 54939 committed from a prepared slot, 4516 fell back to the serial path; unclean=633 backing=3675 shadermap=208
+DrawPrep plans 10s: 54093 plans committed, 53885 used; pipelines: 53413 taken, 471 abstained, 1 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=241 key=0 absent=230
+PrepStats 10s: tsc 3400 MHz | heads 6526/s ready 94.7% waited 1.8% (0.96 ms/s) self 3.5% (1.77 ms/s) | lead avg 378.6 us hist 301/1204/5412/15077/38997/903 | occupancy 21.3 | workers 7797 slots/s 11.70 us/slot busy 91 spin 37 park 4456 ms/s parks 2192/s | w1:4734/s,10.97us,b52,s23,p1999,n1349 w2:3052/s,12.71us,b39,s14,p2021,n829 w3:6/s,18.42us,b0,s0,p110,n6 w4:2/s,59.41us,b0,s0,p110,n4 w5:2/s,69.79us,b0,s0,p110,n3 w6:1/s,102.05us,b0,s0,p106,n1
+PrepStats cp idle 10s: starved 11.26 ms/s (1873/s) | outside slices: empty 0.00 blocked 13.69 fence 1343.39 nowork 87.56 ms/s
+PrepStats spin 10s: workers 37 sequencer 229 recorder 172 ms/s
+PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.18 cores
+DrawRun 10s (on): 59696 draws, 30505 eligible, 11559 key matches, 11133 continued (18.6%), 184 late fallbacks; misses: activity=363 command=62 validation=1 images=184 (activity by service command=363); verify 0 checks, 0 mismatches; 3301 alias-excluded, 3209 acquisitions reused, 3884 dynamic re-emitted, 8592 partial pushes, 0 depth-promotions excluded, 11462 deferred; writes: 0 records, 0 continued; recall: 8532 matches, 3888 recalled, 376 sets missed; image epoch: 18632 skips, verify 0 checks, 0 mismatches; targets: 488 kept, 1 late; pipeswap: 0 matches, 0 swapped, 0 incompatible
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 10 so far)
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 11 so far)
-Pipeline skip: 0 draws skipped so far; 29 pipelines queued (13 ms building), 29 published (29 within the wait); 0 lookups found the queue full
+Pipeline skip: 0 draws skipped so far; 29 pipelines queued (14 ms building), 29 published (29 within the wait); 0 lookups found the queue full
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 12 so far)
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 13 so far)
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 14 so far)
@@ -437,16 +437,16 @@ Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 15 so far)
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 16 so far)
 CP wait journal: 131072 self-label waits passed without stopping the parse
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 17 so far)
-Pipeline skip: 0 draws skipped so far; 61 pipelines queued (25 ms building), 61 published (61 within the wait); 0 lookups found the queue full
+Pipeline skip: 0 draws skipped so far; 61 pipelines queued (26 ms building), 61 published (61 within the wait); 0 lookups found the queue full
 TrackerResync: host protection of GPU memory 0x0000000338610000 +0x4000 replaced and resynced (3 so far)
-TrackerResync: host protection of GPU memory 0x000000033867c000 +0x4000 replaced and resynced (4 so far)
-PLAY: [0:26] StartLevel worldmap : Heap Used 899.534MB, 962899
+TrackerResync: host protection of GPU memory 0x0000000338678000 +0x4000 replaced and resynced (4 so far)
+PLAY: [0:26] StartLevel worldmap : Heap Used 899.552MB, 963034
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
-GAME: Armadillo Load end 0.181000s
-Haptics loading time: data/prein/haptics : 7.428000
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003249b12a0 self=00000100b8b93430
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033915ca00 self=00000100b8b8f890
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033915c8c0 self=00000100b8b94f30
+GAME: Armadillo Load end 0.185000s
+Haptics loading time: data/prein/haptics : 5.756000
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033a70a400 self=00000100ba938cf0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003397fdc00 self=00000100ba930cb0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003397fdac0 self=00000100ba936110
 GAME: Level has started: 
 CB(0)[parent:7]
 CB(0)[parent:7]
@@ -13229,37 +13229,18 @@ GAME: Level has started: worldmap
 Pipeline skip: 0 draws skipped so far; 76 pipelines queued (32 ms building), 76 published (76 within the wait); 0 lookups found the queue full
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 33 so far)
 Pipeline skip: first draw skipped while its pipeline builds (VS 0x7de20a4119867b82)
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033d554a20 self=00000100b8b95ef0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033d6bfae0 self=00000100b8b97f90
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033d567c20 self=00000100ba9379d0
 LevelDocument Loaded: transition_next [transition_next]
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033d0d6c20 self=00000100ba937d30
 GAME: Level has started: 
 GAME: Level has started: transition_next
-CommitEpochFast 10s: written bindings 20480, accepted 7957 (38.9%), records 12523 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 184765, verify 0 checks, 0 mismatches, 0 races
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 21012/s spin 312.7 ms/s parks 397/s | recorder: waits 29101/s spin 258.6 ms/s parks 1419/s | commit-head: waits 537/s spin 8.6 ms/s parks 0/s | recorder-drain: waits 59/s spin 1.0 ms/s parks 0/s | resolver: waits 921/s spin 4.2 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+CommitEpochFast 10s: written bindings 20480, accepted 8019 (39.2%), records 12461 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 178738, verify 0 checks, 0 mismatches, 0 races
+SpinBudget 10s: KYTY_SPIN_BUDGET=1 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 3.2 spinning 2.0 idle-spinners 2.0 (window mean; busy 2.67 spin 0.67 cores), scan 12 threads 32 us avg 71 us max (0.130 ms/s) | sequencer: waits 20830/s spin 302.7 ms/s parks 388/s | recorder: waits 28855/s spin 247.3 ms/s parks 1406/s | commit-head: waits 586/s spin 5.8 ms/s parks 0/s | recorder-drain: waits 61/s spin 1.0 ms/s parks 0/s | resolver: waits 904/s spin 3.7 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-Pipeline skip: 2 draws skipped so far; 102 pipelines queued (46 ms building), 102 published (101 within the wait); 0 lookups found the queue full
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+Pipeline skip: 32 draws skipped so far; 113 pipelines queued (62 ms building), 113 published (110 within the wait); 0 lookups found the queue full
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-CB(0)[parent:7]
-CB(0)[parent:7]
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-CB(0)[parent:7]
-CB(0)[parent:7]
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-CB(0)[parent:7]
-CB(0)[parent:7]
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-CB(0)[parent:7]
-CB(0)[parent:7]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13270,6 +13251,25 @@ CB(0)[parent:7]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 CB(0)[parent:7]
 CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13343,6 +13343,7 @@ CB(0)[parent:7]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+DispatchOverlap 10s (off): 39892 direct dispatches, 1139 unordered pairs (2.9%), 0 overlapped, 1575 indirect (0 empty skipped)
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13391,6 +13392,14 @@ CB(0)[parent:7]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+DrawPrep 10s: 286436 committed from a prepared slot, 5622 fell back to the serial path; unclean=582 backing=5040
+DrawPrep plans 10s: 285514 plans committed, 285514 used; pipelines: 284546 taken, 960 abstained, 8 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=525 key=0 absent=435
+PrepStats 10s: tsc 3400 MHz | heads 29771/s ready 97.2% waited 2.1% (6.30 ms/s) self 0.7% (1.83 ms/s) | lead avg 258.6 us hist 2124/6321/28181/132004/119137/1610 | occupancy 27.3 | workers 29565 slots/s 11.59 us/slot busy 343 spin 70 park 1587 ms/s parks 2982/s | w1:15930/s,11.41us,b182,s40,p779,n1728 w2:13635/s,11.79us,b161,s31,p808,n1254
+PrepStats cp idle 10s: starved 3.52 ms/s (892/s) | outside slices: empty 0.00 blocked 24.66 fence 396.85 nowork 77.31 ms/s
+PrepStats spin 10s: workers 70 sequencer 320 recorder 261 ms/s
+PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.50 cores
+DrawRun 10s (on): 292584 draws, 216270 eligible, 156005 key matches, 158514 continued (54.2%), 335 late fallbacks; misses: activity=2791 command=1336 images=335 (activity by service command=2791); verify 0 checks, 0 mismatches; 12048 alias-excluded, 17767 acquisitions reused, 13098 dynamic re-emitted, 131992 partial pushes, 0 depth-promotions excluded, 30921 deferred; writes: 0 records, 0 continued; recall: 10209 matches, 6675 recalled, 351 sets missed; image epoch: 194860 skips, verify 0 checks, 0 mismatches; targets: 6367 kept, 51 late; pipeswap: 6636 matches, 6439 swapped, 0 incompatible
 CP wait journal: 196608 self-label waits passed without stopping the parse
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13405,7 +13414,6 @@ CP wait journal: 196608 self-label waits passed without stopping the parse
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-DispatchOverlap 10s (off): 40159 direct dispatches, 1139 unordered pairs (2.8%), 0 overlapped, 1572 indirect (0 empty skipped)
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13459,14 +13467,6 @@ DispatchOverlap 10s (off): 40159 direct dispatches, 1139 unordered pairs (2.8%),
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-DrawPrep 10s: 288431 committed from a prepared slot, 5641 fell back to the serial path; unclean=586 backing=5054 shadermap=1
-DrawPrep plans 10s: 287453 plans committed, 287452 used; pipelines: 286509 taken, 904 abstained, 39 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=526 key=0 absent=378
-PrepStats 10s: tsc 3400 MHz | heads 29983/s ready 97.4% waited 1.9% (9.05 ms/s) self 0.7% (1.88 ms/s) | lead avg 266.7 us hist 1954/5884/28420/129436/124123/2195 | occupancy 27.3 | workers 29767 slots/s 12.15 us/slot busy 362 spin 73 park 1565 ms/s parks 3174/s | w1:16627/s,11.67us,b194,s42,p764,n1821 w2:13140/s,12.75us,b168,s31,p801,n1353
-PrepStats cp idle 10s: starved 3.84 ms/s (922/s) | outside slices: empty 0.00 blocked 13.18 fence 442.52 nowork 53.66 ms/s
-PrepStats spin 10s: workers 73 sequencer 330 recorder 272 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.51 cores
-DrawRun 10s (on): 294598 draws, 217810 eligible, 157055 key matches, 159120 continued (54.0%), 336 late fallbacks; misses: activity=3194 command=1501 images=336 (activity by service command=3194); verify 0 checks, 0 mismatches; 12146 alias-excluded, 17785 acquisitions reused, 12666 dynamic re-emitted, 132625 partial pushes, 0 depth-promotions excluded, 31037 deferred; writes: 0 records, 0 continued; recall: 9795 matches, 6213 recalled, 407 sets missed; image epoch: 195362 skips, verify 0 checks, 0 mismatches; targets: 6519 kept, 55 late; pipeswap: 6760 matches, 6474 swapped, 0 incompatible
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13576,395 +13576,42 @@ CB(0)[parent:7]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_5/layers flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_5/layers/sound_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 1->4
+GAME: LoadLevelResources: D00E9848-47D4-F72F-909F-40B01FCF1B4E : 0.548 sec.
+PLAY: SubLevelLocator sublevel_locator_g3 [AC7D7101-421A-7159-498A-E695D1CC77E4], state changed 1->4
+PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 6->3
+PLAY: SubLevelLocator sublevel_locator_g3 [AC7D7101-421A-7159-498A-E695D1CC77E4], state changed 4->3
+PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 1->4
+PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 3->1
+PLAY: SubLevelLocator sublevel_locator_g3 [AC7D7101-421A-7159-498A-E695D1CC77E4], state changed 3->1
+Pipeline skip: 32 draws skipped so far; 117 pipelines queued (62 ms building), 117 published (114 within the wait); 0 lookups found the queue full
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 1->4
-PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 1->4
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 6->3
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 3->1
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-PLAY: SubLevelLocator sublevel_locator_g3 [AC7D7101-421A-7159-498A-E695D1CC77E4], state changed 1->4
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-GAME: LoadLevelResources: AC7D7101-421A-7159-498A-E695D1CC77E4 : 0.664 sec.
-PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 6->3
-PLAY: SubLevelLocator sublevel_locator_g3 [AC7D7101-421A-7159-498A-E695D1CC77E4], state changed 6->3
-PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 3->1
-PLAY: SubLevelLocator sublevel_locator_g3 [AC7D7101-421A-7159-498A-E695D1CC77E4], state changed 3->1
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/event/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/sound_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/final_boss_appear/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/goto_final_boss/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-PLAY: SubLevelLocator sublevel_locator_g5 [BF6E7D5E-46DA-4461-6ED3-E585D7D88FAB], state changed 1->4
-PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 1->4
-PLAY: SubLevelLocator sublevel_locator_g5 [BF6E7D5E-46DA-4461-6ED3-E585D7D88FAB], state changed 4->3
-CP wait journal: 262144 self-label waits passed without stopping the parse
+PLAY: SubLevelLocator silhouette_sublevel_locator4 [AD4D3442-40C0-3255-F3F7-EE85C693C24D], state changed 7->6
+PLAY: SubLevelLocator silhouette_sublevel_locator5 [61323AF5-4F27-6873-5967-4B8B6B4F723D], state changed 7->6
+PLAY: SubLevelLocator silhouette_sublevel_locator3 [A97D21EB-48C6-829F-309C-30B6DAE9B6CF], state changed 7->6
+PLAY: SubLevelLocator silhouette_sublevel_locator2 [000B6301-4D41-8586-0A26-5D86B140B016], state changed 7->6
+Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 65 so far)
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/ps5_standsup/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_activate_1/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-GAME: LoadLevelResources: BF6E7D5E-46DA-4461-6ED3-E585D7D88FAB : 1.752 sec.
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_activate_2/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_activate_3/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_activate_4/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CP wait journal: 262144 self-label waits passed without stopping the parse
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_activate_5/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_fall_1/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_fall_2/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_fall_3/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_fall_4/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-LevelDocument Loaded: hub_crashsite [hub_crashsite]
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 36554/s spin 498.7 ms/s parks 513/s | recorder: waits 46378/s spin 412.1 ms/s parks 1760/s | commit-head: waits 494/s spin 4.6 ms/s parks 0/s | recorder-drain: waits 58/s spin 0.6 ms/s parks 0/s | resolver: waits 930/s spin 2.8 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-PLAY: SubLevelLocator sublevel_locator_g5 [BF6E7D5E-46DA-4461-6ED3-E585D7D88FAB], state changed 3->1
 AstroHybrid OPT_1: 4096 settled spans skipped host_lock
-DispatchOverlap 10s (off): 45291 direct dispatches, 1146 unordered pairs (2.5%), 0 overlapped, 1716 indirect (0 empty skipped)
-DrawPrep 10s: 432328 committed from a prepared slot, 7178 fell back to the serial path; unclean=557 backing=5678 shadermap=943
-DrawPrep plans 10s: 432284 plans committed, 431341 used; pipelines: 430774 taken, 567 abstained, 0 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=567 key=0 absent=0
-PrepStats 10s: tsc 3400 MHz | heads 44512/s ready 98.4% waited 1.1% (4.62 ms/s) self 0.5% (1.61 ms/s) | lead avg 335.4 us hist 1662/5192/31219/188922/209145/2557 | occupancy 28.4 | workers 44299 slots/s 11.60 us/slot busy 514 spin 125 park 1361 ms/s parks 5155/s | w1:25142/s,11.22us,b282,s73,p645,n3061 w2:19157/s,12.08us,b231,s52,p717,n2095
-PrepStats cp idle 10s: starved 2.89 ms/s (905/s) | outside slices: empty 0.00 blocked 7.74 fence 291.26 nowork 12.49 ms/s
-PrepStats spin 10s: workers 125 sequencer 500 recorder 410 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.56 cores
-DrawRun 10s (on): 440073 draws, 318074 eligible, 220818 key matches, 224842 continued (51.1%), 4 late fallbacks; misses: activity=4418 command=1732 validation=6 images=4 (activity by service command=4418); verify 0 checks, 0 mismatches; 25623 alias-excluded, 35657 acquisitions reused, 13955 dynamic re-emitted, 196356 partial pushes, 0 depth-promotions excluded, 70294 deferred; writes: 0 records, 0 continued; recall: 5137 matches, 4091 recalled, 15 sets missed; image epoch: 296335 skips, verify 0 checks, 0 mismatches; targets: 15886 kept, 4 late; pipeswap: 10180 matches, 9864 swapped, 0 incompatible
-PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 6->7
-Pipeline skip: 2 draws skipped so far; 106 pipelines queued (48 ms building), 106 published (105 within the wait); 0 lookups found the queue full
-Vulkan pipeline cache: saved 47069598 bytes to _PipelineCache\PPSA21567.bin (periodic, serialize 8.9 ms, write 54.7 ms)
-CommitEpochFast 10s: written bindings 20480, accepted 7913 (38.6%), records 12567 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 404989, verify 0 checks, 0 mismatches, 0 races
-GAME: LoadLevelResources: hub_crashsite : 1.557 sec.
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13975,13 +13622,13 @@ GAME: LoadLevelResources: hub_crashsite : 1.557 sec.
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 65 so far)
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+Pipeline skip: 32 draws skipped so far; 202 pipelines queued (96 ms building), 202 published (199 within the wait); 0 lookups found the queue full
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/far_bg_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13991,117 +13638,251 @@ Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 65 so far)
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/outro_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/sound_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 LevelDocument Loaded: underwater_aerial_garden [aerial_garden]
-PLAY: SubLevelLocator silhouette_sublevel_locator4 [AD4D3442-40C0-3255-F3F7-EE85C693C24D], state changed 7->6
-PLAY: SubLevelLocator silhouette_sublevel_locator5 [61323AF5-4F27-6873-5967-4B8B6B4F723D], state changed 7->6
-PLAY: SubLevelLocator silhouette_sublevel_locator3 [A97D21EB-48C6-829F-309C-30B6DAE9B6CF], state changed 7->6
-PLAY: SubLevelLocator silhouette_sublevel_locator2 [000B6301-4D41-8586-0A26-5D86B140B016], state changed 7->6
-Pipeline skip: 22 draws skipped so far; 196 pipelines queued (374 ms building), 194 published (191 within the wait); 0 lookups found the queue full
-GAME: LoadLevelResources: 93218A3E-4DC4-6602-64B8-F6A87A1E2029 : 1.378 sec.
-KYTY_EVENT: shader-compile-idle frame=2506 t=44.653 builds=105 idle_since=41.647
-GAME: LoadLevelResources: underwater_aerial_garden : 1.994 sec.
+CommitEpochFast 10s: written bindings 20480, accepted 8420 (41.1%), records 12059 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 342283, verify 0 checks, 0 mismatches, 0 races
+SpinBudget 10s: KYTY_SPIN_BUDGET=1 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 4.0 spinning 2.0 idle-spinners 2.0 (window mean; busy 3.90 spin 0.64 cores), scan 12 threads 38 us avg 198 us max (0.152 ms/s) | sequencer: waits 34926/s spin 466.2 ms/s parks 540/s | recorder: waits 44660/s spin 371.0 ms/s parks 1731/s | commit-head: waits 530/s spin 7.0 ms/s parks 0/s | recorder-drain: waits 58/s spin 0.6 ms/s parks 0/s | resolver: waits 905/s spin 2.7 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+DispatchOverlap 10s (off): 44547 direct dispatches, 1136 unordered pairs (2.6%), 0 overlapped, 1569 indirect (0 empty skipped)
+DrawPrep 10s: 430843 committed from a prepared slot, 8905 fell back to the serial path; unclean=566 backing=5581 shadermap=1416 certunclean=1342
+DrawPrep plans 10s: 432553 plans committed, 429795 used; pipelines: 428992 taken, 819 abstained, 4 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=568 key=0 absent=251
+PrepStats 10s: tsc 3400 MHz | heads 44594/s ready 98.4% waited 1.1% (6.87 ms/s) self 0.5% (1.81 ms/s) | lead avg 338.3 us hist 1692/5223/32310/217843/174950/6787 | occupancy 28.4 | workers 44374 slots/s 11.68 us/slot busy 518 spin 108 park 1374 ms/s parks 4467/s | w1:24337/s,11.42us,b278,s62,p660,n2659 w2:20037/s,11.99us,b240,s46,p714,n1808
+PrepStats cp idle 10s: starved 2.86 ms/s (907/s) | outside slices: empty 0.00 blocked 2.58 fence 289.33 nowork 6.62 ms/s
+PrepStats spin 10s: workers 108 sequencer 475 recorder 375 ms/s
+PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.60 cores
+DrawRun 10s (on): 440316 draws, 350039 eligible, 233122 key matches, 242277 continued (55.0%), 326 late fallbacks; misses: activity=3895 command=2117 validation=286 images=326 (activity by service command=3895); verify 0 checks, 0 mismatches; 18122 alias-excluded, 49549 acquisitions reused, 24686 dynamic re-emitted, 197261 partial pushes, 0 depth-promotions excluded, 48540 deferred; writes: 1954 records, 1139 continued; recall: 13663 matches, 9992 recalled, 978 sets missed; image epoch: 349466 skips, verify 0 checks, 0 mismatches; targets: 24317 kept, 78 late; pipeswap: 15453 matches, 14776 swapped, 0 incompatible
+KYTY_EVENT: shader-compile-idle frame=2331 t=41.465 builds=105 idle_since=38.460
+GAME: LoadLevelResources: 93218A3E-4DC4-6602-64B8-F6A87A1E2029 : 1.494 sec.
+GAME: LoadLevelResources: underwater_aerial_garden : 2.126 sec.
 LevelDocument Loaded: underwater_aerial_garden [aerial_garden]
-CP wait journal: 327680 self-label waits passed without stopping the parse
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003393c8180 self=00000100b8b8f1d0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033a3dc920 self=00000100b8b86d10
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033a3dc7e0 self=00000100b8b93430
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000336abc040 self=0000010103466600
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033a358840 self=0000010103466060
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033a2ffde0 self=0000010103467020
 GAME: Level has started: 
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 31569/s spin 406.9 ms/s parks 545/s | recorder: waits 40970/s spin 319.7 ms/s parks 1690/s | commit-head: waits 565/s spin 5.9 ms/s parks 0/s | recorder-drain: waits 58/s spin 0.5 ms/s parks 0/s | resolver: waits 900/s spin 2.9 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
 GAME: Level has started: underwater_aerial_garden
-DispatchOverlap 10s (off): 43488 direct dispatches, 1140 unordered pairs (2.6%), 0 overlapped, 1494 indirect (0 empty skipped)
-DrawPrep 10s: 362071 committed from a prepared slot, 7203 fell back to the serial path; unclean=582 backing=5220 shadermap=521 certunclean=880
-DrawPrep plans 10s: 362510 plans committed, 361109 used; pipelines: 360247 taken, 882 abstained, 5 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=569 key=0 absent=313
-PrepStats 10s: tsc 3400 MHz | heads 37536/s ready 97.9% waited 1.6% (6.23 ms/s) self 0.6% (1.93 ms/s) | lead avg 296.7 us hist 1786/6199/29181/213521/111210/5415 | occupancy 27.9 | workers 37322 slots/s 11.66 us/slot busy 435 spin 77 park 1488 ms/s parks 3388/s | w1:20462/s,11.29us,b231,s45,p724,n1980 w2:16860/s,12.10us,b204,s33,p763,n1407
-PrepStats cp idle 10s: starved 3.05 ms/s (921/s) | outside slices: empty 0.00 blocked 4.13 fence 388.31 nowork 6.72 ms/s
-PrepStats spin 10s: workers 77 sequencer 389 recorder 308 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.21 cores
-DrawRun 10s (on): 369843 draws, 323584 eligible, 221417 key matches, 232520 continued (62.9%), 105 late fallbacks; misses: activity=4983 command=1862 validation=49 images=105 (activity by service command=4958 submission resume=25); verify 0 checks, 0 mismatches; 8804 alias-excluded, 42848 acquisitions reused, 29337 dynamic re-emitted, 184184 partial pushes, 0 depth-promotions excluded, 22236 deferred; writes: 3026 records, 1660 continued; recall: 17532 matches, 12043 recalled, 1183 sets missed; image epoch: 328510 skips, verify 0 checks, 0 mismatches; targets: 20754 kept, 137 late; pipeswap: 17997 matches, 17314 swapped, 0 incompatible
-LevelDocument Loaded: underwater_aerial_garden [aerial_garden]
-PLAY: [0:50] StartLevel aerial_garden : Heap Used 1326.899MB, 2127596
-PLAY: SubLevelLocator sublevel_secret [36AB6B90-4729-4556-7E2A-1EA08431B48B], state changed 7->6
-PLAY: SubLevelLocator sublevel_pool_underwater [19F2D5BB-4416-527D-65E2-11886594DE02], state changed 7->6
-Pipeline skip: 22 draws skipped so far; 205 pipelines queued (374 ms building), 203 published (200 within the wait); 0 lookups found the queue full
-Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 129 so far)
-CommitEpochFast 10s: written bindings 24576, accepted 12318 (50.1%), records 12258 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 282363, verify 0 checks, 0 mismatches, 0 races
-Pipeline fast-first: 0 fast builds (0 graphics, 0 compute; draws waited 0.0 ms), 0 optimized swaps (worker 0.0 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 100 new pipelines seen; built optimized as usual: 99 driver-cache hits (probe 40.5 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (first 100 pipelines)
-AstroHybrid OPT_1: 8192 settled spans skipped host_lock
-KYTY_EVENT: shader-compile-idle frame=2971 t=54.672 builds=259 idle_since=51.668
-AstroHybrid OPT_1: 12288 settled spans skipped host_lock
-TrackerResync: host protection of GPU memory 0x000000033d6c0000 +0x4000 replaced and resynced (8 so far)
-CP wait journal: 393216 self-label waits passed without stopping the parse
-MRT split: draw #4096 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-Pipeline fast-first: 0 fast builds (0 graphics, 0 compute; draws waited 0.0 ms), 0 optimized swaps (worker 0.0 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 111 new pipelines seen; built optimized as usual: 111 driver-cache hits (probe 41.7 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (60 s report)
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 108170/s spin 753.5 ms/s parks 265/s | recorder: waits 110322/s spin 664.0 ms/s parks 1256/s | commit-head: waits 248/s spin 3.7 ms/s parks 0/s | recorder-drain: waits 80/s spin 0.3 ms/s parks 0/s | resolver: waits 353/s spin 1.1 ms/s parks 1/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-AstroHybrid OPT_1: 16384 settled spans skipped host_lock
-DispatchOverlap 10s (off): 47979 direct dispatches, 22290 unordered pairs (46.5%), 0 overlapped, 1430 indirect (0 empty skipped)
-Kyty submit waits: last 60 s, 2496 batches waited on the host for texture staging copies or upload DMA submits, 763.83 ms in total, longest 23.56 ms
-DrawPrep 10s: 1200470 committed from a prepared slot, 2508 fell back to the serial path; unclean=213 backing=2295
-DrawPrep plans 10s: 1200211 plans committed, 1200211 used; pipelines: 1195454 taken, 4730 abstained, 27 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=3275 key=0 absent=1455
-PrepStats 10s: tsc 3400 MHz | heads 120501/s ready 99.8% waited 0.2% (3.34 ms/s) self 0.0% (0.61 ms/s) | lead avg 215.1 us hist 287/1160/7681/879208/310739/3713 | occupancy 30.7 | workers 120454 slots/s 12.24 us/slot busy 1474 spin 426 park 12048 ms/s parks 15213/s | w1:49696/s,10.48us,b521,s162,p317,n5521 w2:36411/s,12.12us,b441,s135,p424,n4898 w3:24264/s,13.65us,b331,s91,p5552,n3225 w4:10083/s,17.88us,b180,s39,p5755,n1570
-PrepStats cp idle 10s: starved 1.00 ms/s (299/s) | outside slices: empty 0.00 blocked 1.19 fence 7.75 nowork 0.00 ms/s
-PrepStats spin 10s: workers 426 sequencer 806 recorder 713 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 4 of 16 lps, busy 1.60 cores
-DrawRun 10s (on): 1206253 draws, 1135550 eligible, 875494 key matches, 921613 continued (76.4%), 4135 late fallbacks; misses: activity=5285 command=7931 images=4135 (activity by service command=4532 submission resume=753); verify 0 checks, 0 mismatches; 2088 alias-excluded, 96160 acquisitions reused, 114863 dynamic re-emitted, 737463 partial pushes, 0 depth-promotions excluded, 15918 deferred; writes: 162263 records, 127290 continued; recall: 75527 matches, 56616 recalled, 4399 sets missed; image epoch: 1201985 skips, verify 0 checks, 0 mismatches; targets: 68185 kept, 622 late; pipeswap: 59335 matches, 58560 swapped, 0 incompatible
-Kyty BDA passes: last 60 s, per frame: idle 0.0, hot runs 3.2 (0.00 MB), dirty log 3.5 (3.50 MB), full scan 0.14 (0.72 MB)
-Kyty fault cost: last 60 s, 52.0 fps: 42 faults/frame at 109.8 us in the handler (4.58 ms/frame); protect 53 calls/frame at 7.4 us (61 pages/call); unprotect 25 calls/frame at 13.8 us (113 pages/call); model 29.0 us/fault, 7.5 us/call, tightening 5.6 us beyond its pages, slow level 0
-CommitEpochFast 10s: written bindings 221184, accepted 192617 (87.1%), records 28493 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 323275, verify 0 checks, 0 mismatches, 0 races
-Vulkan pipeline cache: saved 47108162 bytes to _PipelineCache\PPSA21567.bin (periodic, serialize 22.4 ms, write 55.3 ms)
-AstroHybrid OPT_1: 20480 settled spans skipped host_lock
-MRT split: draw #8192 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-AstroHybrid OPT_1: 24576 settled spans skipped host_lock
-CP wait journal: 458752 self-label waits passed without stopping the parse
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 130118/s spin 863.7 ms/s parks 217/s | recorder: waits 131494/s spin 772.6 ms/s parks 1243/s | commit-head: waits 95/s spin 2.8 ms/s parks 0/s | recorder-drain: waits 92/s spin 0.2 ms/s parks 0/s | resolver: waits 319/s spin 1.0 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-DispatchOverlap 10s (off): 53586 direct dispatches, 25496 unordered pairs (47.6%), 0 overlapped, 1603 indirect (0 empty skipped)
-DrawPrep 10s: 1320966 committed from a prepared slot, 2747 fell back to the serial path; unclean=228 backing=2519
-DrawPrep plans 10s: 1320699 plans committed, 1320699 used; pipelines: 1316022 taken, 4674 abstained, 3 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=4674 key=0 absent=0
-PrepStats 10s: tsc 3400 MHz | heads 132581/s ready 99.9% waited 0.1% (2.90 ms/s) self 0.0% (0.36 ms/s) | lead avg 200.5 us hist 56/404/5187/972646/345644/612 | occupancy 30.7 | workers 132535 slots/s 12.28 us/slot busy 1628 spin 482 park 1890 ms/s parks 17611/s | w1:54153/s,10.27us,b556,s179,p265,n6130 w2:38568/s,12.06us,b465,s149,p386,n5547 w3:27205/s,13.68us,b372,s105,p523,n3875 w4:12609/s,18.58us,b234,s49,p716,n2059
-PrepStats cp idle 10s: starved 1.06 ms/s (319/s) | outside slices: empty 0.00 blocked 0.00 fence 0.00 nowork 0.00 ms/s
-PrepStats spin 10s: workers 482 sequencer 863 recorder 772 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 4 of 16 lps, busy 1.60 cores
-DrawRun 10s (on): 1328387 draws, 1252660 eligible, 956584 key matches, 1011256 continued (76.1%), 2009 late fallbacks; misses: activity=6765 command=8350 images=2009 (activity by service command=5886 submission resume=879); verify 0 checks, 0 mismatches; 2022 alias-excluded, 112342 acquisitions reused, 130597 dynamic re-emitted, 801642 partial pushes, 0 depth-promotions excluded, 15695 deferred; writes: 182150 records, 143373 continued; recall: 85593 matches, 61730 recalled, 5936 sets missed; image epoch: 1334281 skips, verify 0 checks, 0 mismatches; targets: 77898 kept, 16 late; pipeswap: 69787 matches, 68872 swapped, 0 incompatible
-AstroHybrid OPT_1: 28672 settled spans skipped host_lock
-Pipeline skip: 26 draws skipped so far; 421 pipelines queued (438 ms building), 419 published (414 within the wait); 0 lookups found the queue full
-CommitEpochFast 10s: written bindings 229376, accepted 199514 (87.0%), records 29785 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 461886, verify 0 checks, 0 mismatches, 0 races
-AstroHybrid OPT_1: 32768 settled spans skipped host_lock
-MRT split: draw #12288 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-AstroHybrid OPT_1: 36864 settled spans skipped host_lock
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 126405/s spin 863.1 ms/s parks 226/s | recorder: waits 128138/s spin 767.3 ms/s parks 1390/s | commit-head: waits 114/s spin 3.4 ms/s parks 0/s | recorder-drain: waits 97/s spin 0.3 ms/s parks 0/s | resolver: waits 327/s spin 1.1 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-DispatchOverlap 10s (off): 54991 direct dispatches, 26503 unordered pairs (48.2%), 0 overlapped, 1645 indirect (0 empty skipped)
-DrawPrep 10s: 1289866 committed from a prepared slot, 2821 fell back to the serial path; unclean=235 backing=2586
-DrawPrep plans 10s: 1289581 plans committed, 1289581 used; pipelines: 1284740 taken, 4841 abstained, 0 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=4840 key=0 absent=1
-PrepStats 10s: tsc 3400 MHz | heads 129492/s ready 99.9% waited 0.1% (3.33 ms/s) self 0.0% (0.40 ms/s) | lead avg 203.8 us hist 86/490/6116/919160/366866/666 | occupancy 30.7 | workers 129440 slots/s 12.04 us/slot busy 1558 spin 462 park 1980 ms/s parks 17399/s | w1:55352/s,10.03us,b555,s177,p268,n6184 w2:37661/s,12.08us,b455,s146,p399,n5636 w3:26539/s,13.82us,b367,s100,p533,n3875 w4:9888/s,18.33us,b181,s39,p780,n1704
-PrepStats cp idle 10s: starved 1.11 ms/s (328/s) | outside slices: empty 0.00 blocked 0.00 fence 0.00 nowork 0.00 ms/s
-PrepStats spin 10s: workers 462 sequencer 863 recorder 768 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 4 of 16 lps, busy 1.63 cores
-DrawRun 10s (on): 1297527 draws, 1220121 eligible, 916716 key matches, 977541 continued (75.3%), 1850 late fallbacks; misses: activity=7589 command=7868 images=1850 (activity by service command=6713 submission resume=876); verify 0 checks, 0 mismatches; 1372 alias-excluded, 115719 acquisitions reused, 135211 dynamic re-emitted, 768461 partial pushes, 0 depth-promotions excluded, 16644 deferred; writes: 183649 records, 143680 continued; recall: 85282 matches, 59942 recalled, 5678 sets missed; image epoch: 1304436 skips, verify 0 checks, 0 mismatches; targets: 79048 kept, 29 late; pipeswap: 76282 matches, 75282 swapped, 0 incompatible
-CP wait journal: 524288 self-label waits passed without stopping the parse
-AstroHybrid OPT_1: 40960 settled spans skipped host_lock
-CommitEpochFast 10s: written bindings 233472, accepted 203494 (87.2%), records 29899 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 472344, verify 0 checks, 0 mismatches, 0 races
-Pipeline skip: 26 draws skipped so far; 422 pipelines queued (438 ms building), 420 published (415 within the wait); 0 lookups found the queue full
-MRT split: draw #16384 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-AstroHybrid OPT_1: 45056 settled spans skipped host_lock
-PLAY: SubLevelLocator sublevel_locator_veg_chibi [03E392BA-41D8-DB7E-67D7-0AB3A537B83E], state changed 6->7
-AstroHybrid OPT_1: 49152 settled spans skipped host_lock
-Pipeline skip: 26 draws skipped so far; 423 pipelines queued (439 ms building), 421 published (416 within the wait); 0 lookups found the queue full
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 132339/s spin 854.9 ms/s parks 218/s | recorder: waits 134897/s spin 770.8 ms/s parks 1169/s | commit-head: waits 122/s spin 3.5 ms/s parks 0/s | recorder-drain: waits 87/s spin 0.2 ms/s parks 0/s | resolver: waits 301/s spin 1.0 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-DispatchOverlap 10s (off): 50310 direct dispatches, 24971 unordered pairs (49.6%), 0 overlapped, 1505 indirect (0 empty skipped)
-DrawPrep 10s: 1339007 committed from a prepared slot, 2568 fell back to the serial path; unclean=211 backing=2357
-DrawPrep plans 10s: 1338756 plans committed, 1338756 used; pipelines: 1334341 taken, 4415 abstained, 0 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=4384 key=0 absent=31
-PrepStats 10s: tsc 3400 MHz | heads 134381/s ready 99.9% waited 0.1% (3.58 ms/s) self 0.0% (0.35 ms/s) | lead avg 197.5 us hist 72/479/6709/1010193/323049/1655 | occupancy 30.7 | workers 134333 slots/s 11.58 us/slot busy 1555 spin 458 park 1732 ms/s parks 15918/s | w1:57343/s,9.79us,b561,s177,p262,n5729 w2:40355/s,11.57us,b467,s147,p386,n5203 w3:28178/s,13.31us,b375,s101,p524,n3623 w4:8457/s,17.97us,b152,s33,p561,n1363
-PrepStats cp idle 10s: starved 1.00 ms/s (298/s) | outside slices: empty 0.00 blocked 0.00 fence 0.00 nowork 0.00 ms/s
-PrepStats spin 10s: workers 458 sequencer 850 recorder 765 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 3 of 16 lps, busy 1.47 cores
-DrawRun 10s (on): 1345959 draws, 1276421 eligible, 974115 key matches, 1041964 continued (77.4%), 1625 late fallbacks; misses: activity=5760 command=8298 images=1625 (activity by service command=4796 submission resume=964); verify 0 checks, 0 mismatches; 2072 alias-excluded, 116087 acquisitions reused, 135854 dynamic re-emitted, 839552 partial pushes, 0 depth-promotions excluded, 14885 deferred; writes: 180675 records, 146135 continued; recall: 79183 matches, 55051 recalled, 4006 sets missed; image epoch: 1364485 skips, verify 0 checks, 0 mismatches; targets: 78540 kept, 53 late; pipeswap: 81907 matches, 80832 swapped, 0 incompatible
-Pipeline skip: 26 draws skipped so far; 428 pipelines queued (440 ms building), 426 published (421 within the wait); 0 lookups found the queue full
-CommitEpochFast 10s: written bindings 225280, accepted 201166 (89.3%), records 24042 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 305122, verify 0 checks, 0 mismatches, 0 races
-AstroHybrid OPT_1: 53248 settled spans skipped host_lock
-CP wait journal: 589824 self-label waits passed without stopping the parse
-MRT split: draw #20480 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-Pipeline journal: 2 recorded this run; replay built 0 (0 from the pipeline list; 0.0 ms), skipped 810 known to the driver cache, 0 with modules not published, 0 failed, 0 beyond the driver cache limit, 0 not started; 2 of 543 pipelines created were not in the journal at start-up
-Compute prewarm: 71 requested, 71 built and published (105.8 ms), 0 dropped (a dispatch built it first), 0 failed; 0 requested ahead of their dispatch, 0 dispatches waited for one (0.0 ms)
-Pipeline fast-first: 0 fast builds (0 graphics, 0 compute; draws waited 0.0 ms), 0 optimized swaps (worker 0.0 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 115 new pipelines seen; built optimized as usual: 115 driver-cache hits (probe 42.9 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (exit)
-Vulkan pipeline cache: saved 47108162 bytes to _PipelineCache\PPSA21567.bin (exit, serialize 10.7 ms, write 61.1 ms)
+--- Device loss: submission/wait tick=57313, KYTY_DEVICE_FAULT_DIAGNOSTICS=0 ---
+--- Device fault (Success): "" addresses=201 vendor=0 binary=121164 ---
+--- Build ---
+Fork build lukibubi123-create/KytyInt22 d55f9d6
+--- Error ---
+MasterSemaphore: wait for tick 57328 failed: ErrorDeviceLost (gpu tick 57312)
+ in C:\Repos\KytyInt22\src\graphics\host_gpu\renderer\masterSemaphore.cpp:261
+  vendor binary written to _device_fault.nv-gpudmp
+  address[0]: InstructionPointerUnknown at 0x00000002006f1170 (precision 0x10)
+  address[1]: InstructionPointerUnknown at 0x00000002006f0080 (precision 0x10)
+  address[2]: InstructionPointerUnknown at 0x00000002006f0850 (precision 0x10)
+  address[3]: InstructionPointerUnknown at 0x00000002006efdf0 (precision 0x10)
+  address[4]: InstructionPointerUnknown at 0x00000002006f0a00 (precision 0x10)
+  address[5]: InstructionPointerUnknown at 0x00000002006f0320 (precision 0x10)
+  address[6]: InstructionPointerUnknown at 0x00000002006efbb0 (precision 0x10)
+  address[7]: InstructionPointerUnknown at 0x00000002006f0a50 (precision 0x10)
+  address[8]: InstructionPointerUnknown at 0x00000002006f1330 (precision 0x10)
+  address[9]: InstructionPointerUnknown at 0x00000002006f03f0 (precision 0x10)
+  address[10]: InstructionPointerUnknown at 0x00000002006f0260 (precision 0x10)
+  address[11]: InstructionPointerUnknown at 0x00000002006ef610 (precision 0x10)
+  address[12]: InstructionPointerUnknown at 0x00000002006f0490 (precision 0x10)
+  address[13]: InstructionPointerUnknown at 0x00000002006f0290 (precision 0x10)
+  address[14]: InstructionPointerUnknown at 0x00000002006f1320 (precision 0x10)
+  address[15]: InstructionPointerUnknown at 0x00000002006effd0 (precision 0x10)
+  address[16]: InstructionPointerUnknown at 0x00000002006ef640 (precision 0x10)
+  address[17]: InstructionPointerUnknown at 0x00000002006ef3e0 (precision 0x10)
+  address[18]: InstructionPointerUnknown at 0x00000002006ef620 (precision 0x10)
+  address[19]: InstructionPointerUnknown at 0x00000002006effb0 (precision 0x10)
+  address[20]: InstructionPointerUnknown at 0x00000002006f09d0 (precision 0x10)
+  address[21]: InstructionPointerUnknown at 0x00000002006f00e0 (precision 0x10)
+  address[22]: InstructionPointerUnknown at 0x00000002006f0520 (precision 0x10)
+  address[23]: InstructionPointerUnknown at 0x00000002006efef0 (precision 0x10)
+  address[24]: InstructionPointerUnknown at 0x00000002006f0af0 (precision 0x10)
+  address[25]: InstructionPointerUnknown at 0x00000002006ef4e0 (precision 0x10)
+  address[26]: InstructionPointerUnknown at 0x00000002006f0910 (precision 0x10)
+  address[27]: InstructionPointerUnknown at 0x00000002006f0230 (precision 0x10)
+  address[28]: InstructionPointerUnknown at 0x00000002006f0240 (precision 0x10)
+  address[29]: InstructionPointerUnknown at 0x00000002006efbc0 (precision 0x10)
+  address[30]: InstructionPointerUnknown at 0x00000002006efca0 (precision 0x10)
+  address[31]: InstructionPointerUnknown at 0x00000002006ef5f0 (precision 0x10)
+  address[32]: InstructionPointerUnknown at 0x00000002006efe80 (precision 0x10)
+  address[33]: InstructionPointerUnknown at 0x00000002006ef680 (precision 0x10)
+  address[34]: InstructionPointerUnknown at 0x00000002006eff40 (precision 0x10)
+  address[35]: InstructionPointerUnknown at 0x00000002006f07e0 (precision 0x10)
+  address[36]: InstructionPointerUnknown at 0x00000002006f0b00 (precision 0x10)
+  address[37]: InstructionPointerUnknown at 0x00000002006f11c0 (precision 0x10)
+  address[38]: InstructionPointerUnknown at 0x00000002006f0ac0 (precision 0x10)
+  address[39]: InstructionPointerUnknown at 0x00000002006f1230 (precision 0x10)
+  address[40]: InstructionPointerUnknown at 0x00000002006ef3d0 (precision 0x10)
+  address[41]: InstructionPointerUnknown at 0x00000002006f12b0 (precision 0x10)
+  address[42]: InstructionPointerUnknown at 0x00000002006ef5b0 (precision 0x10)
+  address[43]: InstructionPointerUnknown at 0x00000002006f0580 (precision 0x10)
+  address[44]: InstructionPointerUnknown at 0x00000002006f02c0 (precision 0x10)
+  address[45]: InstructionPointerUnknown at 0x00000002006f0ad0 (precision 0x10)
+  address[46]: InstructionPointerUnknown at 0x00000002006f09a0 (precision 0x10)
+  address[47]: InstructionPointerUnknown at 0x00000002006ef510 (precision 0x10)
+  address[48]: InstructionPointerUnknown at 0x00000002006ef5c0 (precision 0x10)
+  address[49]: InstructionPointerUnknown at 0x00000002006ef4f0 (precision 0x10)
+  address[50]: InstructionPointerUnknown at 0x00000002006f04c0 (precision 0x10)
+  address[51]: InstructionPointerUnknown at 0x00000002006efd70 (precision 0x10)
+  address[52]: InstructionPointerUnknown at 0x00000002006f08b0 (precision 0x10)
+  address[53]: InstructionPointerUnknown at 0x00000002006efde0 (precision 0x10)
+  address[54]: InstructionPointerUnknown at 0x00000002006ef450 (precision 0x10)
+  address[55]: InstructionPointerUnknown at 0x00000002006ef5d0 (precision 0x10)
+  address[56]: InstructionPointerUnknown at 0x00000002006f0b10 (precision 0x10)
+  address[57]: InstructionPointerUnknown at 0x00000002006efe10 (precision 0x10)
+  address[58]: InstructionPointerUnknown at 0x00000002006ef420 (precision 0x10)
+  address[59]: InstructionPointerUnknown at 0x00000002006eff00 (precision 0x10)
+  address[60]: InstructionPointerUnknown at 0x00000002006ef4a0 (precision 0x10)
+  address[61]: InstructionPointerUnknown at 0x00000002006eff20 (precision 0x10)
+  address[62]: InstructionPointerUnknown at 0x00000002006f0a70 (precision 0x10)
+  address[63]: InstructionPointerUnknown at 0x00000002006f0ab0 (precision 0x10)
+  address[64]: InstructionPointerUnknown at 0x00000002006ef490 (precision 0x10)
+  address[65]: InstructionPointerUnknown at 0x00000002006efcc0 (precision 0x10)
+  address[66]: InstructionPointerUnknown at 0x00000002006ef460 (precision 0x10)
+  address[67]: InstructionPointerUnknown at 0x00000002006efd00 (precision 0x10)
+  address[68]: InstructionPointerUnknown at 0x00000002006f0300 (precision 0x10)
+  address[69]: InstructionPointerUnknown at 0x00000002006ef3a0 (precision 0x10)
+  address[70]: InstructionPointerUnknown at 0x00000002006eff30 (precision 0x10)
+  address[71]: InstructionPointerUnknown at 0x00000002006f0280 (precision 0x10)
+  address[72]: InstructionPointerUnknown at 0x00000002006f1300 (precision 0x10)
+  address[73]: InstructionPointerUnknown at 0x00000002006efed0 (precision 0x10)
+  address[74]: InstructionPointerUnknown at 0x00000002006efcb0 (precision 0x10)
+  address[75]: InstructionPointerUnknown at 0x00000002006efe30 (precision 0x10)
+  address[76]: InstructionPointerUnknown at 0x00000002006f00d0 (precision 0x10)
+  address[77]: InstructionPointerUnknown at 0x00000002006ef440 (precision 0x10)
+  address[78]: InstructionPointerUnknown at 0x00000002006f0570 (precision 0x10)
+  address[79]: InstructionPointerUnknown at 0x00000002006efd60 (precision 0x10)
+  address[80]: InstructionPointerUnknown at 0x00000002006efba0 (precision 0x10)
+  address[81]: InstructionPointerUnknown at 0x00000002006f08f0 (precision 0x10)
+  address[82]: InstructionPointerUnknown at 0x00000002006ef470 (precision 0x10)
+  address[83]: InstructionPointerUnknown at 0x00000002006f08c0 (precision 0x10)
+  address[84]: InstructionPointerUnknown at 0x00000002006f1210 (precision 0x10)
+  address[85]: InstructionPointerUnknown at 0x00000002006f0370 (precision 0x10)
+  address[86]: InstructionPointerUnknown at 0x00000002006f0430 (precision 0x10)
+  address[87]: InstructionPointerUnknown at 0x00000002006f04e0 (precision 0x10)
+  address[88]: InstructionPointerUnknown at 0x00000002006f02a0 (precision 0x10)
+  address[89]: InstructionPointerUnknown at 0x00000002006efc70 (precision 0x10)
+  address[90]: InstructionPointerUnknown at 0x00000002006ef5a0 (precision 0x10)
+  address[91]: InstructionPointerUnknown at 0x00000002006f0060 (precision 0x10)
+  address[92]: InstructionPointerUnknown at 0x00000002006f0ae0 (precision 0x10)
+  address[93]: InstructionPointerUnknown at 0x00000002006efbe0 (precision 0x10)
+  address[94]: InstructionPointerUnknown at 0x00000002006f0460 (precision 0x10)
+  address[95]: InstructionPointerUnknown at 0x00000002006efdc0 (precision 0x10)
+  address[96]: InstructionPointerUnknown at 0x00000002006f0470 (precision 0x10)
+  address[97]: InstructionPointerUnknown at 0x00000002006f0070 (precision 0x10)
+  address[98]: InstructionPointerUnknown at 0x00000002006efbf0 (precision 0x10)
+  address[99]: InstructionPointerUnknown at 0x00000002006f0000 (precision 0x10)
+  address[100]: InstructionPointerUnknown at 0x00000002006efe70 (precision 0x10)
+  address[101]: InstructionPointerUnknown at 0x00000002006f01f0 (precision 0x10)
+  address[102]: InstructionPointerUnknown at 0x00000002006f0820 (precision 0x10)
+  address[103]: InstructionPointerUnknown at 0x00000002006efe40 (precision 0x10)
+  address[104]: InstructionPointerUnknown at 0x00000002006f0420 (precision 0x10)
+  address[105]: InstructionPointerUnknown at 0x00000002006ef4b0 (precision 0x10)
+  address[106]: InstructionPointerUnknown at 0x00000002006f0180 (precision 0x10)
+  address[107]: InstructionPointerUnknown at 0x00000002006efd40 (precision 0x10)
+  address[108]: InstructionPointerUnknown at 0x00000002006f03e0 (precision 0x10)
+  address[109]: InstructionPointerUnknown at 0x00000002006ef590 (precision 0x10)
+  address[110]: InstructionPointerUnknown at 0x00000002006f0870 (precision 0x10)
+  address[111]: InstructionPointerUnknown at 0x00000002006f1160 (precision 0x10)
+  address[112]: InstructionPointerUnknown at 0x00000002006f0a90 (precision 0x10)
+  address[113]: InstructionPointerUnknown at 0x00000002006efd50 (precision 0x10)
+  address[114]: InstructionPointerUnknown at 0x00000002006ef410 (precision 0x10)
+  address[115]: InstructionPointerUnknown at 0x00000002006f04b0 (precision 0x10)
+  address[116]: InstructionPointerUnknown at 0x00000002006f0940 (precision 0x10)
+  address[117]: InstructionPointerUnknown at 0x00000002006f1260 (precision 0x10)
+  address[118]: InstructionPointerUnknown at 0x00000002006ef500 (precision 0x10)
+  address[119]: InstructionPointerUnknown at 0x00000002006f0010 (precision 0x10)
+  address[120]: InstructionPointerUnknown at 0x00000002006f00a0 (precision 0x10)
+  address[121]: InstructionPointerUnknown at 0x00000002006ef4c0 (precision 0x10)
+  address[122]: InstructionPointerUnknown at 0x00000002006f1180 (precision 0x10)
+  address[123]: InstructionPointerUnknown at 0x00000002006f0030 (precision 0x10)
+  address[124]: InstructionPointerUnknown at 0x00000002006ef390 (precision 0x10)
+  address[125]: InstructionPointerUnknown at 0x00000002006f0220 (precision 0x10)
+  address[126]: InstructionPointerUnknown at 0x00000002006f0500 (precision 0x10)
+  address[127]: InstructionPointerUnknown at 0x00000002006ef580 (precision 0x10)
+  address[128]: InstructionPointerUnknown at 0x00000002006f1350 (precision 0x10)
+  address[129]: InstructionPointerUnknown at 0x00000002006efbd0 (precision 0x10)
+  address[130]: InstructionPointerUnknown at 0x00000002006effc0 (precision 0x10)
+  address[131]: InstructionPointerUnknown at 0x00000002006f0b20 (precision 0x10)
+  address[132]: InstructionPointerUnknown at 0x00000002006f0270 (precision 0x10)
+  address[133]: InstructionPointerUnknown at 0x00000002006efcf0 (precision 0x10)
+  address[134]: InstructionPointerUnknown at 0x00000002006f0450 (precision 0x10)
+  address[135]: InstructionPointerUnknown at 0x00000002006f0310 (precision 0x10)
+  address[136]: InstructionPointerUnknown at 0x00000002006f01e0 (precision 0x10)
+  address[137]: InstructionPointerUnknown at 0x00000002006ef690 (precision 0x10)
+  address[138]: InstructionPointerUnknown at 0x00000002006f11f0 (precision 0x10)
+  address[139]: InstructionPointerUnknown at 0x00000002006efff0 (precision 0x10)
+  address[140]: InstructionPointerUnknown at 0x00000002006f0a20 (precision 0x10)
+  address[141]: InstructionPointerUnknown at 0x00000002006efcd0 (precision 0x10)
+  address[142]: InstructionPointerUnknown at 0x00000002006f0410 (precision 0x10)
+  address[143]: InstructionPointerUnknown at 0x00000002006f0540 (precision 0x10)
+  address[144]: InstructionPointerUnknown at 0x00000002006f0120 (precision 0x10)
+  address[145]: InstructionPointerUnknown at 0x00000002006f04d0 (precision 0x10)
+  address[146]: InstructionPointerUnknown at 0x00000002006efd90 (precision 0x10)
+  address[147]: InstructionPointerUnknown at 0x00000002006f0950 (precision 0x10)
+  address[148]: InstructionPointerUnknown at 0x00000002006f11a0 (precision 0x10)
+  address[149]: InstructionPointerUnknown at 0x00000002006efe50 (precision 0x10)
+  address[150]: InstructionPointerUnknown at 0x00000002006ef3f0 (precision 0x10)
+  address[151]: InstructionPointerUnknown at 0x00000002006f0a60 (precision 0x10)
+  address[152]: InstructionPointerUnknown at 0x00000002006f12f0 (precision 0x10)
+  address[153]: InstructionPointerUnknown at 0x00000002006f0200 (precision 0x10)
+  address[154]: InstructionPointerUnknown at 0x00000002006efc00 (precision 0x10)
+  address[155]: InstructionPointerUnknown at 0x00000002006eff80 (precision 0x10)
+  address[156]: InstructionPointerUnknown at 0x00000002006f0970 (precision 0x10)
+  address[157]: InstructionPointerUnknown at 0x00000002006f0830 (precision 0x10)
+  address[158]: InstructionPointerUnknown at 0x00000002006ef430 (precision 0x10)
+  address[159]: InstructionPointerUnknown at 0x00000002006f1270 (precision 0x10)
+  address[160]: InstructionPointerUnknown at 0x00000002006f01c0 (precision 0x10)
+  address[161]: InstructionPointerUnknown at 0x00000002006f0560 (precision 0x10)
+  address[162]: InstructionPointerUnknown at 0x00000002006ef600 (precision 0x10)
+  address[163]: InstructionPointerUnknown at 0x00000002006ef480 (precision 0x10)
+  address[164]: InstructionPointerUnknown at 0x00000002006f09f0 (precision 0x10)
+  address[165]: InstructionPointerUnknown at 0x00000002006ef530 (precision 0x10)
+  address[166]: InstructionPointerUnknown at 0x00000002006ef560 (precision 0x10)
+  address[167]: InstructionPointerUnknown at 0x00000002006f07f0 (precision 0x10)
+  address[168]: InstructionPointerUnknown at 0x00000002006f0800 (precision 0x10)
+  address[169]: InstructionPointerUnknown at 0x00000002006f0360 (precision 0x10)
+  address[170]: InstructionPointerUnknown at 0x00000002006f12d0 (precision 0x10)
+  address[171]: InstructionPointerUnknown at 0x00000002006ef360 (precision 0x10)
+  address[172]: InstructionPointerUnknown at 0x00000002006eff50 (precision 0x10)
+  address[173]: InstructionPointerUnknown at 0x00000002006f0340 (precision 0x10)
+  address[174]: InstructionPointerUnknown at 0x00000002006f0880 (precision 0x10)
+  address[175]: InstructionPointerUnknown at 0x00000002006f0530 (precision 0x10)
+  address[176]: InstructionPointerUnknown at 0x00000002006efe60 (precision 0x10)
+  address[177]: InstructionPointerUnknown at 0x00000002006f0a10 (precision 0x10)
+  address[178]: InstructionPointerUnknown at 0x00000002006f1240 (precision 0x10)
+  address[179]: InstructionPointerUnknown at 0x00000002006efc80 (precision 0x10)
+  address[180]: InstructionPointerUnknown at 0x00000002006f0550 (precision 0x10)
+  address[181]: InstructionPointerUnknown at 0x00000002006f0a30 (precision 0x10)
+  address[182]: InstructionPointerUnknown at 0x00000002006f01b0 (precision 0x10)
+  address[183]: InstructionPointerUnknown at 0x00000002006f0040 (precision 0x10)
+  address[184]: InstructionPointerUnknown at 0x00000002006efce0 (precision 0x10)
+  address[185]: InstructionPointerUnknown at 0x00000002006f0960 (precision 0x10)
+  address[186]: InstructionPointerUnknown at 0x00000002006f11e0 (precision 0x10)
+  address[187]: InstructionPointerUnknown at 0x00000002006f0440 (precision 0x10)
+  address[188]: InstructionPointerUnknown at 0x00000002006ef630 (precision 0x10)
+  address[189]: InstructionPointerUnknown at 0x00000002006f0b30 (precision 0x10)
+  address[190]: InstructionPointerUnknown at 0x00000002006ef550 (precision 0x10)
+  address[191]: InstructionPointerUnknown at 0x00000002006f00b0 (precision 0x10)
+  address[192]: InstructionPointerUnknown at 0x00000002006ef400 (precision 0x10)
+  address[193]: InstructionPointerUnknown at 0x00000002006f08a0 (precision 0x10)
+  address[194]: InstructionPointerUnknown at 0x00000002006f04f0 (precision 0x10)
+  address[195]: InstructionPointerUnknown at 0x00000002006f02b0 (precision 0x10)
+  address[196]: InstructionPointerUnknown at 0x00000002006f0330 (precision 0x10)
+  address[197]: InstructionPointerUnknown at 0x00000002006f1150 (precision 0x10)
+  address[198]: InstructionPointerUnknown at 0x00000002006f1190 (precision 0x10)
+  address[199]: InstructionPointerUnknown at 0x00000002006f03a0 (precision 0x10)
+  address[200]: InstructionPointerUnknown at 0x00000002006f0390 (precision 0x10)
+  No GPU breadcrumbs: NV checkpoints and VK_AMD_buffer_marker breadcrumbs are off (KYTY_DEVICE_FAULT_DIAGNOSTICS=1, KYTY_GPU_BREADCRUMBS).
+--- Build ---
+Fork build lukibubi123-create/KytyInt22 d55f9d6
+--- Error ---
+MasterSemaphore: wait for tick 57313 failed: ErrorDeviceLost (gpu tick 57312)
+ in C:\Repos\KytyInt22\src\graphics\host_gpu\renderer\masterSemaphore.cpp:261
+--- Build ---
+Fork build lukibubi123-create/KytyInt22 d55f9d6
+--- Fatal Error ---
+Error: condition (result != VK_SUCCESS) is true in C:\Repos\KytyInt22\src\graphics\presentation\systemOverlay.cpp:630
+--- Stack ---
+  kyty_gpu.DLL+0xb94506
+  kyty_gpu.DLL+0x113c904
+  kyty_gpu.DLL+0xb94220
+  kyty_gpu.DLL+0xbbc725
+  kyty_gpu.DLL+0xba6b52
+  ucrtbase.dll+0x2cd30
+  KERNEL32.DLL+0x2dda7
+  ntdll.dll+0xc9c6c
