@@ -42,10 +42,10 @@ void Check(bool value, const char* text) {
 // This standalone test has no SDL initialization, but exercises the same timed-wait path.
 class ScopedTimerResolution {
 public:
-\tScopedTimerResolution() { Check(timeBeginPeriod(1) == TIMERR_NOERROR, "request 1 ms timer resolution"); }
-\t~ScopedTimerResolution() { (void)timeEndPeriod(1); }
-\tScopedTimerResolution(const ScopedTimerResolution&)            = delete;
-\tScopedTimerResolution& operator=(const ScopedTimerResolution&) = delete;
+	ScopedTimerResolution() { Check(timeBeginPeriod(1) == TIMERR_NOERROR, "request 1 ms timer resolution"); }
+	~ScopedTimerResolution() { (void)timeEndPeriod(1); }
+	ScopedTimerResolution(const ScopedTimerResolution&)            = delete;
+	ScopedTimerResolution& operator=(const ScopedTimerResolution&) = delete;
 };
 #endif
 
