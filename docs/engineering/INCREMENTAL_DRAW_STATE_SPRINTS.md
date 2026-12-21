@@ -126,3 +126,13 @@ The serial `Engine::Commit()` path was inspected. Its remaining work includes re
 - The separate U63 change remains in the parent branch. U64 is a clean follow-up branch so both releases can be compared independently.
 - [ ] Windows Actions build + Release publication pending.
 - [ ] Runtime comparison against U63 pending; prioritize the heavy vista and frame-time lows, and watch for any new visual artifacts.
+
+
+## GPU-side indirect thread dimensions (branch: `perf/gpu-indirect-thread-dimensions-u66`)
+
+- U66 branches from the runtime-tested U64 checkpoint; U64 remains unchanged.
+- Enable the existing `KYTY_INDIRECT_THREADS_GPU` path by default. For `DISPATCH_INDIRECT` packets with `COMPUTE_DISPATCH_INITIATOR_USE_THREAD_DIMENSIONS`, the GPU guard pass converts thread counts to Vulkan workgroup counts and retains the original thread counts for the shader's lane bounds. This avoids the command processor's CPU read of GPU-produced dispatch arguments and the resulting GPU-to-CPU synchronization.
+- Keep the CPU implementation as an explicit live fallback: `KYTY_INDIRECT_THREADS_GPU=0` restores the previous CPU read/direct-dispatch path. The default-on decision is limited to this PM4 mode; ordinary workgroup-count indirect dispatches are unchanged.
+- Conservative unsupported-case fallback: when `workgroup_images` code generation is enabled, `IndirectThreadsOnGpu()` returns false and the existing CPU path supplies the concrete workgroup dimensions required during shader preparation. This avoids forcing a GPU readback from inside pipeline preparation.
+- The existing `DispatchGuard` shader still performs conversion when its optional validation switch is off; `KYTY_INDIRECT_GUARD` remains an independent opt-in for rejecting unreasonable counts. No guest dispatch ordering, resource binding, shader lane bounds, or barrier ordering is changed.
+- No tests or local duplicate build are run. The Windows Actions workflow builds the emulator and DLL and publishes the release; runtime validation is required before treating U66 as a new checkpoint.
