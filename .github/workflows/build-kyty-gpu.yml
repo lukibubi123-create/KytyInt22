@@ -150,20 +150,15 @@ jobs:
         run: |
           cmake --build _Build/windows --target kyty_emulator --parallel
 
-      - name: Build CPU-focused unit test binaries
+      - name: Build unit test binaries
         shell: cmd
         run: |
-          cmake --build _Build/windows --target ^
-            lru_cache_tests memory_tracker_tests page_manager_tests ^
-            resource_tracking_tests scalar_provenance_tests resource_materialization_tests ^
-            shader_vertex_metadata_tests virtual_memory_allocation_tests device_compat_tests ^
-            --parallel
+          cmake --build _Build/windows --target kyty_tests --parallel
 
-      - name: Run CPU-focused unit tests
+      - name: Run unit tests
         shell: cmd
         run: |
-          ctest --test-dir _Build/windows --output-on-failure --parallel 1 ^
-            -R "^(lru_cache|memory_tracker|page_manager|resource_tracking|scalar_provenance|resource_materialization|shader_vertex_metadata|virtual_memory_allocation|device_compat)$"
+          ctest --test-dir _Build/windows --output-on-failure --parallel 2
 
       - name: Build kyty_gpu.dll
         shell: pwsh
