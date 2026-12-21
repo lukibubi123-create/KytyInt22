@@ -919,14 +919,14 @@ void Ring::WakeConsumer() noexcept {
 // ------------------------------------------------------------------------------------------------
 // Encoder
 
-// KYTY_RING_KICK_EVERY=<n> (live, default 0 = 1: every draw and dispatch packet): a draw or dispatch
-// packet kicks the consumer (publication plus the parked-consumer check, on the cache line the
-// recorder polls) only every n-th time; Submit and DrainMarker packets, and every wait of the
-// producer (WaitConsumed, a full ring), still kick. Packets in between are published by the
-// publication batch (Ring::SetPublishBatch). At the Playroom GPU Jungle the commit thread kicks
-// ~10,000 times per flip.
+// KYTY_RING_KICK_EVERY=<n> (live, default 8; set 0/1 for every draw and dispatch packet):
+// draw/dispatch packets publish and check/wake the consumer once every n-th packet. Submit and
+// DrainMarker, and every producer wait (WaitConsumed or a full ring), still kick immediately.
+// Packets between kicks become visible through the ring's existing 4 KiB publication batch.
+// This batches producer-to-recorder handoffs only; packet order and command-buffer boundaries are
+// unchanged. Set 1 to restore the previous every-draw behavior for A/B comparison.
 static Live::Switch g_ring_kick_every("KYTY_RING_KICK_EVERY", [](const char* value) -> int64_t {
-	return value != nullptr ? std::clamp<int64_t>(std::strtoll(value, nullptr, 10), 0, 4096) : 0;
+	return value != nullptr ? std::clamp<int64_t>(std::strtoll(value, nullptr, 10), 0, 4096) : 8;
 });
 
 static Live::Switch g_emit_split_copies("KYTY_EMIT_SPLIT_COPIES", Live::ParseDefaultOff);
