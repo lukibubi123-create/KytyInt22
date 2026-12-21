@@ -15,14 +15,16 @@ Goal: reduce CPU work per visible draw in high-object-count scenes and improve f
 - [x] User runtime-tested the DLL in the high-object-count vista scene and reported a strong improvement. No before/after FPS or frame-time capture was supplied, so this is a positive qualitative validation rather than a quantified benchmark.
 - Safety: all setters conservatively invalidate, even when writing an unchanged value. No cache is shared across unrelated contexts, and no DrawRun compatibility predicate or guest command ordering changes.
 
-## Sprint 2 — Binding/state diff fast paths (next branch: `perf/binding-state-diff-u61`)
+## Sprint 2 — Binding/state diff fast paths (branch: `perf/binding-state-diff-u61`)
 
-- Inspect `RenderExecutor::ExecutePreparedDraw()` and its binding/target helpers for repeated per-draw work after the context-key cache improvement.
-- Prioritize existing state shadows and binding-plan data: pipeline/dynamic-state setup, descriptor and vertex/index binding decisions.
-- Identify one concrete redundant operation with a proven validity predicate before changing code.
-- Keep resource lifetime, alias checks, attachment transitions, and guest-visible ordering unchanged.
-- Add only a narrow fast path with the existing slow path retained as fallback.
-- Exit criteria: Windows Actions build + published DLL, followed by the same vista-scene runtime comparison. Record measured frame-time/FPS data if available.
+- [x] Inspect the command-buffer binding path and its existing `DrawEncode::Shadow`.
+- [x] Add an exact shadow for the 32 vertex-buffer binding slots. Each slot tracks the Vulkan buffer handle, offset, and guest descriptor bound (`size`).
+- [x] Skip `vkCmdBindVertexBuffers2` only when every requested slot is already valid and bit-for-bit equal. A changed slot still emits the full requested prefix, preserving the existing command semantics.
+- [x] Preserve Vulkan's per-slot behavior when a later draw uses fewer vertex buffers: higher slots remain untouched in both Vulkan and the shadow, and are checked if a later draw uses them again.
+- [x] Reset the shadow at command-buffer begin; share it with the existing encode-offload path and include it in offload verify comparisons.
+- [ ] Windows Actions build + Release publication and same-scene runtime comparison pending.
+- Safety: no guest state is reordered; no resource lookup, lifetime, alias, barrier, descriptor, or attachment rules change. The fast path compares only Vulkan binding identity/offset/size and uses the existing command-buffer-owned shadow. It is gated by the existing renderer-batch dedup flag.
+
 
 ## Sprint 3 — Commit-path cost and bounded batching
 
