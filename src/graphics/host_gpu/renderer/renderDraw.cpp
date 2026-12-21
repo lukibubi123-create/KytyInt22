@@ -3761,7 +3761,9 @@ static bool DrawRunProgramEligible(const ShaderRecompiler::IR::CompiledShaderInf
 // its buffers (PrepareGraphicsBindings: PrefaultDmaPointers, PrepareBda), so a continued draw reads
 // and reports what the full path's draw would. At Ghost of Yotei's torii ~1,250 draws per frame
 // left no run record for this reason, ~740 of them followed by a draw with the same key.
-static Live::Switch g_draw_run_fault_buffer("KYTY_DRAW_RUN_FAULT_BUFFER", Live::ParseDefaultOff);
+static Live::Switch g_draw_run_fault_buffer(
+    "KYTY_DRAW_RUN_FAULT_BUFFER", Live::ParseDefaultOff,
+    [](int64_t, int64_t) { DrawRun::NoteForeignActivity("KYTY_DRAW_RUN_FAULT_BUFFER change"); });
 
 // KYTY_PIPELINE_SKIP_FAULT_BUFFER=1 (default off; on in the GT7 and Ghost of Yotei presets): a
 // program whose only "write" is the fault buffer may have its draws skipped while their pipeline
