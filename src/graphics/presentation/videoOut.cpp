@@ -866,6 +866,8 @@ std::atomic<uint32_t>& FrameLimitChoice() {
 	return choice;
 }
 
+std::atomic<bool> g_fixed_physics_step {false};
+
 struct GameStep {
 	double*   fps   = nullptr;
 	float*    dt    = nullptr;
@@ -937,6 +939,14 @@ void UpdateGameStep(GameStep& step, uint64_t now, uint64_t frequency, uint32_t l
 	if (step.ema == 0.0) {
 		return;
 	}
+	if (g_fixed_physics_step.load(std::memory_order_relaxed)) {
+		if (std::abs(*step.fps - 60.0) >= 0.01) {
+			*step.fps = 60.0;
+			*step.dt  = 1.0f / 60.0f;
+			*step.us  = 16666u;
+		}
+		return;
+	}
 	double rate = step.ema;
 	if (limit != 0 && std::abs(rate - limit) <= limit * 0.06) {
 		rate = limit;
@@ -966,6 +976,12 @@ bool CycleFrameLimit() {
 	}
 	setting.store((choice + 1) % FRAME_LIMITS.size(), std::memory_order_relaxed);
 	return true;
+}
+
+bool ToggleFixedPhysicsStep() {
+	const bool next = !g_fixed_physics_step.load(std::memory_order_relaxed);
+	g_fixed_physics_step.store(next, std::memory_order_relaxed);
+	return next;
 }
 
 void VideoOutDriver::Impl::PresentThread(std::stop_token token) {
