@@ -31,8 +31,10 @@ Status: strong candidate, not yet proven to explain the user's observed frame-ti
 
 `ReadSet::Finish()` builds an index array, checks whether reads are already sorted, and otherwise sorts and merges them. The existing `KYTY_DRAW_PREP_LEAN=r` implementation performs the same merge online as reads arrive in address order; when the order breaks it switches back to the ordinary path. It preserves the same limits, coalescing rules, overlap-byte consistency checks, and final certificate ranges. `TestReadSetLeanMatchesPlain()` compares the online and ordinary paths across randomized inputs, including the fallback to the ordinary path.
 
-Change: unset `KYTY_DRAW_PREP_LEAN` now enables only the read-set part (`r`) by default. Explicit `KYTY_DRAW_PREP_LEAN=0` still disables it; `d` (digest cache) and `c` (batched claims) remain opt-in. This moves potentially avoidable sorting work from every worker preparation without changing the certificate or validation rules.
+Change: unset `KYTY_DRAW_PREP_LEAN` now enables `r|c` by default. `r` removes the per-draw sort when reads arrive in address order; it falls back to the ordinary path when they do not. `c` reserves two worker slots per claim-counter update when at least four are unclaimed, reducing contention without changing retirement order. Explicit `KYTY_DRAW_PREP_LEAN=0` still disables both; `d` (shader digest cache) remains opt-in.
 
-Commit: `8405b83` (implementation), `b461f24` (default documentation).
+Coverage: `TestReadSetLeanMatchesPlain()` checks equivalence of the read-set path; `TestWindowConcurrent(..., batch=2/4)` checks exactly-once preparation and in-order retirement under batched claims.
+
+Commits: `8405b83` (read-set default), `3f0daf6` (batched claims default), `a0e8f56` (header documentation).
 
 Status: static review only; not yet compiled or runtime-compared on the Windows game build.
