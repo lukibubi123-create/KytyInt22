@@ -555,11 +555,11 @@ void WindowContext::ProcessEvent(double time_s) {
 				if (pressed) {
 					const char* speed = std::getenv("ASTROHYBRID_GAME_SPEED");
 					if (speed == nullptr || std::strcmp(speed, "1") != 0) {
-						Log::WriteToConsoleAndLog("Game speed: F6 fixed physics step requires ASTROHYBRID_GAME_SPEED=1\\n");
+						Log::WriteToConsoleAndLog("Game speed: F6 fixed physics step requires ASTROHYBRID_GAME_SPEED=1\n");
 					} else {
 						const bool on = VideoOut::ToggleFixedPhysicsStep();
-						Log::WriteToConsoleAndLog(on ? "Game speed: 60Hz fixed physics step ON (F6 to restore real-time)\\n"
-						                             : "Game speed: real-time step restored\\n");
+						Log::WriteToConsoleAndLog(on ? "Game speed: 60Hz fixed physics step ON (F6 to restore real-time)\n"
+						                             : "Game speed: real-time step restored\n");
 					}
 				}
 				return;
