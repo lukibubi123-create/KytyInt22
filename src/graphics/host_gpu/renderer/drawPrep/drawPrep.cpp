@@ -2154,6 +2154,9 @@ void Engine::FillSlot(Slot& slot, uint64_t submit_id, const DrawIndexArgs* index
 		count          = auto_args->vertex_count;
 		instances      = auto_args->instance_count;
 	}
+	if (DrawRun::Enabled()) {
+		DrawRun::CacheContextKey(context);
+	}
 	slot.registers.context     = context;
 	slot.registers.user_config = user_config;
 	slot.registers.shaders     = shaders;
