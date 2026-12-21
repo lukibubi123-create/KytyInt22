@@ -299,6 +299,9 @@ void TestCondWaitUntil() {
 } // namespace
 
 int main() {
+#if defined(_WIN32)
+	const ScopedTimerResolution timer_resolution;
+#endif
 	TestServicePriority();
 	TestYield();
 	TestYieldAndPauseMicro();
