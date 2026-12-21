@@ -59,6 +59,11 @@ public:
 		std::vector<vk::WriteDescriptorSet>   writes;
 		std::vector<vk::DescriptorBufferInfo> buffers;
 		std::vector<vk::DescriptorImageInfo>  images;
+		// Stop paying comparison and snapshot-copy costs when this command buffer has shown
+		// essentially no descriptor-push reuse. Reset at Begin(); Vulkan pushes remain unchanged.
+		uint16_t push_dedup_samples = 0;
+		uint16_t push_dedup_avoided = 0;
+		bool     push_dedup_disabled = false;
 	};
 	struct PushConstantState {
 		bool                     valid  = false;
@@ -136,8 +141,11 @@ public:
 		vertex_binding_valid = 0;
 		index_binding_valid = false;
 		for (auto& state: descriptor_states) {
-			state.layout    = nullptr;
-			state.bound_set = nullptr;
+			state.layout              = nullptr;
+			state.bound_set           = nullptr;
+			state.push_dedup_samples  = 0;
+			state.push_dedup_avoided  = 0;
+			state.push_dedup_disabled = false;
 		}
 		for (auto& epoch: descriptor_epochs) {
 			epoch++;
@@ -232,6 +240,17 @@ public:
 			state.bound_set = nullptr;
 			return PushMissFresh;
 		}
+		// Once a full sample shows almost no reuse, stop comparing and snapshotting descriptor
+		// payloads for the rest of this command buffer. We still emit every Vulkan push exactly
+		// as before; Begin() re-enables sampling for the next command buffer.
+		if (state.push_dedup_disabled) {
+			sink.pushDescriptorSetKHR(point, layout, set, count, writes);
+			state.layout    = nullptr;
+			state.bound_set = nullptr;
+			++descriptor_epochs[Index(point)];
+			Profiler::CountFrameEvent(Profiler::FrameEvent::DescriptorPushes);
+			return PushMissState;
+		}
 		bool   supported    = flags.renderer_batch && set == 0;
 		size_t buffer_count = 0, image_count = 0;
 		for (uint32_t i = 0; supported && i < count; ++i) {
@@ -274,6 +293,18 @@ public:
 				}
 			}
 		}
+		// Sample supported pushes, including layout/shape misses that still pay the snapshot cost.
+		// Two or fewer avoided pushes out of 128 is too little reuse to repay per-draw compare/copy.
+		// The decision is local to this bind point and command buffer.
+		if (supported && state.push_dedup_samples < 128u) {
+			++state.push_dedup_samples;
+			if (result == PushAvoided) {
+				++state.push_dedup_avoided;
+			}
+			if (state.push_dedup_samples == 128u && state.push_dedup_avoided <= 2u) {
+				state.push_dedup_disabled = true;
+			}
+		}
 		if (result == PushAvoided) {
 			Profiler::CountFrameEvent(Profiler::FrameEvent::DescriptorPushesAvoided);
 			return result;
@@ -283,7 +314,7 @@ public:
 		Profiler::CountFrameEvent(Profiler::FrameEvent::DescriptorPushes);
 		state.layout    = nullptr;
 		state.bound_set = nullptr;
-		if (!supported) {
+		if (!supported || state.push_dedup_disabled) {
 			return result;
 		}
 		state.writes.assign(writes, writes + count);
