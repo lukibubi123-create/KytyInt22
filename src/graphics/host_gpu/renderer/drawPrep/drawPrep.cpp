@@ -546,7 +546,7 @@ bool DirectReadsEnabled() {
 	return g_direct_reads.Get() != 0;
 }
 
-// KYTY_CLEAN_UNTOUCHED (live, default 0; needs KYTY_CP_SEQ=1, which maintains the sticky
+// KYTY_CLEAN_UNTOUCHED (live, default 1; needs KYTY_CP_SEQ=1, which maintains the sticky
 // GPU-touched pages, gpuTouchedPages.h): a guest range none of whose pages any GPU-side transition
 // ever touched (buffer GPU-dirty ranges, tracker GPU marks, GPU-modified images, backing
 // publications: the only state that can make the exact clean predicate refuse a range) is clean
@@ -565,7 +565,10 @@ bool DirectReadsEnabled() {
 // verify: every shortcut also runs the exact check, uses its answer and counts the ranges the
 // shortcut called clean that are not; exit stops at the first.
 static int64_t ParseUntouched(const char* value) {
-	if (value == nullptr || value[0] == '\0' || std::strcmp(value, "0") == 0) {
+	if (value == nullptr) {
+		return 1;
+	}
+	if (value[0] == '\0' || std::strcmp(value, "0") == 0) {
 		return 0;
 	}
 	if (std::strcmp(value, "verify") == 0) {
