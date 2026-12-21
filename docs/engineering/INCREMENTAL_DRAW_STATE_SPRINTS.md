@@ -7,12 +7,12 @@ Goal: reduce CPU work per visible draw in high-object-count scenes and improve f
 
 ## Sprint 1 — Mutation-aware context key reuse
 
-- Audit every mutation path for the fields currently included by `DrawRun::StructureKey()`.
-- Introduce the smallest reliable invalidation/revision mechanism at the existing `HW::Context` mutation boundary.
-- Reuse the context portion of the structure key while that context state is unchanged; keep per-draw user-config normalization, shader-program identity, and descriptor words in the key.
-- Preserve the existing key as a verification/reference path during development.
-- Do not cache across independently mutable contexts or infer equality from a hash alone.
-- Exit criteria: complete setter/mutation coverage, no stale-key path in static review, compile success, and same-scene runtime comparison. If coverage cannot be proven without touching broad register plumbing, stop and choose a narrower target.
+- [x] Audit the `HW::Context` mutation boundary: all 101 `Set*` methods and `Reset()` invalidate one conservative context revision.
+- [x] Cache only the raw context-byte hash used by `DrawRun::StructureKey()`; keep normalized user config, shader identities, and descriptor words per draw.
+- [x] Warm the cache on the live context in `Engine::FillSlot()` before copying it into the per-draw `RegisterSnapshot`. This is essential: warming only the worker snapshot would not benefit the next draw.
+- [x] Keep the original XXH3 algorithm and seed; the cached value is reused only while the context revision is unchanged.
+- [ ] Compile and compare the same high-object-count vista scene. The optimization is not considered validated until the Windows build and runtime comparison succeed.
+- Safety: all setters conservatively invalidate, even when writing an unchanged value. No cache is shared across unrelated contexts, and no DrawRun compatibility predicate or guest command ordering changes.
 
 ## Sprint 2 — Binding/state diff fast paths
 
@@ -40,4 +40,4 @@ Goal: reduce CPU work per visible draw in high-object-count scenes and improve f
 
 `DrawRun::StructureKey()` currently hashes the full `HW::Context`, normalized `HW::UserConfig`, shader program pointers/flags, and prepared image/sampler descriptor words. It runs during draw preparation, not in the serial commit path.
 
-`HW::Context` is copied into register snapshots and exposes many setter methods, while the key-relevant fields are grouped by `VisitKeyDiagParts()`. There is no existing shared mutation epoch covering those fields. A cached hash is therefore unsafe until all mutation paths are covered. Sprint 1 begins with that audit; no hash cache is enabled by this planning commit.
+`HW::Context` is copied into register snapshots and exposes many setter methods, while the key-relevant fields are grouped by `VisitKeyDiagParts()`. There was no existing shared mutation epoch covering those fields. Sprint 1 adds a conservative revision to `HW::Context`, invalidated by every `Set*` method and `Reset()`. `Engine::FillSlot()` warms the raw context hash on the live context before copying it into the slot snapshot, allowing unchanged context state to reuse the hash across subsequent draws. The user-config normalization, shader pointers/flags, and descriptor words remain per-draw. This changes neither DrawRun's equality semantics nor its continuation checks; compile/runtime validation is pending.
