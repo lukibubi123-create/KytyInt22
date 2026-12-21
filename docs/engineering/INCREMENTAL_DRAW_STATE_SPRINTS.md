@@ -116,3 +116,13 @@ The serial `Engine::Commit()` path was inspected. Its remaining work includes re
 - [x] Audit descriptor-set/push-descriptor dedup; already implemented in base.
 - [x] Remove duplicate context-key cache warm.
 - [ ] Windows Actions build + Release publication and runtime comparison pending.
+
+
+## Command-recording batching (branch: `perf/command-recording-batch-u64`)
+
+- The command stream already had a bounded publication mechanism: packets are published to the consumer in the existing 4 KiB ring publication batch, and draw/dispatch packets can wake/kick the consumer at a configurable interval.
+- Previously `KYTY_RING_KICK_EVERY` defaulted to 0, which the code treats as a kick on every draw/dispatch packet. U64 changes only that default to 8. Explicit `KYTY_RING_KICK_EVERY=0` or `=1` restores every-draw kicks; `Submit`, `DrainMarker`, and producer waits still kick immediately.
+- This batches producer-to-recorder handoffs/publication checks; it does **not** merge guest draws, reorder packets, merge command buffers, or change Vulkan submission boundaries. The existing ring-space wait path still forces a kick, so a full ring cannot wait indefinitely for the interval.
+- The separate U63 change remains in the parent branch. U64 is a clean follow-up branch so both releases can be compared independently.
+- [ ] Windows Actions build + Release publication pending.
+- [ ] Runtime comparison against U63 pending; prioritize the heavy vista and frame-time lows, and watch for any new visual artifacts.
