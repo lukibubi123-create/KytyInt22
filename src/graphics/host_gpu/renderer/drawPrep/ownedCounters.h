@@ -9,7 +9,7 @@
 #include <cstdio>
 #include <cstring>
 
-// KYTY_CP_OWNED_COUNTERS (default off, live): the draw path's statistics counters that only the
+// KYTY_CP_OWNED_COUNTERS (default on, live): the draw path's statistics counters that only the
 // GPU thread writes (the draw-run, draw-prep commit and binding-plan totals behind the 10-second
 // console lines) are incremented with a relaxed load and store instead of a locked add, the way
 // the profiler's per-thread counters are (common/profiler.h, Detail::Add). A continuation draw
@@ -21,8 +21,11 @@
 namespace Libs::Graphics::OwnedCounters {
 
 inline int64_t ParseMode(const char* value) {
-	if (value == nullptr || value[0] == '\0' || std::strcmp(value, "0") == 0) {
+	if (value != nullptr && (value[0] == '\0' || std::strcmp(value, "0") == 0)) {
 		return 0;
+	}
+	if (value == nullptr) {
+		return 1;
 	}
 	return std::strcmp(value, "verify") == 0 ? 2 : 1;
 }
