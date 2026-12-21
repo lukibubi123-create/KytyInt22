@@ -2650,7 +2650,23 @@ void TestGapLedgerFlushAndOverflow() {
 	Check(CpGaps::t_state == nullptr, "gap ledger: no state on other threads");
 }
 
+
+void TestGpuTouchedUniverseInvalidation() {
+	// The production page tracker is maintained whenever the CP sequencer is enabled.
+	GpuTouched::g_pages.ResetForTest();
+	GpuTouched::g_fine_pages.ResetForTest();
+	Check(GpuTouched::Enabled(), "GPU-touched page tracker enabled for universe test");
+	Coherence::Append(Coherence::Universe, Coherence::Source::Universe);
+	Check(GpuTouched::g_pages.Universe(), "unknown-range invalidation marks every coarse page touched");
+	Check(GpuTouched::g_fine_pages.Universe(), "unknown-range invalidation marks every fine page touched");
+}
+
 int main(int argc, char** argv) {
+#if defined(_WIN32)
+	(void)_putenv_s("KYTY_CP_SEQ", "1");
+#else
+	(void)setenv("KYTY_CP_SEQ", "1", 1);
+#endif
 	if (argc > 1 && std::strcmp(argv[1], "--measure-worker-gate") == 0) {
 		const auto reps = argc > 2 ? std::strtoul(argv[2], nullptr, 10) : 5ul;
 		MeasureWorkerGate(static_cast<uint32_t>(std::clamp(reps, 1ul, 100ul)),
@@ -2709,6 +2725,7 @@ int main(int argc, char** argv) {
 	TestGapLedgerExclusive();
 	TestGapLedgerPhasesAndNested();
 	TestGapLedgerFlushAndOverflow();
+	TestGpuTouchedUniverseInvalidation();
 	if (g_failures != 0) {
 		std::fprintf(stderr, "DrawPrepTests: %d failure(s)\n", g_failures);
 		return 1;
