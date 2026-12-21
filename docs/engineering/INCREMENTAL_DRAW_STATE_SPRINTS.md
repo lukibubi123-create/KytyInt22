@@ -90,3 +90,12 @@ Goal: reduce CPU work per visible draw in high-object-count scenes and improve f
 - The same shadow is used by inline encoding and `KYTY_ENC_OFFLOAD`; offload verification compares the index binding state too. The validity bit resets at command-buffer begin.
 - This is a command-state redundancy removal only. It does not change buffer acquisition, guest memory reads, resource lifetime, barriers, index contents, draw order, or draw parameters.
 - Build and runtime validation are pending. Keep Sprint 1 and Sprint 2 branches unchanged as rollback checkpoints.
+
+
+### Sprint 3 runtime feedback — index-buffer binding shadow (2026-12-21)
+
+- GitHub Actions run #144 succeeded for the Sprint 3 branch. The emulator build, DLL build, release package preparation, and GitHub Release publication all completed successfully. [Workflow run](https://github.com/lukibubi123-create/KytyInt22/actions/runs/50889504082).
+- User tested the published DLL. Initial qualitative impression: the change appears to improve performance mainly in scenes that were already running well, with higher peak FPS. It has not yet demonstrated an improvement in the primary target (poor frame-time lows / demanding vistas).
+- User observed occasional block-shaped visual artifacts, possibly involving textures or meshes. Their attribution is explicitly **unconfirmed**: this was a longer play session than previous tests, and the same artifacts may have existed before Sprint 3.
+- Follow-up: compare the same reproducible scene and visual conditions against the Sprint 2 checkpoint (`perf/binding-state-diff-u61`). If possible, capture the artifact or note the exact location/action. Until that comparison is done, do not attribute the artifact to the index-buffer shadow and do not claim a confirmed regression.
+- Decision: keep Sprint 3 isolated; do not make further rendering changes based only on this observation. Peak-FPS gains are secondary to frame-time lows and visual correctness.
