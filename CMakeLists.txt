@@ -1272,7 +1272,7 @@ add_executable(thread_service_tests EXCLUDE_FROM_ALL
 )
 target_link_libraries(thread_service_tests common)
 if(WIN32)
-\ttarget_link_libraries(thread_service_tests winmm)
+	target_link_libraries(thread_service_tests winmm)
 endif()
 target_include_directories(thread_service_tests PRIVATE ${inc_headers})
 
