@@ -4928,7 +4928,7 @@ static int MapDirectMemory(void** addr, size_t len, int prot, int flags,
 		           " end=0x%016" PRIx64 " len=0x%016" PRIx64
 		           " first_found=%d first=[0x%016" PRIx64 ", size=0x%016" PRIx64
 		           ", pool_expansion=%d] last_found=%d last=[0x%016" PRIx64
-		           ", size=0x%016" PRIx64 ", pool_expansion=%d]\\n",
+		           ", size=0x%016" PRIx64 ", pool_expansion=%d]\n",
 		           direct_start, valid_end ? direct_start + len : 0, static_cast<uint64_t>(len),
 		           has_first, has_first ? first_block.start_addr : 0,
 		           has_first ? first_block.size : 0, has_first ? first_block.pool_expansion : 0,
