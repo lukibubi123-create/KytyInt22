@@ -8,6 +8,7 @@ on:
       - perf/binding-state-diff-u61
       - perf/commit-path-optimization-u62
       - perf/renderer-state-dedup-u63
+      - perf/command-recording-batch-u64
   workflow_dispatch:
 
 permissions:
