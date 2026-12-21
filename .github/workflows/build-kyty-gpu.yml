@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: kyty-windows-build-${{ github.ref }}
@@ -161,6 +161,35 @@ jobs:
           if (Test-Path "_Build/hybrid/libwinpthread-1.dll") {
             Get-Item "_Build/hybrid/libwinpthread-1.dll"
           }
+
+      - name: Prepare downloadable release package
+        shell: pwsh
+        run: |
+          $stage = "_Build/release"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item "_Build/hybrid/kyty_gpu.dll" $stage
+          if (Test-Path "_Build/hybrid/libwinpthread-1.dll") {
+            Copy-Item "_Build/hybrid/libwinpthread-1.dll" $stage
+          }
+          if (Test-Path "_Build/hybrid/kyty_gpu.pdb") {
+            Copy-Item "_Build/hybrid/kyty_gpu.pdb" $stage
+          }
+          Compress-Archive -Path "$stage/*" -DestinationPath "_Build/KytyInt22-AstroBot-Windows-x64.zip" -Force
+          Get-Item "_Build/KytyInt22-AstroBot-Windows-x64.zip"
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: kyty-gpu-build-${{ github.run_number }}
+          name: KytyInt22 AstroBot GPU DLL build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: |
+            _Build/hybrid/kyty_gpu.dll
+            _Build/KytyInt22-AstroBot-Windows-x64.zip
+            _Build/hybrid/libwinpthread-1.dll
+            _Build/hybrid/kyty_gpu.pdb
+          fail_on_unmatched_files: false
 
       - name: Show compiler cache statistics
         if: always() && steps.sccache.outcome == 'success'
