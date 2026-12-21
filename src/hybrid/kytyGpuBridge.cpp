@@ -651,6 +651,15 @@ void RendererThread() {
 		options.present_mode  = PresentModeFromEnvironment();
 		options.shader_optimization_type = ShaderOptimizationFromEnvironment();
 		options.vblank_frequency         = EnvironmentFrequency("KYTY_GPU_VBLANK_HZ", 60);
+		// KYTY_GPU_INDEX=<n>: honor the adapter selected by the hybrid launcher.
+		// Invalid or absent values retain Kyty's automatic physical-device selection.
+		if (const char* gpu_index = std::getenv("KYTY_GPU_INDEX"); gpu_index != nullptr && gpu_index[0] != '\0') {
+			char* end = nullptr;
+			const long value = std::strtol(gpu_index, &end, 10);
+			options.gpu_index = end != gpu_index && *end == '\0' && value >= 0 && value < 64
+			                        ? static_cast<int32_t>(value)
+			                        : -1;
+		}
 		subsystems.Initialize<Config::Lifecycle>();
 		Config::Load(options);
 		subsystems.Initialize<Log::Lifecycle>();
