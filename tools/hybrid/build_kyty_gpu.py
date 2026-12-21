@@ -81,15 +81,34 @@ def find_llvm_bin(build):
 
 
 def vs_environment():
+    # CI initializes the VS developer environment in an earlier workflow step.
+    # Reuse it instead of invoking vcvars64.bat a second time in a child shell.
+    inherited = dict(os.environ)
+    if inherited.get("INCLUDE") and inherited.get("LIB"):
+        return inherited
+
     vcvars = find_vcvars64()
-    # Do not combine /s with an extra quote pair: cmd.exe strips/parses it incorrectly.
-    # CALL is required to run the batch file and return to cmd.exe for `set`.
-    command = f'call "{vcvars}" >nul && set'
-    output = subprocess.run(
-        ["cmd.exe", "/d", "/c", command],
-        capture_output=True, text=True, check=True,
-    ).stdout
-    env = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
+    # Use a temporary batch file so cmd.exe quoting rules do not have to carry
+    # the vcvars path, CALL, redirection and SET through a nested /c string.
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".bat", delete=False, encoding="utf-8") as script:
+        script.write(f'@call "{vcvars}" >nul\r\n')
+        script.write('@if errorlevel 1 exit /b %errorlevel%\r\n')
+        script.write('@set\r\n')
+        script_path = pathlib.Path(script.name)
+    try:
+        result = subprocess.run(
+            ["cmd.exe", "/d", "/c", str(script_path)],
+            capture_output=True, text=True, check=False,
+        )
+    finally:
+        script_path.unlink(missing_ok=True)
+    if result.returncode != 0:
+        sys.exit(
+            f"vcvars64.bat failed with exit code {result.returncode}: {vcvars}\n"
+            f"{result.stderr.strip() or result.stdout.strip()}"
+        )
+    env = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
     if "INCLUDE" not in env or "LIB" not in env:
         sys.exit(f"vcvars64.bat did not provide INCLUDE and LIB: {vcvars}")
     return env
