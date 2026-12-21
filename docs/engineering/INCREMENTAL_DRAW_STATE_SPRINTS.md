@@ -126,3 +126,14 @@ The serial `Engine::Commit()` path was inspected. Its remaining work includes re
 - The separate U63 change remains in the parent branch. U64 is a clean follow-up branch so both releases can be compared independently.
 - [ ] Windows Actions build + Release publication pending.
 - [ ] Runtime comparison against U63 pending; prioritize the heavy vista and frame-time lows, and watch for any new visual artifacts.
+
+## Adaptive push-descriptor dedup (branch: `perf/adaptive-descriptor-push-u65`)
+
+- Based on the U64 command-recording checkpoint; U60/U61 and U64 remain unchanged rollback/test points.
+- `DrawEncode::Shadow::PushDescriptors()` now samples supported push updates independently for graphics and compute, per command buffer.
+- After 128 supported updates, if at most two were avoided, descriptor content comparison and shadow snapshot copying are disabled for the remainder of that command buffer. The next `Begin()` resets the sample and re-enables dedup.
+- Every non-avoided update still emits the exact same `pushDescriptorSetKHR` call. The adaptive decision only stops attempting a CPU-side optimization; it does not change descriptor contents, layouts, bindings, resource lifetime, or guest command order.
+- Known-fresh misses and unsupported descriptor shapes already bypass comparison/copying and do not pollute the sample.
+- The decision is local to each bind point and command buffer. This deliberately favors a conservative, short-lived decision over a global or persistent heuristic.
+- [ ] Windows Actions build + GitHub Release publication pending.
+- [ ] Runtime comparison against U64 pending; focus on the same heavy vista and frame-time lows, and check for visual regressions.
