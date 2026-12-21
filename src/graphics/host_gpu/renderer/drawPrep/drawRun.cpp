@@ -62,13 +62,16 @@ Live::Switch g_image_epoch("KYTY_DRAW_RUN_IMAGE_EPOCH", [](const char* value) ->
 
 // KYTY_DRAW_RUN_CONT_ELIGIBLE: as KYTY_DRAW_RUN_IMAGE_EPOCH (0, 1, verify 2, exit 3).
 Live::Switch g_cont_eligible("KYTY_DRAW_RUN_CONT_ELIGIBLE", [](const char* value) -> int64_t {
-	if (value != nullptr && std::strcmp(value, "0") == 0) {
+	if (value == nullptr) {
+		return 1;
+	}
+	if (value[0] == '\0' || std::strcmp(value, "0") == 0) {
 		return 0;
 	}
-	if (value != nullptr && std::strcmp(value, "verify") == 0) {
+	if (std::strcmp(value, "verify") == 0) {
 		return 2;
 	}
-	return value != nullptr && std::strcmp(value, "exit") == 0 ? 3 : 1;
+	return std::strcmp(value, "exit") == 0 ? 3 : 1;
 });
 
 // KYTY_DRAW_RUN_TARGETS: as KYTY_DRAW_RUN_IMAGE_EPOCH (0, 1, verify 2, exit 3).
