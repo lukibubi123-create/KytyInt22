@@ -7,6 +7,7 @@ on:
       - perf/incremental-draw-state-u60
       - perf/binding-state-diff-u61
       - perf/commit-path-optimization-u62
+      - perf/renderer-state-dedup-u63
   workflow_dispatch:
 
 permissions:
