@@ -973,6 +973,7 @@ public:
 		{
 			std::lock_guard lock(mutex);
 			ResetNoLock(true);
+			audio_clock_anchored = false;
 			if (!video_id && !audio_id) {
 				AutoEnable();
 			}
@@ -1196,6 +1197,7 @@ public:
 		if (!frame) {
 			return false;
 		}
+		const bool first_audio_frame = !audio_clock_anchored;
 		if (current_audio) {
 			audio_buffers.Push(std::move(current_audio->buffer));
 		}
@@ -1208,9 +1210,14 @@ public:
 		out->details.audio.size          = current_audio->info.details.audio.size;
 		std::memcpy(out->details.audio.language_code,
 		            current_audio->info.details.audio.language_code, 4);
-		start_time_ms = current_audio->info.time_stamp + current_audio->timestamp_offset;
-		clock_start   = std::chrono::steady_clock::now();
-		paused_extra  = {};
+		// Anchor a new stream once; subsequent audio callback jitter must not move the
+		// shared A/V clock and make cinematic video timing drift.
+		if (first_audio_frame) {
+			start_time_ms = current_audio->info.time_stamp + current_audio->timestamp_offset;
+			clock_start   = std::chrono::steady_clock::now();
+			paused_extra  = {};
+			audio_clock_anchored = true;
+		}
 		RecordLoopBoundary(*current_audio);
 		return true;
 	}
@@ -1918,6 +1925,7 @@ private:
 	mutable std::mutex                       mutex;
 	State                                    state                    = State::Ready;
 	bool                                     paused                   = false;
+	bool                                     audio_clock_anchored     = false;
 	bool                                     seek_video_frame_pending = false;
 	std::atomic_bool                         loop {false};
 	int32_t                                  trick_speed   = AVPLAYER_TRICK_SPEED_NORMAL;
