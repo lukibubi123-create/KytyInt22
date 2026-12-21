@@ -16,7 +16,7 @@
 // takes about 17 of them; each locked add costs some 20-25 cycles and orders the loads around it.
 // Readers (the console lines, tests) see the same totals. Nothing feeds back into emulation.
 // DrawRun::PrintSummary, called once per committed draw, then reads its clock every 256th call.
-// verify: also checks the single-writer assumption: an increment on another thread is counted
+// =verify: also checks the single-writer assumption: an increment on another thread is counted
 // (reported once, at the first) and done with the locked add.
 namespace Libs::Graphics::OwnedCounters {
 
