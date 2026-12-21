@@ -87,10 +87,10 @@ Status: exact diagnostic-only work removed from the default non-profiler path; b
 
 After the coherence-log check reports no conflicting transition, `AllCleanAfterLog()` normally calls the exact GPU-clean predicate over every read range. The existing `KYTY_CLEAN_UNTOUCHED` shortcut records on the preparing worker whether any page in the read/digest certificate has ever been touched by a GPU-side transition. Those marks are sticky and are written inside `Coherence::Log::Append` before the transition becomes observable. If the log interval is clean and the certificate was untouched, the exact clean pass is unnecessary: an unclean state would require a transition either before the worker's page check (which the sticky mark sees) or after the preparation generation (which the log check sees).
 
-The source documents the complete set of marking sources and the ordering invariant. The optimization requires `KYTY_CP_SEQ=1`, which is already the runtime mode recorded in the user's previous run. Existing `verify` and `exit` modes retain the exact check and compare it with the shortcut.
+The source documents the complete set of marking sources and the ordering invariant. During review I found one missing case: `CleanVerdict::Invalidate()` logs `Source::Universe` with an all-address range, but the page tracker previously ignored `DiagSource::Count`. That would have made the untouched shortcut unsafe after an unknown-range invalidation. Fixed `GpuTouched::NoteTransition()` to set its universe flag whenever the range extends beyond the 48-bit guest address space, even when the source is otherwise untracked. The optimization requires `KYTY_CP_SEQ=1`, which is the runtime mode recorded in the user's previous run. Existing `verify` and `exit` modes retain the exact check and compare it with the shortcut.
 
 Change: unset `KYTY_CLEAN_UNTOUCHED` now enables the shortcut by default; explicit `=0` keeps the exact per-range pass. If the sequencer is disabled, `ReadsUntouched()` declines to certify and the exact pass remains in place.
 
-Commit: `5b48871`.
+Commits: `5b48871` (shortcut default), `3e019e3` (universe invalidation marking).
 
 Status: static ordering review; no marking source omitted in the source's documented list. Runtime verification and build remain pending.
