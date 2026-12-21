@@ -121,6 +121,9 @@ bool RenderExecutor::IndirectThreadsOnGpu(uint64_t args_addr) {
 	if (!g_indirect_threads_gpu.On() || ShaderRecompiler::GetCodegenOptions().workgroup_images) {
 		return false;
 	}
+	// The backing/coherence queries below are GPU-renderer state; inspect them under the same lock
+	// used by DispatchIndirectOne, then release it before the actual dispatch takes the lock.
+	RenderLockGuard lock(m_context.GetMutex());
 	// A pending CP-visible label is newer than the bytes currently in the GPU argument buffer.
 	// The CPU path overlays that value; native indirect dispatch cannot, so keep the fallback.
 	if (m_context.GetGpu().DeferredLabelTick(args_addr, args_size) != 0) {
