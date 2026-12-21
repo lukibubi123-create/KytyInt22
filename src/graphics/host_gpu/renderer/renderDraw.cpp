@@ -1864,7 +1864,7 @@ struct RenderExecutor::OffloadJob {
 				DrawEncode::EmitBindlessSet(sink, point, layout, bindless_set);
 			}
 			if (index) {
-				DrawEncode::EmitIndexBuffer(sink, ib.buffer, ib.offset, ib.type);
+				DrawEncode::EmitIndexBuffer(sink, shadow_ref, flags, ib.buffer, ib.offset, ib.type);
 			}
 			return;
 		}
@@ -2093,7 +2093,9 @@ void RenderExecutor::OffloadVerifyPart(OffloadJob* job, CommandBuffer& buffer, c
 	                               std::memcmp(p.dwords.data(), q.dwords.data(),
 	                                           std::min<size_t>(p.size, sizeof(p.dwords))) != 0)) ||
 	                  real.vertex_binding_valid != mine.vertex_binding_valid ||
-	                  real.vertex_bindings != mine.vertex_bindings;
+	                  real.vertex_bindings != mine.vertex_bindings ||
+	                  real.index_binding_valid != mine.index_binding_valid ||
+	                  real.index_binding != mine.index_binding;
 	if (!job->draw_part) {
 		const auto& x = real.descriptor_states[0];
 		const auto& y = mine.descriptor_states[0];
@@ -5687,8 +5689,10 @@ static void CommitVertexBuffers(Sink& vk_buffer, DrawEncode::Shadow& shadow,
 }
 
 template <typename Sink>
-static void CommitIndexBuffer(Sink& vk_buffer, const PreparedIndexBuffer& prepared) {
-	DrawEncode::EmitIndexBuffer(vk_buffer, prepared.buffer, prepared.offset, prepared.type);
+static void CommitIndexBuffer(Sink& vk_buffer, DrawEncode::Shadow& shadow,
+                              const DrawEncode::ShadowFlags& flags,
+                              const PreparedIndexBuffer& prepared) {
+	DrawEncode::EmitIndexBuffer(vk_buffer, shadow, flags, prepared.buffer, prepared.offset, prepared.type);
 }
 
 static void LogDrawStateIfNeeded(const CommandBuffer& buffer, const DrawCallInfo& draw,
@@ -8069,7 +8073,9 @@ void RenderExecutor::ExecutePreparedDraw(uint64_t submit_id, CommandBuffer& buff
 	}
 	CommitStats::StepMark(CommitStats::Step::CbTail);
 	CommitStats::Mark(CommitStats::Phase::CommitBindings);
-	if (!mesh_active && inline_b) CommitIndexBuffer(vk_buffer, index_binding);
+	if (!mesh_active && inline_b) {
+		CommitIndexBuffer(vk_buffer, buffer.EncodeShadowUnsettled(), CommandBuffer::EncodeFlags(), index_binding);
+	}
 	if (offload_b != nullptr && offload_b->verify) {
 		OffloadVerifyPart(offload_b, buffer, verify_ring, verify_from);
 	}
