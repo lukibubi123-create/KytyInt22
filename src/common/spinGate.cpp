@@ -182,12 +182,6 @@ uint64_t EnvU64(const char* name, uint64_t fallback, uint64_t low, uint64_t high
 	return std::clamp<uint64_t>(std::strtoull(value, nullptr, 10), low, high);
 }
 
-// Default on: the launcher environment is not always inherited by the hybrid renderer.
-// An explicit KYTY_SPIN_BUDGET=0 still disables it; 1 enables it.
-Live::Switch g_budget_switch("KYTY_SPIN_BUDGET", [](const char* value) -> int64_t {
-	return value == nullptr || *value == '\0' ? 1 : ParseTriState(value);
-});
-
 int64_t ParseUs(const char* value, int64_t fallback) {
 	if (value == nullptr || *value == '\0') {
 		return fallback;
@@ -281,7 +275,8 @@ std::atomic<bool> g_closed {false};
 } // namespace
 
 bool BudgetEnabled() {
-	return EffectiveSwitch(g_budget_switch.Get());
+	// Hardwired on: do not depend on launcher or child-process environment inheritance.
+	return true;
 }
 
 bool BudgetAvailable() {
