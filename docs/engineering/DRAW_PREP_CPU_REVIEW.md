@@ -19,13 +19,13 @@ Scope: static review of the normal draw-preparation, certificate-validation, com
 
 ## Findings so far
 
-### F-01 — Repeated coherence-log scans are a concrete CPU cost (plausible high-value optimization)
+### F-01 — Repeated coherence-log scans are a small, measurable CPU cost (not the primary suspect)
 
 In `drawPrep.cpp`, `CertificateHolds()` defaults to log certificates. Unless `KYTY_CERT_LOG_SUMMARY` is enabled, every prepared draw calls `Coherence::g_log.Check(prepared.coherence_generation, Coherence::Generation(), cert_ranges, ...)`. The log check iterates generations in the preparation-to-commit interval and tests each transition against the certificate ranges. With a deep preparation window, the same log entries can be revisited by multiple commits.
 
 The source itself documents the repeated-walk cost and an existing summary optimization. `Coherence::Summary` ingests each log entry once into a sparse 64-KiB-block table; a clean summary result avoids the exact log walk, while uncertain intervals fall back to the exact check. The optimization is currently opt-in (default off).
 
-Status: strong candidate, not yet proven to explain the user's observed frame-time loss. Before changing the default, finish the correctness audit of summary ingestion/publication and fallback behavior.
+Status: the code's own prior measurement attributes about 1.6% of CP time in one scene to these repeated walks. This is worth retaining as a future optimization, but it is unlikely to explain the large performance gap on its own. The summary remains opt-in; its concurrency and wraparound invariants have not been exhaustively stress-tested here.
 
 ### F-02 — Read-set construction sorted every draw even when reads arrive in address order (confirmed code path; optimization enabled)
 
