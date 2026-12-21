@@ -24,28 +24,28 @@ Kyty stability switches: KYTY_DEFER_PROTECTS=all KYTY_TEXTURE_SPARSE_RESIDENCY=a
 Kyty submission mode: queued (up to 64 commands per driver call; completion coalescing enabled)
 Kyty end-of-pipe timestamps: GPU times (KYTY_EOP_TIMESTAMPS), 16384 queries, 64 valid bits, 1.000 ns/tick
 Vulkan pipeline cache: loading _PipelineCache\PPSA21567.bin
-Vulkan pipeline cache: loaded 45.58 MB from _PipelineCache\PPSA21567.bin
-Known pipelines: 874 keys loaded from _PipelineCache\PPSA21567.pipelines.known (1 ms)
+Vulkan pipeline cache: loaded 47.07 MB from _PipelineCache\PPSA21567.bin
+Known pipelines: 889 keys loaded from _PipelineCache\PPSA21567.pipelines.known (1 ms)
 Program cache: enabled (_PipelineCache\PPSA21567.programs.bin; codegen 9f74d21136e30e01)
 Program cache: 18 known-valid shrunk modules (_PipelineCache\PPSA21567.programs.bin.shrinkval)
 Shader precompile: journal _PipelineCache\PPSA21567.shaders.journal: 500 sources, 536 permutations loaded (7 ms)
 Compute prewarm: the pipelines of replayed compute programs are built on 1 background thread(s)
 Shader precompile: replaying 536 permutations of 500 sources on 2 threads
 GET_LOD_STATS plain variant: on
-Pipeline journal: _PipelineCache\PPSA21567.pipelines.journal: 795 pipelines loaded (1 ms)
+Pipeline journal: _PipelineCache\PPSA21567.pipelines.journal: 810 pipelines loaded (1 ms)
 Pipeline fast-first: new pipelines are built unoptimized and optimized in the background (driver-cache probe: pipelines known to be cached); pipeline prefetch (KYTY_PIPELINE_PREFETCH) is off with it
 Pipeline skip: 3 background builders; draws that only change the picture wait 2000 us for a new pipeline, then are skipped until it is built (KYTY_PIPELINE_SKIP_THREADS, KYTY_PIPELINE_SKIP_WAIT_US)
 Kyty Function-storage arrays: shrunk to their proven index bound (KYTY_FUNCTION_ARRAY_SHRINK=1)
-Program cache: loaded 500 sources and 536 permutations (103.9 MiB) from _PipelineCache\PPSA21567.programs.bin in 36.4 ms
+Program cache: loaded 500 sources and 536 permutations (103.9 MiB) from _PipelineCache\PPSA21567.programs.bin in 35.0 ms
 Shader precompile: 53/536 (9%): 0 compiled, 53 reloaded, 0 present, 0 skipped, 0 failed, 0.0 s
 Shader precompile: 106/536 (19%): 0 compiled, 106 reloaded, 0 present, 0 skipped, 0 failed, 0.0 s
 KYTY_CP_COMMIT: parts 0xff
 Shader precompile: 159/536 (29%): 0 compiled, 159 reloaded, 0 present, 0 skipped, 0 failed, 0.0 s
+Kyty Function-storage arrays (KYTY_FUNCTION_ARRAY_SHRINK): lds_dwords 256 -> 160 elements, 1024 -> 640 bytes per invocation
 Kyty platform: Windows 10.0.26300; hypervisor absent; memory integrity (HVCI) off, VBS secure kernel off (code integrity options 0x00000001); registry: VBS unset, HVCI unset; QPC 10.000 MHz
 Kyty platform: ntdll entry points: NtProtectVirtualMemory ok (4c 8b d1 b8); NtContinue ok (4c 8b d1 b8); KiUserExceptionDispatcher ok (fc 48 8b 05)
 Kyty platform: 1 module(s) from outside Windows and the emulator folder: graphics-hook64.dll
 Kyty fault cost: write fault round trip 2.80 us (0.60 us of it the VirtualProtect in the handler); VirtualProtect read-only 1.15 us/call + 0.015 us/page, read-write 0.60 us/call + 0.024 us/page; clock read 20 ns; a frame with 1,500 faults would spend ~4.5 ms on them (benchmark 1.0 ms)
-Kyty Function-storage arrays (KYTY_FUNCTION_ARRAY_SHRINK): lds_dwords 256 -> 160 elements, 1024 -> 640 bytes per invocation
 Shader precompile: 212/536 (39%): 0 compiled, 212 reloaded, 0 present, 0 skipped, 0 failed, 0.0 s
 Kyty Function-storage arrays (KYTY_FUNCTION_ARRAY_SHRINK): lds_dwords 128 -> 96 elements, 512 -> 384 bytes per invocation
 Shader precompile: 265/536 (49%): 0 compiled, 265 reloaded, 0 present, 0 skipped, 0 failed, 0.1 s
@@ -57,7 +57,7 @@ Shader precompile: 477/536 (88%): 0 compiled, 477 reloaded, 0 present, 0 skipped
 Kyty Function-storage arrays (KYTY_FUNCTION_ARRAY_SHRINK): lds_dwords 256 -> 224 elements, 1024 -> 896 bytes per invocation
 Shader precompile: 530/536 (98%): 0 compiled, 530 reloaded, 0 present, 0 skipped, 0 failed, 0.1 s
 Shader precompile: done, 536/536: 0 compiled, 536 reloaded, 0 present, 0 skipped, 0 failed, 0.1 s
-Pipeline journal: replay done after 0.1 s: 0 built (0.0 ms; 0 with another translator's modules, 0 from the pipeline list), 795 skipped as known, 0 with modules not published, 0 failed, 0 beyond the driver cache limit (0 of the boot level '' first); driver cache 45581845 bytes
+Pipeline journal: replay done after 0.1 s: 0 built (0.0 ms; 0 with another translator's modules, 0 from the pipeline list), 810 skipped as known, 0 with modules not published, 0 failed, 0 beyond the driver cache limit (0 of the boot level '' first); driver cache 47069598 bytes
 GET_LOD_STATS count: clamp
 Kyty CP sequencer: on (KYTY_CP_SEQ=1, verify=0, 64 snapshots of 4176 bytes)
 Initialized: Graphics
@@ -71,7 +71,7 @@ Transferring control to ELF entry point
 =============================================
 ASOBI PlayRoom
 =============================================
-Current Time    : Mon Dec 21 15:56:45 2026
+Current Time    : Mon Dec 21 16:10:08 2026
 [src/Open.cpp:321 sceKernelOpen] path=/app0/debuginfo.txt flags=0x0 nativeFlags=0x8000 mode=00
 Build_Date Time : 296393 May  7 2026 11:17:42
 =============================================
@@ -80,16 +80,16 @@ ARGS: file: /app0/args.txt
 [src/Open.cpp:321 sceKernelOpen] path=/app0/args.txt flags=0x0 nativeFlags=0x8000 mode=00
 ARGS: line: -package -sequence product -mode product -odxBinary -perfDisplay false -debugDisplay false -debugInput false 
 ARGS: C:\Astrobot_TEST\Build\RunHybrid\AstroBot-NonRT-SoftAssert.exe -package -sequence product -mode product -odxBinary -perfDisplay false -debugDisplay false -debugInput false 
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003009614e0 self=000001002f6e2ca0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7a90 self=000001002f6e2ee0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3c40 self=000001002f6e3120
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3cb0 self=000000ffe9ea3c50
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d20 self=000000ffe9ea4d30
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d90 self=000000ffe9ea4790
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e00 self=000000ffe9ea5630
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e70 self=000000ffe9ea49d0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3ee0 self=000000ffe9ea5870
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3f50 self=000000ffe9ea3fb0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003009614e0 self=0000010030295ef0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7a90 self=0000010030295b90
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3c40 self=00000100302953b0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3cb0 self=00000100302955f0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d20 self=0000010030294e10
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d90 self=0000010030295cb0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e00 self=0000010030294870
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e70 self=0000010030295a70
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3ee0 self=0000010030294090
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3f50 self=00000100302942d0
 --------------------------------------------------------------------------------
 
 	js::GpuDevice ready to go!!
@@ -212,41 +212,41 @@ Setup MaterialPackedShaderBinaries ...[1]
 
 Kyty AgcSuspendPoint: bounded (two frames in flight) (KYTY_AGC_DONE_MODE)
 version = 13
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e120 self=000000ffe9ea4e50
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e420 self=000000001102d510
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313623e20 self=000000001102d870
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638500 self=000000001102dab0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638860 self=00000100303ea0c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638bc0 self=00000100303e9580
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638fa0 self=00000100303eaf60
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313639340 self=00000100303eb3e0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003136396e0 self=00000100303ea8a0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300960aa0 self=00000100303ead20
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a740 self=00000100303eb080
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a820 self=00000100303ea420
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a900 self=00000100303e96a0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a9e0 self=00000100303ea9c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aac0 self=00000100303ea540
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aba0 self=00000100303eb2c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ac80 self=00000100303e98e0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ad60 self=00000100303e9b20
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000031363ba30 self=000000ffea014a80
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003143a0f20 self=000000ffea014ba0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547d850 self=000000ffea014f00
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dd50 self=000000ffea014840
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dc10 self=000000ffea0142a0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e750 self=000000ffea0144e0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e610 self=000000ffea183060
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e4d0 self=000000ffea181c20
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547f330 self=000000ffea1834e0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315779680 self=000000ffea182880
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003154518e0 self=000000ffea183180
-[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000319be9c00 self=000000ffea182520
-[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=00000003161521d0 self=000000ffea1818c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000316152300 self=000000ffea182be0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315756000 self=000000ffea182f40
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300a9e040 self=000000ffea181b00
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000320a6ab70 self=000000ffea1833c0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e120 self=0000010030294630
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e420 self=000000ffe9fd4180
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313623e20 self=000000ffe9fd5260
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638500 self=000000ffe9fd4720
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638860 self=000000ffe9fd56e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638bc0 self=000000ffe9fd5020
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638fa0 self=000000ffe9fd5a40
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313639340 self=0000000011052080
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003136396e0 self=0000000011052620
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300960aa0 self=0000000011051e40
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a740 self=00000000110518a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a820 self=00000000110523e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a900 self=000000ffea3d4980
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a9e0 self=000000ffea3d5dc0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aac0 self=000000ffea3d5040
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aba0 self=000000ffea3d4aa0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ac80 self=000000ffea3d5ee0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ad60 self=000000ffea3d5ca0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000031363ba30 self=000000ffea3d4bc0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003143a0f20 self=000000ffea3d5b80
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547d850 self=000000ffea3d42c0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dd50 self=000000ffea3d5700
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dc10 self=000000ffea3d4e00
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e750 self=000000ffea3d53a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e610 self=000000ffea3d55e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e4d0 self=0000010030415f30
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547f330 self=0000010030416cb0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315779680 self=0000010030415630
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003154518e0 self=0000010030414e50
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000319be9c00 self=00000100304164d0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=00000003161521d0 self=0000010030415e10
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000316152300 self=0000010030416a70
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315756000 self=0000010030415cf0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300a9e040 self=0000010030415090
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000320a6ab70 self=00000100304153f0
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180700C7 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSans-Bold.ttf
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180700C7 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Bold.ttf
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x1A0835D7 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Bold.ttc
@@ -271,18 +271,18 @@ version = 13
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180700C5 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSans-Medium.ttf
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180700C5 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Medium.ttf
 MODL: PlayGo finished.
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003244787a0 self=000000fff47146d0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964680 self=000000fff4713b90
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964700 self=000000fff4714490
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964580 self=000000fff4713cb0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964480 self=000000fff47135f0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964600 self=000000fff4713830
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964380 self=0000010047d63b30
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964500 self=0000010047d62930
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964280 self=0000010047d61cd0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964200 self=0000010047d61df0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964400 self=0000010047d62b70
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964300 self=0000010047d63470
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000324622280 self=000001003408b410
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964680 self=000001003408a570
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964580 self=000001003408b890
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964700 self=000001003408b770
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964600 self=000001003408bbf0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964480 self=000001003408bd10
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964380 self=000001003408c3d0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964280 self=0000010044e19bf0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964500 self=0000010044e1a2b0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964200 self=0000010044e19ad0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964400 self=0000010044e19d10
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964300 self=0000010044e1b270
 CP wait journal: 1 self-label waits passed without stopping the parse
 Kyty end-of-pipe labels: written at completion, CP waits see them at record time (KYTY_LABEL_MODE)
 Kyty page protection: write-watcher releases after the caller's lock (KYTY_DEFER_UNPROTECT)
@@ -292,18 +292,18 @@ TextureBindingMemo: 32768 entries (36864 KiB)
 AstroHybrid: ASTROHYBRID_OPT_1=1 (deferred unprotect skips host_lock when settled)
 GET_LOD_STATS mode: gpu
 GET_LOD_STATS reports: completion
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547fbf0 self=00000100506182b0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315480870 self=00000100506171d0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315480ff0 self=0000010050618cd0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=00000003154841f0 self=0000010050617410
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315483930 self=00000100506172f0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315732f10 self=0000010050619030
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315732510 self=00000100506183d0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000327a99ad0 self=0000010050617e30
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000032a9437d0 self=0000010050619270
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000032d7f3e90 self=0000010050617650
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000033068b630 self=000001005061a230
-KYTY_EVENT: first-flip frame=14 t=1.631
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547fbf0 self=000001004e185df0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315480870 self=000001004e1877d0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315480ff0 self=000001004e187e90
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=00000003154841f0 self=000001004e188af0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315483930 self=000001004e187fb0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315732f10 self=000001004e188d30
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315732510 self=000001004e189750
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000327b30ad0 self=000001004e1888b0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000032aa42370 self=000001004e189cf0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000032d964330 self=000001004e185f10
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000033089f250 self=000001008f5814c0
+KYTY_EVENT: first-flip frame=14 t=1.618
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x18082444 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Regular.ttc
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x18082444 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Regular.ttc
@@ -315,19 +315,19 @@ KYTY_EVENT: first-flip frame=14 t=1.631
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x18070044 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSans-Regular.ttf
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180804C7 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Bold.ttc
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180804C7 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Bold.ttf
-GAME: Armadillo Load end 0.587000s
-Haptics loading time: data/prein/haptics : 46.712000
+GAME: Armadillo Load end 0.609000s
+Haptics loading time: data/prein/haptics : 46.616000
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
-GAME: Armadillo Load end 0.183000s
-Haptics loading time: data/prein/haptics : 4.654000
+GAME: Armadillo Load end 0.179000s
+Haptics loading time: data/prein/haptics : 6.976000
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
-GAME: Transition Load end 0.031000s
+GAME: Transition Load end 0.030000s
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
-GAME: Armadillo Load end 0.182000s
-Haptics loading time: data/prein/haptics : 6.239000
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000f770c90 self=00000100b25ddf20
+GAME: Armadillo Load end 0.177000s
+Haptics loading time: data/prein/haptics : 5.157000
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000f770c90 self=00000100b802d020
 LevelDocument Loaded: ui_pause_next [pause_menu]
-GAME: LoadLevelResources: ui_pause_next : 0.500 sec.
+GAME: LoadLevelResources: ui_pause_next : 0.543 sec.
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/ui_pause_hub/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 LevelDocument Loaded: ui_pause_hub [pause_menu_hub]
 LevelDocument Loaded: ui_pause_simple [pause_menu_simple]
@@ -336,39 +336,39 @@ LevelDocument Loaded: ui_coin_counter [ui_coin_counter]
 LevelDocument Loaded: ui_blueprint [ui_blueprint]
 LevelDocument Loaded: ui_camera_reset [ui_camera_reset]
 LevelDocument Loaded: ps_logo [ps_logo]
-PLAY: [0:02] StartLevel ps_logo : Heap Used 889.376MB, 814667
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000338d0ee00 self=00000100b25e1880
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000338e822e0 self=00000100b25e2a80
+PLAY: [0:02] StartLevel ps_logo : Heap Used 889.377MB, 814671
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000338d0eb20 self=00000100b80301a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000338e82360 self=00000100b8032000
 GAME: Level has started: 
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7fc0 self=00000100b25e1400
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000338d5ec10 self=00000100b25e4100
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7fc0 self=00000100b8031a60
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000338ec6ed0 self=00000100b802f0c0
 GAME: Level has started: ps_logo
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000338f08ae0 self=00000100b25e1f40
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000338e742c0 self=00000100b80315e0
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 1 so far)
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/title_controller_ship/layers flags=0x20000 nativeFlags=0x8000 mode=0555
 Occlusion queries: treated as always visible (performance mode). If objects show through walls, turn on accurate occlusion queries in the launcher (--gpu-occlusion on, KYTY_GPU_OCCLUSION=1).
 Pipeline skip: 0 draws skipped so far; 1 pipelines queued (1 ms building), 1 published (1 within the wait); 0 lookups found the queue full
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/title_controller_ship/layers flags=0x20000 nativeFlags=0x8000 mode=0555
 LevelDocument Loaded: title_controller_ship [title]
-KYTY_EVENT: shader-compile-idle frame=191 t=4.637 builds=555 idle_since=1.631
+KYTY_EVENT: shader-compile-idle frame=191 t=4.625 builds=555 idle_since=1.618
 Pipeline skip: 0 draws skipped so far; 2 pipelines queued (1 ms building), 2 published (2 within the wait); 0 lookups found the queue full
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 429/s spin 77.2 ms/s parks 280/s | recorder: waits 4204/s spin 56.3 ms/s parks 619/s | commit-head: waits 53/s spin 0.5 ms/s parks 0/s | recorder-drain: waits 61/s spin 0.5 ms/s parks 0/s | resolver: waits 822/s spin 2.9 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-DispatchOverlap 10s (off): 34930 direct dispatches, 1163 unordered pairs (3.3%), 0 overlapped, 1302 indirect (0 empty skipped)
-DrawPrep 10s: 7763 committed from a prepared slot, 3587 fell back to the serial path; unclean=588 backing=2964 shadermap=35
-DrawPrep plans 10s: 7024 plans committed, 6989 used; pipelines: 6965 taken, 24 abstained, 0 busy, 0 refused at commit
+SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 429/s spin 75.4 ms/s parks 269/s | recorder: waits 4231/s spin 55.4 ms/s parks 576/s | commit-head: waits 54/s spin 0.5 ms/s parks 0/s | recorder-drain: waits 62/s spin 0.6 ms/s parks 0/s | resolver: waits 824/s spin 2.9 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+DispatchOverlap 10s (off): 34708 direct dispatches, 1160 unordered pairs (3.3%), 0 overlapped, 1284 indirect (0 empty skipped)
+DrawPrep 10s: 7803 committed from a prepared slot, 3567 fell back to the serial path; unclean=587 backing=2959 shadermap=21
+DrawPrep plans 10s: 7055 plans committed, 7034 used; pipelines: 7010 taken, 24 abstained, 0 busy, 0 refused at commit
 DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=0 key=0 absent=24
 PrepStats sizes: slot 40408 registers 4176 prepared 33304 plan 2288 reads 256
-DrawRun 10s (on): 11350 draws, 5992 eligible, 0 key matches, 0 continued (0.0%), 0 late fallbacks; misses: none; verify 0 checks, 0 mismatches; 0 alias-excluded, 0 acquisitions reused, 0 dynamic re-emitted, 0 partial pushes, 0 depth-promotions excluded, 0 deferred; writes: 0 records, 0 continued; recall: 1933 matches, 0 recalled, 0 sets missed; image epoch: 0 skips, verify 0 checks, 0 mismatches; targets: 0 kept, 0 late; pipeswap: 0 matches, 0 swapped, 0 incompatible
+DrawRun 10s (on): 11370 draws, 6034 eligible, 0 key matches, 0 continued (0.0%), 0 late fallbacks; misses: none; verify 0 checks, 0 mismatches; 0 alias-excluded, 0 acquisitions reused, 0 dynamic re-emitted, 0 partial pushes, 0 depth-promotions excluded, 0 deferred; writes: 0 records, 0 continued; recall: 1984 matches, 0 recalled, 0 sets missed; image epoch: 0 skips, verify 0 checks, 0 mismatches; targets: 0 kept, 0 late; pipeswap: 0 matches, 0 swapped, 0 incompatible
 CP wait journal: 65536 self-label waits passed without stopping the parse
 TrackerResync: host protection of GPU memory 0x0000000338e84000 +0x4000 replaced and resynced (1 so far)
 TrackerResync: host protection of GPU memory 0x0000000338d10000 +0x4000 replaced and resynced (2 so far)
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000f770db0 self=00000100b25e5420
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000f770db0 self=00000100b802f660
 LevelDocument Loaded: title_controller_ship [title]
-PLAY: [0:15] StartLevel title : Heap Used 871.248MB, 757285
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000336d0fd80 self=00000100b25e4a00
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000336d59980 self=00000100b25e22a0
+PLAY: [0:15] StartLevel title : Heap Used 871.258MB, 757282
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003369ab4c0 self=00000100b80303e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033696ccc0 self=00000100b8034880
 GAME: Level has started: 
 GAME: Level has started: title_controller_ship
-CommitEpochFast 10s: written bindings 24576, accepted 9117 (37.1%), records 15458 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 19628, verify 0 checks, 0 mismatches, 0 races
+CommitEpochFast 10s: written bindings 24576, accepted 9115 (37.1%), records 15460 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 19655, verify 0 checks, 0 mismatches, 0 races
 PLAY: Playing: aerial_garden, Continue: worldmap
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -378,9 +378,9 @@ Pipeline skip: 0 draws skipped so far; 3 pipelines queued (1 ms building), 3 pub
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 2 so far)
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 3 so far)
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 4 so far)
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 5 so far)
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 6 so far)
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 7 so far)
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 8 so far)
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -388,12 +388,12 @@ Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 9 so far)
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 MRT split: draw #2 runs a second pass for colour slots 0x2 (one surface bound to several slots)
 MRT split: draw #3 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+Kyty fault cost: write tracking is slow on this PC (tightening protection calls 11.5 us each beyond their pages for 5 periods in a row): level 1
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 MRT split: draw #4 runs a second pass for colour slots 0x2 (one surface bound to several slots)
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-Kyty fault cost: write tracking is slow on this PC (tightening protection calls 10.1 us each beyond their pages for 5 periods in a row): level 1
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -416,71 +416,39 @@ Kyty fault cost: write tracking is slow on this PC (tightening protection calls 
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world5_intro/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world5_unlock/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 LevelDocument Loaded: worldmap [worldmap]
-GAME: LoadLevelResources: worldmap : 1.268 sec.
+GAME: LoadLevelResources: worldmap : 1.292 sec.
 Pipeline skip: 0 draws skipped so far; 22 pipelines queued (11 ms building), 22 published (22 within the wait); 0 lookups found the queue full
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 3246/s spin 134.1 ms/s parks 367/s | recorder: waits 8586/s spin 100.7 ms/s parks 873/s | commit-head: waits 107/s spin 0.9 ms/s parks 0/s | recorder-drain: waits 62/s spin 0.9 ms/s parks 0/s | resolver: waits 964/s spin 6.3 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-DispatchOverlap 10s (off): 39861 direct dispatches, 1194 unordered pairs (3.0%), 0 overlapped, 1674 indirect (0 empty skipped)
-DrawPrep 10s: 55184 committed from a prepared slot, 4528 fell back to the serial path; unclean=625 backing=3683 shadermap=220
-DrawPrep plans 10s: 54374 plans committed, 54154 used; pipelines: 53683 taken, 471 abstained, 0 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=242 key=0 absent=229
-PrepStats 10s: tsc 3400 MHz | heads 6551/s ready 94.7% waited 1.8% (1.06 ms/s) self 3.4% (1.77 ms/s) | lead avg 379.2 us hist 311/1229/5232/16002/38453/933 | occupancy 21.4 | workers 7825 slots/s 11.93 us/slot busy 93 spin 36 park 4431 ms/s parks 2172/s | w1:4707/s,11.15us,b52,s22,p1998,n1340 w2:3109/s,12.94us,b40,s13,p2018,n820 w3:5/s,45.03us,b0,s0,p104,n5 w4:2/s,80.04us,b0,s0,p104,n3 w5:2/s,92.78us,b0,s0,p104,n2 w6:1/s,127.28us,b0,s0,p104,n1
-PrepStats cp idle 10s: starved 10.13 ms/s (1877/s) | outside slices: empty 0.00 blocked 9.94 fence 1335.28 nowork 80.57 ms/s
-PrepStats spin 10s: workers 36 sequencer 230 recorder 172 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.19 cores
-DrawRun 10s (on): 59954 draws, 30676 eligible, 11619 key matches, 11205 continued (18.7%), 167 late fallbacks; misses: activity=269 command=145 images=167 (activity by service command=269); verify 0 checks, 0 mismatches; 3313 alias-excluded, 3412 acquisitions reused, 3577 dynamic re-emitted, 8594 partial pushes, 0 depth-promotions excluded, 11575 deferred; writes: 0 records, 0 continued; recall: 8525 matches, 3580 recalled, 297 sets missed; image epoch: 18726 skips, verify 0 checks, 0 mismatches; targets: 530 kept, 1 late; pipeswap: 0 matches, 0 swapped, 0 incompatible
+SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 3155/s spin 137.7 ms/s parks 373/s | recorder: waits 8562/s spin 101.2 ms/s parks 899/s | commit-head: waits 97/s spin 0.9 ms/s parks 0/s | recorder-drain: waits 64/s spin 0.8 ms/s parks 0/s | resolver: waits 961/s spin 5.8 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+DispatchOverlap 10s (off): 39896 direct dispatches, 1193 unordered pairs (3.0%), 0 overlapped, 1677 indirect (0 empty skipped)
+DrawPrep 10s: 54040 committed from a prepared slot, 4391 fell back to the serial path; unclean=620 backing=3670 shadermap=101
+DrawPrep plans 10s: 53139 plans committed, 53038 used; pipelines: 52570 taken, 464 abstained, 4 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=236 key=0 absent=228
+PrepStats 10s: tsc 3400 MHz | heads 6425/s ready 94.9% waited 1.7% (0.97 ms/s) self 3.5% (1.71 ms/s) | lead avg 411.7 us hist 307/1413/5148/13217/39924/1021 | occupancy 21.2 | workers 7703 slots/s 12.18 us/slot busy 94 spin 35 park 4435 ms/s parks 2195/s | w1:4684/s,11.33us,b53,s22,p1995,n1373 w2:3008/s,13.35us,b40,s13,p2017,n810 w3:5/s,33.86us,b0,s0,p107,n4 w4:3/s,53.64us,b0,s0,p107,n4 w5:2/s,84.11us,b0,s0,p108,n3 w6:1/s,107.56us,b0,s0,p100,n1
+PrepStats cp idle 10s: starved 9.59 ms/s (1873/s) | outside slices: empty 0.00 blocked 17.85 fence 1319.98 nowork 87.16 ms/s
+PrepStats spin 10s: workers 35 sequencer 232 recorder 172 ms/s
+PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.18 cores
+DrawRun 10s (on): 58667 draws, 30102 eligible, 11365 key matches, 11023 continued (18.8%), 201 late fallbacks; misses: activity=284 command=57 validation=1 images=201 (activity by service command=284); verify 0 checks, 0 mismatches; 3242 alias-excluded, 3116 acquisitions reused, 3819 dynamic re-emitted, 8440 partial pushes, 0 depth-promotions excluded, 11147 deferred; writes: 0 records, 0 continued; recall: 8357 matches, 3820 recalled, 346 sets missed; image epoch: 18300 skips, verify 0 checks, 0 mismatches; targets: 468 kept, 2 late; pipeswap: 0 matches, 0 swapped, 0 incompatible
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 10 so far)
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 11 so far)
+Pipeline skip: 0 draws skipped so far; 31 pipelines queued (14 ms building), 31 published (31 within the wait); 0 lookups found the queue full
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 12 so far)
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 13 so far)
-Pipeline skip: 0 draws skipped so far; 29 pipelines queued (14 ms building), 29 published (29 within the wait); 0 lookups found the queue full
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 14 so far)
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 15 so far)
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 16 so far)
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 17 so far)
 CP wait journal: 131072 self-label waits passed without stopping the parse
-Pipeline skip: 0 draws skipped so far; 50 pipelines queued (23 ms building), 50 published (50 within the wait); 0 lookups found the queue full
-CommitEpochFast 10s: written bindings 20480, accepted 8215 (40.1%), records 12264 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 233831, verify 0 checks, 0 mismatches, 0 races
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 24635/s spin 304.3 ms/s parks 364/s | recorder: waits 33439/s spin 255.5 ms/s parks 1197/s | commit-head: waits 1083/s spin 7.5 ms/s parks 0/s | recorder-drain: waits 62/s spin 1.0 ms/s parks 0/s | resolver: waits 976/s spin 5.4 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-CP wait journal: 196608 self-label waits passed without stopping the parse
-DispatchOverlap 10s (off): 41282 direct dispatches, 1198 unordered pairs (2.9%), 0 overlapped, 1794 indirect (0 empty skipped)
-DrawPrep 10s: 332120 committed from a prepared slot, 5382 fell back to the serial path; unclean=604 backing=4778
-DrawPrep plans 10s: 331065 plans committed, 331065 used; pipelines: 330413 taken, 648 abstained, 4 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=598 key=0 absent=50
-PrepStats 10s: tsc 3400 MHz | heads 34346/s ready 95.9% waited 3.4% (8.25 ms/s) self 0.7% (2.02 ms/s) | lead avg 195.4 us hist 3861/11403/38763/167276/108388/225 | occupancy 27.4 | workers 34118 slots/s 10.21 us/slot busy 348 spin 72 park 1580 ms/s parks 3218/s | w1:17951/s,10.18us,b183,s40,p777,n1854 w2:16167/s,10.24us,b166,s32,p803,n1364
-PrepStats cp idle 10s: starved 5.04 ms/s (968/s) | outside slices: empty 0.00 blocked 0.69 fence 580.74 nowork 0.44 ms/s
-PrepStats spin 10s: workers 72 sequencer 312 recorder 262 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.34 cores
-DrawRun 10s (on): 338101 draws, 271310 eligible, 209204 key matches, 211955 continued (62.7%), 429 late fallbacks; misses: activity=4608 command=1924 images=429 (activity by service command=4608); verify 0 checks, 0 mismatches; 8428 alias-excluded, 17827 acquisitions reused, 18793 dynamic re-emitted, 177090 partial pushes, 0 depth-promotions excluded, 29290 deferred; writes: 0 records, 0 continued; recall: 13821 matches, 9819 recalled, 608 sets missed; image epoch: 246978 skips, verify 0 checks, 0 mismatches; targets: 4278 kept, 3 late; pipeswap: 9283 matches, 8982 swapped, 0 incompatible
-Pipeline skip: 0 draws skipped so far; 53 pipelines queued (24 ms building), 53 published (53 within the wait); 0 lookups found the queue full
-CP wait journal: 262144 self-label waits passed without stopping the parse
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 27967/s spin 319.6 ms/s parks 373/s | recorder: waits 37132/s spin 267.6 ms/s parks 1208/s | commit-head: waits 1111/s spin 8.0 ms/s parks 0/s | recorder-drain: waits 60/s spin 0.9 ms/s parks 0/s | resolver: waits 961/s spin 2.8 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-CommitEpochFast 10s: written bindings 20480, accepted 8399 (41.0%), records 12081 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 372910, verify 0 checks, 0 mismatches, 0 races
-DispatchOverlap 10s (off): 41422 direct dispatches, 1200 unordered pairs (2.9%), 0 overlapped, 1800 indirect (0 empty skipped)
-DrawPrep 10s: 353910 committed from a prepared slot, 5400 fell back to the serial path; unclean=599 backing=4801
-DrawPrep plans 10s: 352770 plans committed, 352770 used; pipelines: 352136 taken, 603 abstained, 0 busy, 31 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=600 key=0 absent=3
-PrepStats 10s: tsc 3400 MHz | heads 36589/s ready 96.3% waited 3.1% (8.32 ms/s) self 0.6% (2.13 ms/s) | lead avg 185.0 us hist 3691/11182/40627/191725/104898/119 | occupancy 27.5 | workers 36357 slots/s 10.11 us/slot busy 367 spin 71 park 1561 ms/s parks 3216/s | w1:18791/s,10.17us,b191,s40,p769,n1849 w2:17566/s,10.03us,b176,s32,p792,n1368
-PrepStats cp idle 10s: starved 2.91 ms/s (962/s) | outside slices: empty 0.00 blocked 0.00 fence 584.76 nowork 0.00 ms/s
-PrepStats spin 10s: workers 71 sequencer 320 recorder 268 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.35 cores
-DrawRun 10s (on): 359910 draws, 296900 eligible, 231183 key matches, 234553 continued (65.2%), 322 late fallbacks; misses: activity=4822 command=2144 images=322 (activity by service command=4822); verify 0 checks, 0 mismatches; 8410 alias-excluded, 19695 acquisitions reused, 19883 dynamic re-emitted, 197200 partial pushes, 0 depth-promotions excluded, 29014 deferred; writes: 0 records, 0 continued; recall: 13213 matches, 9863 recalled, 581 sets missed; image epoch: 272481 skips, verify 0 checks, 0 mismatches; targets: 4702 kept, 0 late; pipeswap: 10336 matches, 10020 swapped, 0 incompatible
-Pipeline skip: 0 draws skipped so far; 54 pipelines queued (24 ms building), 54 published (54 within the wait); 0 lookups found the queue full
-Pipeline skip: first draw skipped while its pipeline builds (VS 0x6e22c13dda3859fb)
-Pipeline skip: 11 draws skipped so far; 64 pipelines queued (840 ms building), 63 published (61 within the wait); 0 lookups found the queue full
-Pipeline skip: 25 draws skipped so far; 74 pipelines queued (1896 ms building), 73 published (69 within the wait); 0 lookups found the queue full
-CP wait journal: 327680 self-label waits passed without stopping the parse
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 23591/s spin 302.6 ms/s parks 347/s | recorder: waits 32529/s spin 251.8 ms/s parks 1217/s | commit-head: waits 1037/s spin 8.9 ms/s parks 0/s | recorder-drain: waits 54/s spin 0.8 ms/s parks 0/s | resolver: waits 848/s spin 4.7 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-TrackerResync: host protection of GPU memory 0x0000000339624000 +0x4000 replaced and resynced (3 so far)
-TrackerResync: host protection of GPU memory 0x00000003386a8000 +0x4000 replaced and resynced (4 so far)
-PLAY: [0:49] StartLevel worldmap : Heap Used 902.163MB, 963011
+Pipeline skip: 0 draws skipped so far; 61 pipelines queued (26 ms building), 61 published (61 within the wait); 0 lookups found the queue full
+TrackerResync: host protection of GPU memory 0x0000000338e84000 +0x4000 replaced and resynced (3 so far)
+TrackerResync: host protection of GPU memory 0x000000033867c000 +0x4000 replaced and resynced (4 so far)
+PLAY: [0:25] StartLevel worldmap : Heap Used 899.502MB, 962905
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
-GAME: Armadillo Load end 0.183000s
-Haptics loading time: data/prein/haptics : 8.280000
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033abfaa40 self=00000100b25e2cc0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000339db93e0 self=00000100b25e98c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000339db92a0 self=00000100b25e6bc0
+GAME: Armadillo Load end 0.184000s
+Haptics loading time: data/prein/haptics : 5.646000
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033b0dbd40 self=00000100b80340a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003399bf680 self=00000100b8030080
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003399bf540 self=00000100b8032000
 GAME: Level has started: 
-DispatchOverlap 10s (off): 35560 direct dispatches, 1036 unordered pairs (2.9%), 0 overlapped, 1482 indirect (0 empty skipped)
 CB(0)[parent:7]
 CB(0)[parent:7]
 CB(0)[parent:7]
@@ -12008,15 +11976,7 @@ CB(0)[parent:7]
 CB(0)[parent:7]
 CB(0)[parent:7]
 CB(0)[parent:7]
-DrawPrep 10s: 279491 committed from a prepared slot, 4863 fell back to the serial path; unclean=519 backing=4344
-DrawPrep plans 10s: 278578 plans committed, 278578 used; pipelines: 277857 taken, 700 abstained, 0 busy, 21 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=487 key=0 absent=213
-PrepStats 10s: tsc 3400 MHz | heads 28861/s ready 96.1% waited 3.2% (8.29 ms/s) self 0.7% (1.67 ms/s) | lead avg 357.3 us hist 2768/9165/30719/126346/108592/948 | occupancy 27.3 | workers 28665 slots/s 11.61 us/slot busy 333 spin 64 park 1603 ms/s parks 2711/s | w1:15079/s,11.52us,b174,s35,p791,n1537 w2:13586/s,11.72us,b159,s29,p812,n1174
-PrepStats cp idle 10s: starved 4.81 ms/s (825/s) | outside slices: empty 0.00 blocked 7.79 fence 448.41 nowork 28.60 ms/s
-PrepStats spin 10s: workers 64 sequencer 286 recorder 237 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.01 cores
 CB(0)[parent:7]
-DrawRun 10s (on): 284842 draws, 217000 eligible, 156629 key matches, 159544 continued (56.0%), 292 late fallbacks; misses: activity=3468 command=1497 images=292 (activity by service command=3468); verify 0 checks, 0 mismatches; 10569 alias-excluded, 17124 acquisitions reused, 16456 dynamic re-emitted, 132247 partial pushes, 0 depth-promotions excluded, 28115 deferred; writes: 0 records, 0 continued; recall: 12204 matches, 8829 recalled, 670 sets missed; image epoch: 193417 skips, verify 0 checks, 0 mismatches; targets: 4450 kept, 11 late; pipeswap: 7880 matches, 7634 swapped, 0 incompatible
 CB(0)[parent:7]
 CB(0)[parent:7]
 CB(0)[parent:7]
@@ -13267,39 +13227,21 @@ PLAY: SubLevelLocator silhouette_sublevel_locator5 [61323AF5-4F27-6873-5967-4B8B
 PLAY: SubLevelLocator silhouette_sublevel_locator3 [A97D21EB-48C6-829F-309C-30B6DAE9B6CF], state changed 6->7
 PLAY: SubLevelLocator silhouette_sublevel_locator2 [000B6301-4D41-8586-0A26-5D86B140B016], state changed 6->7
 GAME: Level has started: worldmap
-Pipeline skip: 74 draws skipped so far; 87 pipelines queued (4232 ms building), 86 published (77 within the wait); 0 lookups found the queue full
+Pipeline skip: 0 draws skipped so far; 76 pipelines queued (32 ms building), 76 published (76 within the wait); 0 lookups found the queue full
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 33 so far)
-CommitEpochFast 10s: written bindings 16384, accepted 6440 (39.3%), records 9944 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 249093, verify 0 checks, 0 mismatches, 0 races
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033d5ee640 self=00000100b25e8480
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033d757380 self=00000100b25e6e00
+Pipeline skip: first draw skipped while its pipeline builds (VS 0x7de20a4119867b82)
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033d564940 self=00000100b80338c0
 LevelDocument Loaded: transition_next [transition_next]
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033d6dea00 self=00000100b8036800
 GAME: Level has started: 
 GAME: Level has started: transition_next
-KYTY_EVENT: shader-compile-idle frame=2987 t=52.980 builds=77 idle_since=49.973
+CommitEpochFast 10s: written bindings 20480, accepted 7998 (39.1%), records 12482 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 174771, verify 0 checks, 0 mismatches, 0 races
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 20731/s spin 313.9 ms/s parks 395/s | recorder: waits 28698/s spin 247.5 ms/s parks 1500/s | commit-head: waits 687/s spin 6.2 ms/s parks 0/s | recorder-drain: waits 60/s spin 0.9 ms/s parks 0/s | resolver: waits 913/s spin 4.3 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+Pipeline skip: 32 draws skipped so far; 104 pipelines queued (62 ms building), 104 published (101 within the wait); 0 lookups found the queue full
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-Pipeline skip: 74 draws skipped so far; 115 pipelines queued (4244 ms building), 114 published (105 within the wait); 0 lookups found the queue full
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-CB(0)[parent:7]
-CB(0)[parent:7]
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-CB(0)[parent:7]
-CB(0)[parent:7]
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-CB(0)[parent:7]
-CB(0)[parent:7]
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-CB(0)[parent:7]
-CB(0)[parent:7]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13310,6 +13252,25 @@ CB(0)[parent:7]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 CB(0)[parent:7]
 CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13399,15 +13360,11 @@ CB(0)[parent:7]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 1->4
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 1->4
-PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 4->3
-PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 3->1
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13442,7 +13399,6 @@ PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 6->7
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13465,7 +13421,46 @@ PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-Pipeline skip: 74 draws skipped so far; 119 pipelines queued (4244 ms building), 118 published (109 within the wait); 0 lookups found the queue full
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13478,8 +13473,246 @@ Pipeline skip: 74 draws skipped so far; 119 pipelines queued (4244 ms building),
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/collectible_viewer_items/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_diorama/layers flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_zoo/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_zoo/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
+CB(0)[parent:7]
+CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_zoo/layers flags=0x20000 nativeFlags=0x8000 mode=0555
+DispatchOverlap 10s (off): 40110 direct dispatches, 1143 unordered pairs (2.8%), 0 overlapped, 1569 indirect (0 empty skipped)
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_controller_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_controller_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_controller_skin/layers flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CP wait journal: 196608 self-label waits passed without stopping the parse
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+DrawPrep 10s: 285874 committed from a prepared slot, 5657 fell back to the serial path; unclean=579 backing=5078
+DrawPrep plans 10s: 284941 plans committed, 284941 used; pipelines: 283977 taken, 928 abstained, 36 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=524 key=0 absent=404
+PrepStats 10s: tsc 3400 MHz | heads 29726/s ready 96.9% waited 2.4% (6.57 ms/s) self 0.7% (1.81 ms/s) | lead avg 270.0 us hist 2447/7359/28967/124714/122367/2105 | occupancy 27.4 | workers 29519 slots/s 12.16 us/slot busy 359 spin 68 park 1573 ms/s parks 2995/s | w1:15853/s,11.99us,b190,s38,p771,n1727 w2:13666/s,12.35us,b169,s30,p801,n1267
+PrepStats cp idle 10s: starved 3.91 ms/s (913/s) | outside slices: empty 0.00 blocked 16.38 fence 444.92 nowork 47.66 ms/s
+PrepStats spin 10s: workers 68 sequencer 331 recorder 261 ms/s
+PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.50 cores
+DrawRun 10s (on): 292056 draws, 214644 eligible, 153901 key matches, 156077 continued (53.4%), 329 late fallbacks; misses: activity=2970 command=1258 images=329 (activity by service command=2970); verify 0 checks, 0 mismatches; 12408 alias-excluded, 18016 acquisitions reused, 12698 dynamic re-emitted, 130379 partial pushes, 0 depth-promotions excluded, 31202 deferred; writes: 0 records, 0 continued; recall: 10012 matches, 6527 recalled, 493 sets missed; image epoch: 192950 skips, verify 0 checks, 0 mismatches; targets: 6572 kept, 52 late; pipeswap: 6404 matches, 6187 swapped, 0 incompatible
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/layers flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_2/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_2/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_2/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
+CB(0)[parent:7]
+CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_2/layers flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_2/layers/sound_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_3/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_3/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_3/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
+CB(0)[parent:7]
+CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_3/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_3/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_3/layers flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_3/layers/sound_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_4/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_4/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_4/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
+CB(0)[parent:7]
+CB(0)[parent:7]
+CB(0)[parent:7]
+CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_4/layers flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_4/layers/sound_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_5/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_5/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CB(0)[parent:7]
+CB(0)[parent:7]
+CB(0)[parent:7]
+CB(0)[parent:7]
+CB(0)[parent:7]
+CB(0)[parent:7]
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_5/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_5/layers flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite_island_5/layers/sound_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 1->4
+PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 1->4
+PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 6->3
+Pipeline skip: 32 draws skipped so far; 108 pipelines queued (62 ms building), 108 published (105 within the wait); 0 lookups found the queue full
+PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 3->1
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/event/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/sound_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13490,7 +13723,7 @@ PLAY: SubLevelLocator silhouette_sublevel_locator5 [61323AF5-4F27-6873-5967-4B8B
 PLAY: SubLevelLocator silhouette_sublevel_locator3 [A97D21EB-48C6-829F-309C-30B6DAE9B6CF], state changed 7->6
 PLAY: SubLevelLocator silhouette_sublevel_locator2 [000B6301-4D41-8586-0A26-5D86B140B016], state changed 7->6
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 65 so far)
-CP wait journal: 393216 self-label waits passed without stopping the parse
+Pipeline skip: 32 draws skipped so far; 191 pipelines queued (96 ms building), 191 published (188 within the wait); 0 lookups found the queue full
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/ps5_standsup/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_activate_1/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_activate_2/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13499,7 +13732,6 @@ CP wait journal: 393216 self-label waits passed without stopping the parse
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_activate_5/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_fall_1/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_fall_2/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-Pipeline skip: 79 draws skipped so far; 201 pipelines queued (5491 ms building), 199 published (190 within the wait); 0 lookups found the queue full
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_fall_3/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_fall_4/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13527,135 +13759,165 @@ Pipeline skip: 79 draws skipped so far; 201 pipelines queued (5491 ms building),
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/outro_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/sound_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 LevelDocument Loaded: underwater_aerial_garden [aerial_garden]
-Pipeline fast-first: 3 fast builds (3 graphics, 0 compute; draws waited 565.9 ms), 3 optimized swaps (worker 7.7 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 74 new pipelines seen; built optimized as usual: 71 driver-cache hits (probe 28.4 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (60 s report)
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 31601/s spin 393.2 ms/s parks 501/s | recorder: waits 40768/s spin 310.2 ms/s parks 1581/s | commit-head: waits 680/s spin 8.6 ms/s parks 0/s | recorder-drain: waits 57/s spin 0.6 ms/s parks 0/s | resolver: waits 917/s spin 3.5 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-DispatchOverlap 10s (off): 42847 direct dispatches, 1142 unordered pairs (2.7%), 0 overlapped, 1341 indirect (0 empty skipped)
-Kyty submit waits: last 60 s, 2573 batches waited on the host for texture staging copies or upload DMA submits, 454.28 ms in total, longest 31.87 ms
-Kyty BDA passes: last 60 s, per frame: idle 0.0, hot runs 3.5 (0.01 MB), dirty log 2.5 (3.17 MB), full scan 0.10 (0.19 MB)
-Kyty fault cost: last 60 s, 57.9 fps: 15 faults/frame at 182.9 us in the handler (2.66 ms/frame); protect 37 calls/frame at 7.1 us (56 pages/call); unprotect 14 calls/frame at 17.6 us (135 pages/call); model 216.2 us/fault, 9.9 us/call, tightening 7.8 us beyond its pages, slow level 1
-DrawPrep 10s: 428869 committed from a prepared slot, 7148 fell back to the serial path; unclean=569 backing=5635 shadermap=944
-DrawPrep plans 10s: 428772 plans committed, 427828 used; pipelines: 426824 taken, 978 abstained, 26 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=555 key=0 absent=423
-PrepStats 10s: tsc 3400 MHz | heads 44215/s ready 97.9% waited 1.6% (8.99 ms/s) self 0.5% (1.80 ms/s) | lead avg 278.8 us hist 2135/6971/32593/254549/131035/5481 | occupancy 28.4 | workers 43998 slots/s 11.56 us/slot busy 509 spin 91 park 7105 ms/s parks 3746/s | w1:23895/s,11.20us,b268,s51,p681,n2148 w2:19819/s,11.89us,b236,s39,p726,n1563 w3:284/s,18.94us,b5,s1,p5698,n35
-PrepStats cp idle 10s: starved 3.54 ms/s (933/s) | outside slices: empty 0.00 blocked 19.20 fence 297.92 nowork 31.91 ms/s
-PrepStats spin 10s: workers 91 sequencer 429 recorder 337 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.52 cores
-DrawRun 10s (on): 436572 draws, 374282 eligible, 260219 key matches, 271217 continued (62.1%), 275 late fallbacks; misses: activity=4749 command=2188 validation=6 images=275 (activity by service command=4711 submission resume=38); verify 0 checks, 0 mismatches; 11009 alias-excluded, 50175 acquisitions reused, 28531 dynamic re-emitted, 222990 partial pushes, 0 depth-promotions excluded, 30311 deferred; writes: 2317 records, 1304 continued; recall: 15646 matches, 11144 recalled, 867 sets missed; image epoch: 380588 skips, verify 0 checks, 0 mismatches; targets: 24360 kept, 141 late; pipeswap: 17941 matches, 17427 swapped, 0 incompatible
-GAME: LoadLevelResources: 93218A3E-4DC4-6602-64B8-F6A87A1E2029 : 1.350 sec.
-GAME: LoadLevelResources: underwater_aerial_garden : 1.922 sec.
-KYTY_EVENT: shader-compile-idle frame=3510 t=61.996 builds=110 idle_since=58.990
+Pipeline skip: 32 draws skipped so far; 192 pipelines queued (96 ms building), 192 published (189 within the wait); 0 lookups found the queue full
+CP wait journal: 262144 self-label waits passed without stopping the parse
+KYTY_EVENT: shader-compile-idle frame=2201 t=38.944 builds=99 idle_since=35.936
+GAME: LoadLevelResources: 93218A3E-4DC4-6602-64B8-F6A87A1E2029 : 1.554 sec.
+GAME: LoadLevelResources: underwater_aerial_garden : 2.118 sec.
+SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 37902/s spin 477.8 ms/s parks 540/s | recorder: waits 47672/s spin 372.5 ms/s parks 1749/s | commit-head: waits 645/s spin 6.4 ms/s parks 0/s | recorder-drain: waits 59/s spin 0.6 ms/s parks 0/s | resolver: waits 943/s spin 2.9 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+DispatchOverlap 10s (off): 45506 direct dispatches, 1163 unordered pairs (2.6%), 0 overlapped, 1530 indirect (0 empty skipped)
+CommitEpochFast 10s: written bindings 24576, accepted 10568 (43.0%), records 14008 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 392041, verify 0 checks, 0 mismatches, 0 races
+DrawPrep 10s: 462936 committed from a prepared slot, 8193 fell back to the serial path; unclean=576 backing=5659 shadermap=1218 certunclean=740
+DrawPrep plans 10s: 463812 plans committed, 461854 used; pipelines: 461024 taken, 864 abstained, 2 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=583 key=0 absent=281
+PrepStats 10s: tsc 3400 MHz | heads 47749/s ready 98.2% waited 1.4% (6.61 ms/s) self 0.5% (1.84 ms/s) | lead avg 281.6 us hist 2235/7098/34600/252886/166514/5385 | occupancy 28.6 | workers 47523 slots/s 11.70 us/slot busy 556 spin 102 park 1342 ms/s parks 4218/s | w1:25393/s,11.58us,b294,s58,p648,n2470 w2:22130/s,11.84us,b262,s44,p693,n1748
+PrepStats cp idle 10s: starved 3.08 ms/s (938/s) | outside slices: empty 0.00 blocked 3.26 fence 324.15 nowork 3.76 ms/s
+PrepStats spin 10s: workers 102 sequencer 481 recorder 376 ms/s
+PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 2 of 16 lps, busy 0.60 cores
+DrawRun 10s (on): 471712 draws, 398473 eligible, 265694 key matches, 276352 continued (58.6%), 143 late fallbacks; misses: activity=5065 command=2449 validation=71 images=143 (activity by service command=5055 submission resume=10); verify 0 checks, 0 mismatches; 13407 alias-excluded, 60275 acquisitions reused, 32913 dynamic re-emitted, 221761 partial pushes, 0 depth-promotions excluded, 36956 deferred; writes: 3435 records, 1944 continued; recall: 20736 matches, 15271 recalled, 1409 sets missed; image epoch: 409825 skips, verify 0 checks, 0 mismatches; targets: 29212 kept, 95 late; pipeswap: 18243 matches, 17677 swapped, 0 incompatible
 LevelDocument Loaded: underwater_aerial_garden [aerial_garden]
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000337d39920 self=00000100b25e2f00
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000032932bc60 self=00000100b25e8000
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000032932bb20 self=00000100b25e98c0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033cfc12e0 self=00000100b8036140
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003394af1e0 self=00000100b8040d60
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003394af0a0 self=00000100b8030080
 GAME: Level has started: 
-Vulkan pipeline cache: saved 47069598 bytes to _PipelineCache\PPSA21567.bin (periodic, serialize 10.8 ms, write 56.9 ms)
-CommitEpochFast 10s: written bindings 24576, accepted 10723 (43.6%), records 13852 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 408161, verify 0 checks, 0 mismatches, 0 races
 GAME: Level has started: underwater_aerial_garden
 LevelDocument Loaded: underwater_aerial_garden [aerial_garden]
-PLAY: [1:05] StartLevel aerial_garden : Heap Used 1324.858MB, 2096827
+PLAY: [0:44] StartLevel aerial_garden : Heap Used 1324.527MB, 2101854
 PLAY: SubLevelLocator sublevel_secret [36AB6B90-4729-4556-7E2A-1EA08431B48B], state changed 7->6
 PLAY: SubLevelLocator sublevel_pool_underwater [19F2D5BB-4416-527D-65E2-11886594DE02], state changed 7->6
-CP wait journal: 458752 self-label waits passed without stopping the parse
-Pipeline skip: 79 draws skipped so far; 209 pipelines queued (5491 ms building), 207 published (198 within the wait); 0 lookups found the queue full
+Pipeline skip: 32 draws skipped so far; 201 pipelines queued (97 ms building), 201 published (198 within the wait); 0 lookups found the queue full
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 129 so far)
-Pipeline fast-first: 3 fast builds (3 graphics, 0 compute; draws waited 565.9 ms), 3 optimized swaps (worker 7.7 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 100 new pipelines seen; built optimized as usual: 96 driver-cache hits (probe 40.3 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (first 100 pipelines)
-KYTY_EVENT: shader-compile-idle frame=3840 t=69.763 builds=259 idle_since=66.756
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 55882/s spin 490.1 ms/s parks 427/s | recorder: waits 62302/s spin 402.8 ms/s parks 1489/s | commit-head: waits 422/s spin 4.5 ms/s parks 0/s | recorder-drain: waits 65/s spin 0.5 ms/s parks 0/s | resolver: waits 665/s spin 2.2 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-DispatchOverlap 10s (off): 44729 direct dispatches, 11406 unordered pairs (25.5%), 0 overlapped, 1547 indirect (0 empty skipped)
-DrawPrep 10s: 664454 committed from a prepared slot, 6927 fell back to the serial path; unclean=404 backing=3545 shadermap=45 certunclean=2933
-DrawPrep plans 10s: 666852 plans committed, 663874 used; pipelines: 661066 taken, 2801 abstained, 35 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=1362 key=0 absent=1439
-PrepStats 10s: tsc 3400 MHz | heads 67539/s ready 99.3% waited 0.6% (4.30 ms/s) self 0.2% (2.20 ms/s) | lead avg 235.8 us hist 1140/3603/19288/475969/164358/6017 | occupancy 30.0 | workers 67411 slots/s 12.45 us/slot busy 839 spin 208 park 9201 ms/s parks 7584/s | w1:27635/s,11.59us,b320,s84,p595,n3165 w2:23911/s,12.06us,b288,s69,p642,n2443 w3:11735/s,13.28us,b156,s40,p1077,n1374 w4:4130/s,18.10us,b75,s15,p6887,n601
-PrepStats cp idle 10s: starved 2.09 ms/s (620/s) | outside slices: empty 0.00 blocked 10.58 fence 255.72 nowork 11.98 ms/s
-PrepStats spin 10s: workers 208 sequencer 516 recorder 433 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 4 of 16 lps, busy 1.70 cores
-DrawRun 10s (on): 672743 draws, 620903 eligible, 470353 key matches, 496581 continued (73.8%), 2663 late fallbacks; misses: activity=3868 command=3852 validation=193 images=2663 (activity by service command=3545 submission resume=323); verify 0 checks, 0 mismatches; 6225 alias-excluded, 52044 acquisitions reused, 62591 dynamic re-emitted, 395084 partial pushes, 0 depth-promotions excluded, 18178 deferred; writes: 73916 records, 57615 continued; recall: 39672 matches, 29356 recalled, 2196 sets missed; image epoch: 640698 skips, verify 0 checks, 0 mismatches; targets: 33763 kept, 646 late; pipeswap: 34141 matches, 33548 swapped, 0 incompatible
+Pipeline fast-first: 0 fast builds (0 graphics, 0 compute; draws waited 0.0 ms), 0 optimized swaps (worker 0.0 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 100 new pipelines seen; built optimized as usual: 99 driver-cache hits (probe 39.9 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (first 100 pipelines)
+CP wait journal: 327680 self-label waits passed without stopping the parse
+KYTY_EVENT: shader-compile-idle frame=2658 t=48.964 builds=259 idle_since=45.958
+SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 54397/s spin 510.9 ms/s parks 397/s | recorder: waits 59980/s spin 424.9 ms/s parks 1550/s | commit-head: waits 480/s spin 5.6 ms/s parks 0/s | recorder-drain: waits 63/s spin 0.5 ms/s parks 0/s | resolver: waits 612/s spin 2.2 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+DispatchOverlap 10s (off): 41630 direct dispatches, 11073 unordered pairs (26.6%), 0 overlapped, 1431 indirect (0 empty skipped)
+DrawPrep 10s: 633625 committed from a prepared slot, 3557 fell back to the serial path; unclean=367 backing=3187 shadermap=3
+DrawPrep plans 10s: 633129 plans committed, 633126 used; pipelines: 630325 taken, 2777 abstained, 24 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=1338 key=0 absent=1439
+PrepStats 10s: tsc 3400 MHz | heads 64075/s ready 99.2% waited 0.7% (5.34 ms/s) self 0.2% (1.29 ms/s) | lead avg 261.7 us hist 1217/4048/16011/407181/200712/6232 | occupancy 30.3 | workers 63961 slots/s 13.06 us/slot busy 836 spin 214 park 10865 ms/s parks 8010/s | w1:26525/s,12.62us,b335,s90,p575,n3486 w2:23336/s,12.80us,b299,s75,p627,n2757 w3:12744/s,13.77us,b175,s44,p4746,n1533 w4:1356/s,19.62us,b27,s6,p4917,n234
+PrepStats cp idle 10s: starved 2.02 ms/s (556/s) | outside slices: empty 0.00 blocked 7.05 fence 260.59 nowork 2.77 ms/s
+PrepStats spin 10s: workers 214 sequencer 542 recorder 456 ms/s
+PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 3 of 16 lps, busy 1.36 cores
+DrawRun 10s (on): 638520 draws, 593014 eligible, 448789 key matches, 474225 continued (74.3%), 2732 late fallbacks; misses: activity=3645 command=4671 images=2732 (activity by service command=3325 submission resume=320); verify 0 checks, 0 mismatches; 5652 alias-excluded, 48921 acquisitions reused, 61230 dynamic re-emitted, 375352 partial pushes, 0 depth-promotions excluded, 16570 deferred; writes: 74313 records, 57433 continued; recall: 38495 matches, 28393 recalled, 1777 sets missed; image epoch: 612979 skips, verify 0 checks, 0 mismatches; targets: 33065 kept, 669 late; pipeswap: 33752 matches, 33160 swapped, 0 incompatible
+CommitEpochFast 10s: written bindings 102400, accepted 86442 (84.4%), records 15928 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 175750, verify 0 checks, 0 mismatches, 0 races
+TrackerResync: host protection of GPU memory 0x000000033d6e0000 +0x4000 replaced and resynced (8 so far)
 MRT split: draw #4096 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-TrackerResync: host protection of GPU memory 0x000000033d758000 +0x4000 replaced and resynced (8 so far)
-CommitEpochFast 10s: written bindings 151552, accepted 132101 (87.2%), records 19403 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 150237, verify 0 checks, 0 mismatches, 0 races
-CP wait journal: 524288 self-label waits passed without stopping the parse
-Vulkan pipeline cache: saved 47069598 bytes to _PipelineCache\PPSA21567.bin (periodic, serialize 14.9 ms, write 62.3 ms)
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 132000/s spin 858.3 ms/s parks 211/s | recorder: waits 133479/s spin 765.9 ms/s parks 1203/s | commit-head: waits 112/s spin 2.7 ms/s parks 0/s | recorder-drain: waits 92/s spin 0.2 ms/s parks 0/s | resolver: waits 319/s spin 1.1 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+Vulkan pipeline cache: saved 47069598 bytes to _PipelineCache\PPSA21567.bin (periodic, serialize 34.0 ms, write 78.5 ms)
 AstroHybrid OPT_1: 4096 settled spans skipped host_lock
+Pipeline fast-first: 0 fast builds (0 graphics, 0 compute; draws waited 0.0 ms), 0 optimized swaps (worker 0.0 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 109 new pipelines seen; built optimized as usual: 109 driver-cache hits (probe 41.2 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (60 s report)
+SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 122687/s spin 860.0 ms/s parks 220/s | recorder: waits 124343/s spin 759.9 ms/s parks 1458/s | commit-head: waits 155/s spin 3.5 ms/s parks 0/s | recorder-drain: waits 85/s spin 0.2 ms/s parks 0/s | resolver: waits 296/s spin 1.0 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+DispatchOverlap 10s (off): 50076 direct dispatches, 25060 unordered pairs (50.0%), 0 overlapped, 1498 indirect (0 empty skipped)
+DrawPrep 10s: 1260568 committed from a prepared slot, 2573 fell back to the serial path; unclean=214 backing=2359
+DrawPrep plans 10s: 1260289 plans committed, 1260289 used; pipelines: 1255986 taken, 4301 abstained, 2 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=4301 key=0 absent=0
+PrepStats 10s: tsc 3400 MHz | heads 126501/s ready 99.8% waited 0.1% (3.64 ms/s) self 0.0% (0.42 ms/s) | lead avg 209.1 us hist 210/1038/8707/904217/347774/1270 | occupancy 31.0 | workers 126451 slots/s 12.55 us/slot busy 1587 spin 457 park 1973 ms/s parks 16198/s | w1:45711/s,11.83us,b541,s171,p288,n6224 w2:40751/s,12.00us,b489,s146,p365,n4918 w3:31033/s,12.69us,b394,s104,p502,n3559 w4:8956/s,18.25us,b163,s36,p818,n1498
+PrepStats cp idle 10s: starved 1.09 ms/s (300/s) | outside slices: empty 0.00 blocked 0.00 fence 0.00 nowork 0.00 ms/s
+PrepStats spin 10s: workers 457 sequencer 860 recorder 759 ms/s
+PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 4 of 16 lps, busy 1.69 cores
+DrawRun 10s (on): 1267442 draws, 1186380 eligible, 899932 key matches, 955574 continued (75.4%), 1912 late fallbacks; misses: activity=5545 command=8461 images=1912 (activity by service command=4772 submission resume=773); verify 0 checks, 0 mismatches; 2142 alias-excluded, 101688 acquisitions reused, 131839 dynamic re-emitted, 759989 partial pushes, 0 depth-promotions excluded, 16787 deferred; writes: 170827 records, 132497 continued; recall: 84658 matches, 63069 recalled, 5332 sets missed; image epoch: 1255724 skips, verify 0 checks, 0 mismatches; targets: 71040 kept, 17 late; pipeswap: 69648 matches, 68777 swapped, 0 incompatible
+Kyty submit waits: last 60 s, 4028 batches waited on the host for texture staging copies or upload DMA submits, 1134.49 ms in total, longest 24.00 ms
+Kyty BDA passes: last 60 s, per frame: idle 0.0, hot runs 2.0 (0.00 MB), dirty log 4.5 (7.18 MB), full scan 0.17 (1.19 MB)
+Kyty fault cost: last 60 s, 48.6 fps: 38 faults/frame at 113.6 us in the handler (4.29 ms/frame); protect 58 calls/frame at 8.0 us (64 pages/call); unprotect 25 calls/frame at 17.2 us (135 pages/call); model 38.1 us/fault, 9.6 us/call, tightening 5.9 us beyond its pages, slow level 1
+CP wait journal: 393216 self-label waits passed without stopping the parse
+CommitEpochFast 10s: written bindings 217088, accepted 192621 (88.7%), records 24394 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 379873, verify 0 checks, 0 mismatches, 0 races
 MRT split: draw #8192 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-DispatchOverlap 10s (off): 53352 direct dispatches, 27646 unordered pairs (51.8%), 0 overlapped, 1596 indirect (0 empty skipped)
-DrawPrep 10s: 1333795 committed from a prepared slot, 2727 fell back to the serial path; unclean=227 backing=2500
-DrawPrep plans 10s: 1333528 plans committed, 1333528 used; pipelines: 1328967 taken, 4560 abstained, 1 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=4560 key=0 absent=0
-PrepStats 10s: tsc 3400 MHz | heads 133870/s ready 99.9% waited 0.1% (2.79 ms/s) self 0.0% (0.35 ms/s) | lead avg 197.6 us hist 76/393/7033/990624/338458/596 | occupancy 30.8 | workers 133817 slots/s 12.29 us/slot busy 1645 spin 492 park 1863 ms/s parks 17170/s | w1:48358/s,11.17us,b540,s178,p282,n6235 w2:43131/s,11.33us,b488,s154,p358,n5021 w3:29128/s,13.04us,b380,s109,p511,n3836 w4:13199/s,17.91us,b236,s51,p712,n2079
-PrepStats cp idle 10s: starved 1.09 ms/s (317/s) | outside slices: empty 0.00 blocked 0.00 fence 0.00 nowork 0.00 ms/s
-PrepStats spin 10s: workers 492 sequencer 859 recorder 766 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 4 of 16 lps, busy 1.56 cores
-DrawRun 10s (on): 1341082 draws, 1257383 eligible, 957744 key matches, 1015123 continued (75.7%), 2030 late fallbacks; misses: activity=5751 command=8249 images=2030 (activity by service command=4964 submission resume=787); verify 0 checks, 0 mismatches; 2248 alias-excluded, 106814 acquisitions reused, 135678 dynamic re-emitted, 808947 partial pushes, 0 depth-promotions excluded, 17728 deferred; writes: 180728 records, 141357 continued; recall: 87554 matches, 65188 recalled, 5609 sets missed; image epoch: 1327147 skips, verify 0 checks, 0 mismatches; targets: 73567 kept, 17 late; pipeswap: 71379 matches, 70498 swapped, 0 incompatible
-CommitEpochFast 10s: written bindings 229376, accepted 203670 (88.8%), records 25629 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 402183, verify 0 checks, 0 mismatches, 0 races
-Pipeline skip: 83 draws skipped so far; 409 pipelines queued (5547 ms building), 407 published (396 within the wait); 0 lookups found the queue full
+Pipeline skip: 36 draws skipped so far; 417 pipelines queued (166 ms building), 417 published (412 within the wait); 0 lookups found the queue full
+SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 129426/s spin 855.3 ms/s parks 226/s | recorder: waits 130632/s spin 750.4 ms/s parks 1389/s | commit-head: waits 120/s spin 3.9 ms/s parks 0/s | recorder-drain: waits 97/s spin 0.3 ms/s parks 0/s | resolver: waits 327/s spin 1.1 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+DispatchOverlap 10s (off): 54793 direct dispatches, 27432 unordered pairs (50.1%), 0 overlapped, 1641 indirect (0 empty skipped)
+DrawPrep 10s: 1317282 committed from a prepared slot, 2808 fell back to the serial path; unclean=234 backing=2574
+DrawPrep plans 10s: 1316992 plans committed, 1316992 used; pipelines: 1312195 taken, 4795 abstained, 2 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=4794 key=0 absent=1
+PrepStats 10s: tsc 3400 MHz | heads 132219/s ready 99.9% waited 0.1% (3.96 ms/s) self 0.0% (0.43 ms/s) | lead avg 200.1 us hist 83/420/5939/958878/354601/776 | occupancy 30.9 | workers 132160 slots/s 12.36 us/slot busy 1634 spin 479 park 1887 ms/s parks 17752/s | w1:45461/s,11.53us,b524,s171,p304,n6510 w2:41221/s,11.53us,b475,s146,p379,n5072 w3:32105/s,12.29us,b395,s110,p496,n3888 w4:13374/s,17.90us,b239,s53,p708,n2281
+PrepStats cp idle 10s: starved 1.11 ms/s (329/s) | outside slices: empty 0.00 blocked 0.00 fence 0.00 nowork 0.00 ms/s
+PrepStats spin 10s: workers 479 sequencer 855 recorder 750 ms/s
+PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 4 of 16 lps, busy 1.66 cores
+DrawRun 10s (on): 1324884 draws, 1251573 eligible, 937938 key matches, 1003008 continued (75.7%), 1713 late fallbacks; misses: activity=7686 command=7786 images=1713 (activity by service command=6804 submission resume=882); verify 0 checks, 0 mismatches; 1668 alias-excluded, 114113 acquisitions reused, 144339 dynamic re-emitted, 778495 partial pushes, 0 depth-promotions excluded, 16406 deferred; writes: 184346 records, 142721 continued; recall: 90472 matches, 64924 recalled, 6354 sets missed; image epoch: 1331310 skips, verify 0 checks, 0 mismatches; targets: 77901 kept, 22 late; pipeswap: 80542 matches, 79425 swapped, 0 incompatible
+CommitEpochFast 10s: written bindings 233472, accepted 206083 (88.3%), records 27310 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 471286, verify 0 checks, 0 mismatches, 0 races
 MRT split: draw #12288 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-CP wait journal: 589824 self-label waits passed without stopping the parse
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 130594/s spin 858.7 ms/s parks 216/s | recorder: waits 131874/s spin 762.3 ms/s parks 1272/s | commit-head: waits 132/s spin 3.3 ms/s parks 0/s | recorder-drain: waits 98/s spin 0.3 ms/s parks 0/s | resolver: waits 330/s spin 1.1 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-DispatchOverlap 10s (off): 55736 direct dispatches, 28837 unordered pairs (51.7%), 0 overlapped, 1669 indirect (0 empty skipped)
-DrawPrep 10s: 1333319 committed from a prepared slot, 2865 fell back to the serial path; unclean=238 backing=2627
-DrawPrep plans 10s: 1333043 plans committed, 1333043 used; pipelines: 1328161 taken, 4880 abstained, 2 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=4879 key=0 absent=1
-PrepStats 10s: tsc 3400 MHz | heads 133856/s ready 99.9% waited 0.1% (3.31 ms/s) self 0.0% (0.42 ms/s) | lead avg 196.6 us hist 101/653/7468/974753/353137/612 | occupancy 30.8 | workers 133807 slots/s 12.13 us/slot busy 1623 spin 483 park 1894 ms/s parks 17431/s | w1:48958/s,10.95us,b536,s177,p286,n6374 w2:44980/s,10.89us,b490,s152,p358,n5048 w3:28262/s,13.39us,b378,s106,p516,n3949 w4:11606/s,18.86us,b219,s47,p734,n2060
-PrepStats cp idle 10s: starved 1.13 ms/s (332/s) | outside slices: empty 0.00 blocked 0.00 fence 0.00 nowork 0.00 ms/s
-PrepStats spin 10s: workers 483 sequencer 859 recorder 762 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 4 of 16 lps, busy 1.61 cores
-DrawRun 10s (on): 1341063 draws, 1266866 eligible, 952148 key matches, 1015611 continued (75.7%), 1765 late fallbacks; misses: activity=7922 command=7873 images=1765 (activity by service command=7093 submission resume=829); verify 0 checks, 0 mismatches; 1636 alias-excluded, 114468 acquisitions reused, 143841 dynamic re-emitted, 791180 partial pushes, 0 depth-promotions excluded, 16382 deferred; writes: 186909 records, 145247 continued; recall: 91633 matches, 65642 recalled, 6405 sets missed; image epoch: 1343824 skips, verify 0 checks, 0 mismatches; targets: 77432 kept, 18 late; pipeswap: 79258 matches, 78209 swapped, 0 incompatible
-CommitEpochFast 10s: written bindings 237568, accepted 209706 (88.3%), records 27781 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 487225, verify 0 checks, 0 mismatches, 0 races
+CP wait journal: 458752 self-label waits passed without stopping the parse
+Pipeline skip: 36 draws skipped so far; 418 pipelines queued (166 ms building), 418 published (413 within the wait); 0 lookups found the queue full
+SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 131126/s spin 852.9 ms/s parks 236/s | recorder: waits 132127/s spin 750.9 ms/s parks 1354/s | commit-head: waits 114/s spin 3.5 ms/s parks 0/s | recorder-drain: waits 97/s spin 0.3 ms/s parks 0/s | resolver: waits 327/s spin 1.1 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
 MRT split: draw #16384 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-Pipeline skip: 83 draws skipped so far; 410 pipelines queued (5547 ms building), 408 published (397 within the wait); 0 lookups found the queue full
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 132283/s spin 856.5 ms/s parks 216/s | recorder: waits 134139/s spin 763.4 ms/s parks 1259/s | commit-head: waits 142/s spin 3.1 ms/s parks 0/s | recorder-drain: waits 96/s spin 0.3 ms/s parks 0/s | resolver: waits 322/s spin 1.1 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+DispatchOverlap 10s (off): 54012 direct dispatches, 27044 unordered pairs (50.1%), 0 overlapped, 1614 indirect (0 empty skipped)
+DrawPrep 10s: 1340862 committed from a prepared slot, 2760 fell back to the serial path; unclean=230 backing=2530
+DrawPrep plans 10s: 1340551 plans committed, 1340551 used; pipelines: 1335830 taken, 4721 abstained, 0 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=4717 key=0 absent=4
+PrepStats 10s: tsc 3400 MHz | heads 134592/s ready 99.9% waited 0.1% (3.54 ms/s) self 0.0% (0.42 ms/s) | lead avg 196.8 us hist 72/328/6526/1003620/332418/1322 | occupancy 30.9 | workers 134543 slots/s 11.89 us/slot busy 1600 spin 483 park 1918 ms/s parks 17186/s | w1:46633/s,11.16us,b520,s175,p305,n6422 w2:42687/s,11.04us,b471,s148,p381,n4946 w3:32547/s,11.90us,b387,s111,p502,n3748 w4:12676/s,17.43us,b221,s49,p730,n2070
+PrepStats cp idle 10s: starved 1.11 ms/s (324/s) | outside slices: empty 0.00 blocked 0.00 fence 0.00 nowork 0.00 ms/s
+PrepStats spin 10s: workers 483 sequencer 853 recorder 752 ms/s
+PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 4 of 16 lps, busy 1.72 cores
+DrawRun 10s (on): 1348339 draws, 1273059 eligible, 957430 key matches, 1026493 continued (76.1%), 1573 late fallbacks; misses: activity=6636 command=8156 images=1573 (activity by service command=5743 submission resume=893); verify 0 checks, 0 mismatches; 1526 alias-excluded, 116702 acquisitions reused, 145703 dynamic re-emitted, 815376 partial pushes, 0 depth-promotions excluded, 15062 deferred; writes: 181734 records, 139921 continued; recall: 88030 matches, 62930 recalled, 4740 sets missed; image epoch: 1357076 skips, verify 0 checks, 0 mismatches; targets: 78428 kept, 38 late; pipeswap: 83855 matches, 82795 swapped, 0 incompatible
 PLAY: SubLevelLocator sublevel_locator_veg_chibi [03E392BA-41D8-DB7E-67D7-0AB3A537B83E], state changed 6->7
-DispatchOverlap 10s (off): 53542 direct dispatches, 27752 unordered pairs (51.8%), 0 overlapped, 1600 indirect (0 empty skipped)
-DrawPrep 10s: 1349329 committed from a prepared slot, 2739 fell back to the serial path; unclean=228 backing=2511
-DrawPrep plans 10s: 1349054 plans committed, 1349054 used; pipelines: 1344352 taken, 4702 abstained, 0 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=4698 key=0 absent=4
-PrepStats 10s: tsc 3400 MHz | heads 135425/s ready 99.9% waited 0.1% (3.15 ms/s) self 0.0% (0.38 ms/s) | lead avg 194.4 us hist 180/790/8792/1007481/334039/1145 | occupancy 30.8 | workers 135375 slots/s 11.66 us/slot busy 1578 spin 474 park 1948 ms/s parks 16335/s | w1:50557/s,10.61us,b536,s178,p286,n6138 w2:44891/s,10.76us,b483,s151,p366,n4844 w3:29786/s,12.82us,b382,s106,p513,n3712 w4:10140/s,17.42us,b177,s40,p784,n1641
-PrepStats cp idle 10s: starved 1.12 ms/s (319/s) | outside slices: empty 0.00 blocked 0.00 fence 0.00 nowork 0.00 ms/s
-PrepStats spin 10s: workers 474 sequencer 854 recorder 762 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 4 of 16 lps, busy 1.63 cores
-DrawRun 10s (on): 1356766 draws, 1280819 eligible, 968186 key matches, 1036666 continued (76.4%), 1517 late fallbacks; misses: activity=6298 command=7953 images=1517 (activity by service command=5413 submission resume=885); verify 0 checks, 0 mismatches; 1582 alias-excluded, 115340 acquisitions reused, 142782 dynamic re-emitted, 825312 partial pushes, 0 depth-promotions excluded, 14829 deferred; writes: 180266 records, 140319 continued; recall: 85756 matches, 61106 recalled, 4784 sets missed; image epoch: 1361392 skips, verify 0 checks, 0 mismatches; targets: 77133 kept, 40 late; pipeswap: 82731 matches, 81695 swapped, 0 incompatible
-CP wait journal: 655360 self-label waits passed without stopping the parse
-CommitEpochFast 10s: written bindings 229376, accepted 204384 (89.1%), records 24917 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 370791, verify 0 checks, 0 mismatches, 0 races
-Pipeline skip: 83 draws skipped so far; 411 pipelines queued (5549 ms building), 409 published (398 within the wait); 0 lookups found the queue full
+CommitEpochFast 10s: written bindings 229376, accepted 202986 (88.5%), records 26312 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 450476, verify 0 checks, 0 mismatches, 0 races
+Pipeline skip: 36 draws skipped so far; 419 pipelines queued (167 ms building), 419 published (414 within the wait); 0 lookups found the queue full
+CP wait journal: 524288 self-label waits passed without stopping the parse
+Pipeline skip: 36 draws skipped so far; 426 pipelines queued (168 ms building), 426 published (421 within the wait); 0 lookups found the queue full
 AstroHybrid OPT_1: 8192 settled spans skipped host_lock
-Pipeline skip: 83 draws skipped so far; 416 pipelines queued (5549 ms building), 414 published (403 within the wait); 0 lookups found the queue full
 MRT split: draw #20480 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 131457/s spin 852.5 ms/s parks 220/s | recorder: waits 132752/s spin 760.2 ms/s parks 1189/s | commit-head: waits 114/s spin 3.3 ms/s parks 0/s | recorder-drain: waits 94/s spin 0.3 ms/s parks 0/s | resolver: waits 317/s spin 1.1 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-Pipeline skip: 83 draws skipped so far; 419 pipelines queued (5550 ms building), 417 published (406 within the wait); 0 lookups found the queue full
-DispatchOverlap 10s (off): 53861 direct dispatches, 27068 unordered pairs (50.3%), 0 overlapped, 1613 indirect (0 empty skipped)
-DrawPrep 10s: 1335645 committed from a prepared slot, 2762 fell back to the serial path; unclean=229 backing=2533
-DrawPrep plans 10s: 1335394 plans committed, 1335394 used; pipelines: 1330650 taken, 4744 abstained, 0 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=4712 key=0 absent=32
-PrepStats 10s: tsc 3400 MHz | heads 134073/s ready 99.9% waited 0.1% (3.34 ms/s) self 0.0% (0.37 ms/s) | lead avg 199.8 us hist 72/311/5988/981323/350611/997 | occupancy 30.8 | workers 134024 slots/s 11.86 us/slot busy 1589 spin 496 park 1915 ms/s parks 17462/s | w1:49477/s,10.72us,b530,s182,p288,n6391 w2:44107/s,10.80us,b476,s155,p368,n5106 w3:28585/s,12.98us,b371,s109,p520,n3921 w4:11855/s,17.83us,b211,s49,p740,n2045
-PrepStats cp idle 10s: starved 1.11 ms/s (321/s) | outside slices: empty 0.00 blocked 0.00 fence 0.00 nowork 0.00 ms/s
-PrepStats spin 10s: workers 496 sequencer 856 recorder 762 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 4 of 16 lps, busy 1.64 cores
-DrawRun 10s (on): 1343119 draws, 1267099 eligible, 943719 key matches, 1022411 continued (76.1%), 1390 late fallbacks; misses: activity=6583 command=7490 images=1390 (activity by service command=5476 submission resume=1107); verify 0 checks, 0 mismatches; 5633 alias-excluded, 118571 acquisitions reused, 142804 dynamic re-emitted, 812077 partial pushes, 0 depth-promotions excluded, 21216 deferred; writes: 185212 records, 155372 continued; recall: 75745 matches, 51393 recalled, 4050 sets missed; image epoch: 1345447 skips, verify 0 checks, 0 mismatches; targets: 79250 kept, 60 late; pipeswap: 92765 matches, 91444 swapped, 0 incompatible
-CP wait journal: 720896 self-label waits passed without stopping the parse
-Pipeline skip: 83 draws skipped so far; 421 pipelines queued (5551 ms building), 419 published (408 within the wait); 0 lookups found the queue full
-CommitEpochFast 10s: written bindings 217088, accepted 191027 (88.0%), records 25992 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 345718, verify 0 checks, 0 mismatches, 0 races
+SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 130360/s spin 842.3 ms/s parks 246/s | recorder: waits 132030/s spin 743.8 ms/s parks 1301/s | commit-head: waits 107/s spin 3.9 ms/s parks 0/s | recorder-drain: waits 91/s spin 0.2 ms/s parks 0/s | resolver: waits 314/s spin 1.0 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+DispatchOverlap 10s (off): 52656 direct dispatches, 26150 unordered pairs (49.7%), 0 overlapped, 1575 indirect (0 empty skipped)
+DrawPrep 10s: 1323680 committed from a prepared slot, 2712 fell back to the serial path; unclean=225 backing=2487
+DrawPrep plans 10s: 1323421 plans committed, 1323421 used; pipelines: 1318756 taken, 4664 abstained, 1 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=4630 key=0 absent=34
+PrepStats 10s: tsc 3400 MHz | heads 132870/s ready 99.9% waited 0.1% (4.08 ms/s) self 0.0% (0.38 ms/s) | lead avg 200.5 us hist 106/385/6900/985767/331799/2299 | occupancy 30.9 | workers 132819 slots/s 11.89 us/slot busy 1580 spin 476 park 1944 ms/s parks 16914/s | w1:46124/s,11.22us,b517,s172,p311,n6336 w2:42134/s,11.17us,b471,s146,p383,n4915 w3:32876/s,11.94us,b393,s111,p496,n3735 w4:11685/s,17.04us,b199,s47,p754,n1929
+PrepStats cp idle 10s: starved 1.06 ms/s (317/s) | outside slices: empty 0.00 blocked 0.00 fence 0.00 nowork 0.00 ms/s
+PrepStats spin 10s: workers 476 sequencer 842 recorder 743 ms/s
+PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 4 of 16 lps, busy 1.65 cores
+DrawRun 10s (on): 1331022 draws, 1257069 eligible, 936922 key matches, 1015681 continued (76.3%), 1322 late fallbacks; misses: activity=6074 command=7430 images=1322 (activity by service command=4990 submission resume=1084); verify 0 checks, 0 mismatches; 4993 alias-excluded, 118022 acquisitions reused, 143921 dynamic re-emitted, 806751 partial pushes, 0 depth-promotions excluded, 20021 deferred; writes: 183565 records, 152095 continued; recall: 77536 matches, 53016 recalled, 3879 sets missed; image epoch: 1340367 skips, verify 0 checks, 0 mismatches; targets: 79344 kept, 65 late; pipeswap: 92263 matches, 90944 swapped, 0 incompatible
+CommitEpochFast 10s: written bindings 229376, accepted 203373 (88.7%), records 25927 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 317159, verify 0 checks, 0 mismatches, 0 races
+CP wait journal: 589824 self-label waits passed without stopping the parse
+Pipeline skip: 36 draws skipped so far; 427 pipelines queued (168 ms building), 427 published (422 within the wait); 0 lookups found the queue full
+SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 105627/s spin 768.4 ms/s parks 381/s | recorder: waits 110037/s spin 668.3 ms/s parks 1605/s | commit-head: waits 127/s spin 4.8 ms/s parks 0/s | recorder-drain: waits 118/s spin 0.5 ms/s parks 0/s | resolver: waits 486/s spin 1.8 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+Pipeline skip: 36 draws skipped so far; 428 pipelines queued (170 ms building), 428 published (423 within the wait); 0 lookups found the queue full
+DispatchOverlap 10s (off): 55190 direct dispatches, 20570 unordered pairs (37.3%), 0 overlapped, 1685 indirect (0 empty skipped)
+DrawPrep 10s: 1050235 committed from a prepared slot, 4054 fell back to the serial path; unclean=359 backing=3695
+DrawPrep plans 10s: 1049765 plans committed, 1049765 used; pipelines: 1046633 taken, 3131 abstained, 1 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=3125 key=0 absent=6
+PrepStats 10s: tsc 3400 MHz | heads 105680/s ready 99.8% waited 0.1% (4.97 ms/s) self 0.1% (0.75 ms/s) | lead avg 216.4 us hist 202/647/9705/743454/296483/4758 | occupancy 30.5 | workers 105582 slots/s 12.10 us/slot busy 1277 spin 372 park 1914 ms/s parks 13634/s | w1:39290/s,11.50us,b452,s141,p407,n5377 w2:35141/s,11.56us,b406,s118,p476,n4108 w3:23991/s,12.09us,b290,s83,p627,n2856 w4:7160/s,18.06us,b129,s30,p405,n1293
+PrepStats cp idle 10s: starved 2.08 ms/s (531/s) | outside slices: empty 0.00 blocked 0.00 fence 17.25 nowork 0.22 ms/s
+PrepStats spin 10s: workers 372 sequencer 748 recorder 648 ms/s
+PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 3 of 16 lps, busy 0.79 cores
+DrawRun 10s (on): 1057414 draws, 984279 eligible, 691778 key matches, 769807 continued (72.8%), 1053 late fallbacks; misses: activity=6292 command=5467 images=1053 (activity by service command=5499 submission resume=793); verify 0 checks, 0 mismatches; 5592 alias-excluded, 108158 acquisitions reused, 127607 dynamic re-emitted, 600663 partial pushes, 0 depth-promotions excluded, 21521 deferred; writes: 132229 records, 112514 continued; recall: 62316 matches, 39413 recalled, 4684 sets missed; image epoch: 1045758 skips, verify 0 checks, 0 mismatches; targets: 66049 kept, 62 late; pipeswap: 89788 matches, 88278 swapped, 0 incompatible
+CommitEpochFast 10s: written bindings 167936, accepted 145212 (86.5%), records 22677 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 351729, verify 0 checks, 0 mismatches, 0 races
+CP wait journal: 655360 self-label waits passed without stopping the parse
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 257 so far)
-Pipeline fast-first: 3 fast builds (3 graphics, 0 compute; draws waited 565.9 ms), 3 optimized swaps (worker 7.7 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 139 new pipelines seen; built optimized as usual: 136 driver-cache hits (probe 50.9 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (60 s report)
-SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 74036/s spin 617.2 ms/s parks 506/s | recorder: waits 80218/s spin 523.1 ms/s parks 1690/s | commit-head: waits 243/s spin 4.4 ms/s parks 0/s | recorder-drain: waits 133/s spin 0.9 ms/s parks 0/s | resolver: waits 659/s spin 2.4 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
-DispatchOverlap 10s (off): 50049 direct dispatches, 12304 unordered pairs (24.6%), 0 overlapped, 1569 indirect (0 empty skipped)
-Kyty submit waits: last 60 s, 4014 batches waited on the host for texture staging copies or upload DMA submits, 2251.27 ms in total, longest 37.95 ms
-Kyty BDA passes: last 60 s, per frame: idle 0.0, hot runs 5.1 (0.00 MB), dirty log 5.8 (12.65 MB), full scan 0.50 (7.31 MB)
-Kyty fault cost: last 60 s, 29.3 fps: 138 faults/frame at 60.4 us in the handler (8.33 ms/frame); protect 97 calls/frame at 8.2 us (62 pages/call); unprotect 55 calls/frame at 14.5 us (105 pages/call); model 63.2 us/fault, 14.9 us/call, tightening 14.0 us beyond its pages, slow level 1
-DrawPrep 10s: 793705 committed from a prepared slot, 4652 fell back to the serial path; unclean=431 backing=4221
-DrawPrep plans 10s: 793020 plans committed, 793020 used; pipelines: 791846 taken, 1173 abstained, 1 busy, 0 refused at commit
-DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=1169 key=0 absent=4
-PrepStats 10s: tsc 3400 MHz | heads 80261/s ready 99.5% waited 0.3% (4.47 ms/s) self 0.2% (1.17 ms/s) | lead avg 227.1 us hist 559/1838/19310/564545/204533/7952 | occupancy 30.0 | workers 80119 slots/s 11.57 us/slot busy 927 spin 229 park 2844 ms/s parks 8195/s | w1:35168/s,11.09us,b390,s98,p511,n3568 w2:31500/s,11.31us,b356,s83,p561,n2844 w3:11726/s,12.76us,b150,s41,p810,n1480 w4:1724/s,17.79us,b31,s7,p962,n302
-PrepStats cp idle 10s: starved 2.40 ms/s (660/s) | outside slices: empty 0.00 blocked 0.00 fence 23.69 nowork 1.16 ms/s
-PrepStats spin 10s: workers 229 sequencer 616 recorder 522 ms/s
-PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 4 of 16 lps, busy 1.61 cores
-DrawRun 10s (on): 799526 draws, 742939 eligible, 505591 key matches, 567484 continued (71.0%), 1094 late fallbacks; misses: activity=5797 command=4123 images=1094 (activity by service command=5290 submission resume=507); verify 0 checks, 0 mismatches; 4143 alias-excluded, 87196 acquisitions reused, 102094 dynamic re-emitted, 445173 partial pushes, 0 depth-promotions excluded, 14922 deferred; writes: 91396 records, 76322 continued; recall: 49957 matches, 31798 recalled, 3610 sets missed; image epoch: 778656 skips, verify 0 checks, 0 mismatches; targets: 47450 kept, 206 late; pipeswap: 71813 matches, 70513 swapped, 0 incompatible
-CP wait journal: 786432 self-label waits passed without stopping the parse
 MRT split: draw #24576 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-CommitEpochFast 10s: written bindings 135168, accepted 116359 (86.1%), records 18775 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 249207, verify 0 checks, 0 mismatches, 0 races
 AstroHybrid OPT_1: 12288 settled spans skipped host_lock
-Pipeline journal: 15 recorded this run; replay built 0 (0 from the pipeline list; 0.0 ms), skipped 795 known to the driver cache, 0 with modules not published, 0 failed, 0 beyond the driver cache limit, 0 not started; 15 of 560 pipelines created were not in the journal at start-up
-Compute prewarm: 71 requested, 71 built and published (102.6 ms), 0 dropped (a dispatch built it first), 0 failed; 0 requested ahead of their dispatch, 0 dispatches waited for one (0.0 ms)
-Pipeline fast-first: 3 fast builds (3 graphics, 0 compute; draws waited 565.9 ms), 3 optimized swaps (worker 7.7 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 140 new pipelines seen; built optimized as usual: 137 driver-cache hits (probe 50.9 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (exit)
-Vulkan pipeline cache: saved 47069598 bytes to _PipelineCache\PPSA21567.bin (exit, serialize 16.7 ms, write 64.9 ms)
+SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 77648/s spin 638.5 ms/s parks 572/s | recorder: waits 85257/s spin 538.7 ms/s parks 1887/s | commit-head: waits 209/s spin 5.3 ms/s parks 0/s | recorder-drain: waits 150/s spin 1.2 ms/s parks 0/s | resolver: waits 719/s spin 2.8 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+DispatchOverlap 10s (off): 57224 direct dispatches, 16862 unordered pairs (29.5%), 0 overlapped, 1585 indirect (0 empty skipped)
+DrawPrep 10s: 877492 committed from a prepared slot, 5083 fell back to the serial path; unclean=457 backing=4626
+DrawPrep plans 10s: 876816 plans committed, 876816 used; pipelines: 875795 taken, 1019 abstained, 2 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=1011 key=0 absent=8
+PrepStats 10s: tsc 3400 MHz | heads 88678/s ready 99.6% waited 0.2% (5.23 ms/s) self 0.1% (1.14 ms/s) | lead avg 219.9 us hist 270/801/15662/644857/214187/7869 | occupancy 30.0 | workers 88556 slots/s 11.49 us/slot busy 1017 spin 251 park 1732 ms/s parks 8758/s | w1:36501/s,11.30us,b413,s106,p482,n3850 w2:33449/s,11.31us,b378,s90,p532,n3015 w3:18607/s,12.17us,b226,s55,p718,n1893
+PrepStats cp idle 10s: starved 2.64 ms/s (677/s) | outside slices: empty 0.00 blocked 0.44 fence 87.12 nowork 0.72 ms/s
+PrepStats spin 10s: workers 251 sequencer 659 recorder 558 ms/s
+PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 3 of 16 lps, busy 1.54 cores
+DrawRun 10s (on): 883586 draws, 829826 eligible, 569413 key matches, 643755 continued (72.9%), 1257 late fallbacks; misses: activity=6458 command=4449 images=1257 (activity by service command=5926 submission resume=532); verify 0 checks, 0 mismatches; 189 alias-excluded, 96802 acquisitions reused, 117646 dynamic re-emitted, 513635 partial pushes, 0 depth-promotions excluded, 11809 deferred; writes: 109433 records, 92202 continued; recall: 57048 matches, 34048 recalled, 5033 sets missed; image epoch: 876169 skips, verify 0 checks, 0 mismatches; targets: 52483 kept, 226 late; pipeswap: 85249 matches, 83810 swapped, 0 incompatible
+CommitEpochFast 10s: written bindings 155648, accepted 133187 (85.6%), records 22439 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 300200, verify 0 checks, 0 mismatches, 0 races
+CP wait journal: 720896 self-label waits passed without stopping the parse
+MRT split: draw #28672 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+Pipeline skip: 36 draws skipped so far; 434 pipelines queued (172 ms building), 434 published (429 within the wait); 0 lookups found the queue full
+Pipeline fast-first: 0 fast builds (0 graphics, 0 compute; draws waited 0.0 ms), 0 optimized swaps (worker 0.0 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 116 new pipelines seen; built optimized as usual: 116 driver-cache hits (probe 42.4 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (60 s report)
+SpinBudget 10s: KYTY_SPIN_BUDGET=0 profile=0 legacy_gate=0 sites=0x3f short=2/-1us, gate open (closed 0.0% of the time, 0 closes), budget 16 lps, demand busy 0.0 spinning 0.0 idle-spinners 0.0 (window mean; busy 0.00 spin 0.00 cores), scan 0 threads 0 us avg 0 us max (0.000 ms/s) | sequencer: waits 113949/s spin 850.5 ms/s parks 283/s | recorder: waits 117330/s spin 736.2 ms/s parks 1611/s | commit-head: waits 117/s spin 4.2 ms/s parks 0/s | recorder-drain: waits 110/s spin 0.3 ms/s parks 0/s | resolver: waits 378/s spin 1.3 ms/s parks 0/s | worker: waits 0/s spin 0.0 ms/s parks 0/s
+DispatchOverlap 10s (off): 63613 direct dispatches, 31908 unordered pairs (50.2%), 0 overlapped, 1901 indirect (0 empty skipped)
+DrawPrep 10s: 1164704 committed from a prepared slot, 3264 fell back to the serial path; unclean=271 backing=2993
+DrawPrep plans 10s: 1164377 plans committed, 1164377 used; pipelines: 1158800 taken, 5576 abstained, 1 busy, 0 refused at commit
+DrawPrep plan abstains 10s: topology=0 index=0 restart=0 targets=5571 key=0 absent=5
+PrepStats 10s: tsc 3400 MHz | heads 117067/s ready 99.8% waited 0.1% (4.17 ms/s) self 0.1% (0.51 ms/s) | lead avg 222.9 us hist 85/378/7486/781993/377412/1602 | occupancy 30.7 | workers 117006 slots/s 12.39 us/slot busy 1450 spin 418 park 2939 ms/s parks 15630/s | w1:44170/s,11.90us,b526,s166,p309,n6445 w2:39620/s,11.95us,b474,s137,p389,n4879 w3:29862/s,13.08us,b391,s100,p509,n3646 w4:3354/s,17.78us,b60,s15,p1733,n661
+PrepStats cp idle 10s: starved 1.35 ms/s (382/s) | outside slices: empty 0.00 blocked 0.00 fence 0.00 nowork 0.00 ms/s
+PrepStats spin 10s: workers 418 sequencer 850 recorder 736 ms/s
+PrepStats lean 10s: parts 0x0 | digest hits 0/s misses 0/s uncacheable 0/s | verify 0 checks 0 mismatches (total) | adapt cap 3 of 16 lps, busy 1.45 cores
+DrawRun 10s (on): 1173539 draws, 1086579 eligible, 737816 key matches, 837588 continued (71.4%), 1782 late fallbacks; misses: activity=6849 command=6327 images=1782 (activity by service command=5977 submission resume=872); verify 0 checks, 0 mismatches; 667 alias-excluded, 130379 acquisitions reused, 153319 dynamic re-emitted, 604391 partial pushes, 0 depth-promotions excluded, 19526 deferred; writes: 131934 records, 113293 continued; recall: 67430 matches, 42131 recalled, 5355 sets missed; image epoch: 1177806 skips, verify 0 checks, 0 mismatches; targets: 86892 kept, 24 late; pipeswap: 112948 matches, 111197 swapped, 0 incompatible
+Kyty submit waits: last 60 s, 5024 batches waited on the host for texture staging copies or upload DMA submits, 2412.13 ms in total, longest 33.55 ms
+Kyty BDA passes: last 60 s, per frame: idle 0.0, hot runs 2.9 (0.00 MB), dirty log 7.8 (17.50 MB), full scan 0.54 (8.21 MB)
+Kyty fault cost: last 60 s, 29.7 fps: 171 faults/frame at 64.7 us in the handler (11.07 ms/frame); protect 115 calls/frame at 7.7 us (61 pages/call); unprotect 67 calls/frame at 14.7 us (103 pages/call); model 55.1 us/fault, 8.4 us/call, tightening 5.0 us beyond its pages, slow level 1
+CommitEpochFast 10s: written bindings 184320, accepted 153449 (83.3%), records 30779 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 581495, verify 0 checks, 0 mismatches, 0 races
+PLAY: SubLevelLocator sublevel_floating_platform [EF3A1735-4E11-071C-32E5-EE84CBE89FCB], state changed 6->7
+CP wait journal: 786432 self-label waits passed without stopping the parse
+MRT split: draw #32768 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+Pipeline skip: 36 draws skipped so far; 437 pipelines queued (174 ms building), 437 published (432 within the wait); 0 lookups found the queue full
+Pipeline journal: 0 recorded this run; replay built 0 (0 from the pipeline list; 0.0 ms), skipped 810 known to the driver cache, 0 with modules not published, 0 failed, 0 beyond the driver cache limit, 0 not started; 0 of 554 pipelines created were not in the journal at start-up
+Compute prewarm: 71 requested, 71 built and published (103.6 ms), 0 dropped (a dispatch built it first), 0 failed; 0 requested ahead of their dispatch, 0 dispatches waited for one (0.0 ms)
+Pipeline fast-first: 0 fast builds (0 graphics, 0 compute; draws waited 0.0 ms), 0 optimized swaps (worker 0.0 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 116 new pipelines seen; built optimized as usual: 116 driver-cache hits (probe 42.4 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (exit)
+Vulkan pipeline cache: saved 47069598 bytes to _PipelineCache\PPSA21567.bin (exit, serialize 9.2 ms, write 192.9 ms)
