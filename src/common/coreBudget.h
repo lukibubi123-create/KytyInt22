@@ -23,10 +23,10 @@
 // and a "Kyty core budget" line logs the budget whenever it changes. The spin gate and the
 // placement rules use the budget whenever their own switches are on.
 //
-// KYTY_CORE_BUDGET_PROFILE=1 (live, default off): the "budget profile". Every core-budget switch
-// left unset takes the profile's value: KYTY_CORE_BUDGET, KYTY_SPIN_BUDGET, KYTY_CPU_RESERVE_SCALE
-// and KYTY_DRAW_PREP_ADAPT. A switch set explicitly (also to 0) keeps its own value. Meant to become
-// the default later.
+// KYTY_CORE_BUDGET_PROFILE=1 (live, default off): the "budget profile". Every remaining
+// core-budget switch left unset takes the profile's value: KYTY_CORE_BUDGET, KYTY_CPU_RESERVE_SCALE
+// and KYTY_DRAW_PREP_ADAPT. KYTY_SPIN_BUDGET is independently default-on; set it to 0 to disable
+// it. A switch set explicitly (also to 0) keeps its own value.
 //
 // Hybrid CPUs (Intel P/E cores): the efficiency class of each processor (higher = faster class).
 // The budget counts the processors of the top class separately; the CP is never placed on a lower
