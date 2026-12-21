@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <cstring>
 
-// KYTY_DRAW_PREP_LEAN (live, default off): cheaper draw preparations with unchanged outputs, in
+// KYTY_DRAW_PREP_LEAN (live, default r): cheaper draw preparations with unchanged outputs, in
 // parts. 1 or "all" turns every part on; otherwise the value lists the parts by letter:
 //   d  shader code digest cache (codeDigestCache.h): a headerless shader's code digest is computed
 //      once per (address, size, publication epoch, shader map, backing mapping) instead of for
