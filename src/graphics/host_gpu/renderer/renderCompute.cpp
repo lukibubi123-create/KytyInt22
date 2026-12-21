@@ -98,17 +98,18 @@ static void DropProgramless(PipelineCache& cache) {
 static std::atomic<uint64_t> g_overlap_direct {0}, g_overlap_pairs {0}, g_overlap_taken {0},
     g_overlap_indirect {0}, g_overlap_empty_indirect {0};
 static Live::Switch g_skip_empty_indirect("KYTY_SKIP_EMPTY_INDIRECT", Live::ParseDefaultOn);
-// KYTY_INDIRECT_THREADS_GPU=1 (default off, live; GT7 fork 633e00962): DISPATCH_INDIRECT with the
-// thread-dimension initiator carries thread counts, not workgroup counts. The command processor
-// reads them on the CPU and dispatches directly, but the previous dispatch usually writes them on
-// the GPU, so each read drains the GPU. With the switch the dispatch stays indirect: the dispatch
-// guard's pass (dispatchGuard.h) converts the counts to workgroup counts on the GPU and keeps a copy
-// of the thread counts, which the shader reads through a device address to bound its lanes
-// (ShaderComputeInputInfo::dispatch_dimensions_indirect).
-static Live::Switch g_indirect_threads_gpu("KYTY_INDIRECT_THREADS_GPU", Live::ParseDefaultOff);
+// KYTY_INDIRECT_THREADS_GPU (default on, live; set to 0 for the CPU fallback): DISPATCH_INDIRECT
+// with the thread-dimension initiator carries thread counts, not workgroup counts. The old CP path
+// reads them on the CPU and dispatches directly; when the previous dispatch wrote them, that read
+// can drain the GPU. The indirect path converts the counts in the dispatch-guard pass and retains
+// the raw counts for shader lane bounds (dispatch_dimensions_indirect).
+// Workgroup-image codegen needs concrete workgroup counts while compiling/preparing the shader.
+// Keep those dispatches on the CPU path, where the existing backing-read/synchronization logic
+// supplies the dimensions correctly.
+static Live::Switch g_indirect_threads_gpu("KYTY_INDIRECT_THREADS_GPU", Live::ParseDefaultOn);
 
 bool RenderExecutor::IndirectThreadsOnGpu() {
-	return g_indirect_threads_gpu.On();
+	return g_indirect_threads_gpu.On() && !ShaderRecompiler::GetCodegenOptions().workgroup_images;
 }
 static std::atomic<int64_t> g_overlap_last_print_ns {0};
 
