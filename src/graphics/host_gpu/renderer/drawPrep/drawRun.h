@@ -176,7 +176,7 @@ extern Live::Switch g_texdelta;      // KYTY_DRAW_RUN_TEXDELTA (texDelta.h)
 	return Detail::g_image_epoch.Get();
 }
 
-// KYTY_DRAW_RUN_CONT_ELIGIBLE (live, default 0; 1 on, verify, exit): a continuation's record
+// KYTY_DRAW_RUN_CONT_ELIGIBLE (live, default 1; 0 off, verify, exit): a continuation's record
 // eligibility takes its per-stage part from the record it continues. That part (no GDS, eligible
 // programs, no texture that is an attachment or a storage binding, and whether a program writes
 // buffers) reads only the programs, the texture bindings and the attachments, which a continuation
