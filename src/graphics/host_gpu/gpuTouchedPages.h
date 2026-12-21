@@ -198,10 +198,13 @@ inline PagesT<10> g_fine_pages;
 // Coherence::Log::Append: the sources whose transitions can make a range unclean.
 // `source`: the DiagSource of an unclean source, or DiagSource::Count for the others.
 inline void NoteTransition(uint64_t begin, uint64_t end, DiagSource source) noexcept {
-	if (source != DiagSource::Count && Enabled()) {
+	// An unknown-range invalidation is a universe transition (end beyond the 48-bit guest
+	// address space). It must poison the untouched shortcut for every page too.
+	const bool universe = end > (uint64_t {1} << 48u);
+	if ((source != DiagSource::Count || universe) && Enabled()) {
 		g_pages.Mark(begin, end);
 		g_fine_pages.Mark(begin, end);
-		if (DiagEnabled()) {
+		if (source != DiagSource::Count && DiagEnabled()) {
 			g_diag_pages[static_cast<size_t>(source)].Mark(begin, end);
 		}
 	}
