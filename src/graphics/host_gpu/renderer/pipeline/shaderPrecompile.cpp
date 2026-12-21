@@ -224,6 +224,21 @@ void ShaderJournal::Load() {
 		const auto header = BuildHeader(m_settings.identity);
 		if (file.size() < header.size() || std::memcmp(file.data(), header.data(), header.size()) != 0) {
 			m_stats.header_rejected = true; // another identity, format or damaged: start over
+			// Keep the reason observable: a same-device replay must not silently lose its journal.
+			const size_t identity_offset = sizeof(FileMagic) + sizeof(uint32_t);
+			uint32_t stored_identity_size = 0;
+			std::string stored_identity = "<unreadable>";
+			if (file.size() >= identity_offset + sizeof(uint32_t)) {
+				std::memcpy(&stored_identity_size, file.data() + identity_offset, sizeof(uint32_t));
+				if (stored_identity_size <= file.size() - identity_offset - sizeof(uint32_t)) {
+					stored_identity.assign(
+					    reinterpret_cast<const char*>(file.data() + identity_offset + sizeof(uint32_t)),
+					    stored_identity_size);
+				}
+			}
+			const std::string expected_identity(m_settings.identity.begin(), m_settings.identity.end());
+			Log("Shader journal identity mismatch: expected [" + expected_identity +
+			    "], found [" + stored_identity + "]");
 		} else {
 			size_t position = header.size();
 			for (;;) {
