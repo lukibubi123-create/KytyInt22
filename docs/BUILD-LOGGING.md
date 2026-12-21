@@ -87,3 +87,30 @@ Do not force-push. If a rebase conflict occurs, stop and inspect it rather than 
 - Keep the existing feature freeze: do not modify emulator features just to improve logging.
 - Never commit build directories, binaries, caches, credentials, or environment dumps as part of this procedure.
 - A log upload is a normal commit on the existing development branch; no additional branch is involved.
+
+## CTest: parallel and serial batches
+
+The full test suite remains enabled, including all GPU tests. Run the normal
+batch with the guest-memory tests excluded:
+
+```powershell
+ctest --test-dir _Build/windows --output-on-failure --parallel 2 -LE serial-guest-memory
+```
+
+Each invocation of `virtual_memory_allocation_tests` initializes a 13.5 GiB
+guest backing store. Concurrent invocations can exceed the Windows commit limit.
+CTest labels these tests `serial-guest-memory`; run them separately with one
+worker:
+
+```powershell
+ctest --test-dir _Build/windows --output-on-failure --parallel 1 -L serial-guest-memory
+```
+
+The serial label covers `guest_stack_exit`, `virtual_memory_allocation`,
+`guest_fp_env_fibers`, `virtual_memory_allocation_lazy_backing`,
+`virtual_memory_allocation_lazy_zero`,
+`virtual_memory_allocation_clamp_memo_verify`,
+`virtual_memory_allocation_clamp_memo_off`, and `trinity_mode`.
+These tests are not removed or disabled. Running both commands executes the
+full registered suite. GPU tests remain in the parallel batch unless a
+reproducible conflict demonstrates that a specific GPU test also needs isolation.
