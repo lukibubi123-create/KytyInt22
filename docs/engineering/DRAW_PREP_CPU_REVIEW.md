@@ -10,7 +10,7 @@ Scope: static review of the normal draw-preparation, certificate-validation, com
 - [x] Trace the default draw-prep certificate mode and its coherence-log validation path.
 - [ ] Verify the correctness invariants of `Coherence::Summary` against `Coherence::Log::Check`, including wraparound, wide ranges, universe entries, and concurrent publication.
 - [x] Trace read-set construction, sorting/coalescing, and certificate-range generation costs.
-- [ ] Trace successful prepared-draw validation through binding-plan application and the ordinary draw/dispatch path.
+- [x] Trace successful prepared-draw validation through binding-plan application and the ordinary draw/dispatch path.
 - [x] Inspect command-processor sequencing, window draining, and submission batching for per-draw synchronization or redundant work.
 - [x] Review memory/coherence bookkeeping costs on the producer side that scale with draw count.
 - [ ] Record findings with file/function references and classify confidence (confirmed / plausible / needs runtime proof).
@@ -60,3 +60,15 @@ Change: unset `KYTY_CP_OWNED_COUNTERS` now selects the existing single-writer re
 Commit: `f405a4f`.
 
 Status: static call-site audit; build/runtime validation pending.
+
+### F-05 — Recomputed per-stage run eligibility on every continuation (documented invariant; fast path enabled)
+
+In `RenderExecutor::ExecutePreparedDraw()`, after a draw has already matched and continued the previous run, the default path still walks every stage and its image bindings to re-check program eligibility (GDS, shader writes, fault-buffer binding) and attachment/storage-image exclusions. It also recomputes whether the program writes buffers. The existing `KYTY_DRAW_RUN_CONT_ELIGIBLE=1` path uses the record's eligibility instead.
+
+The code's invariant is explicit: a continuation has the same programs, texture bindings and attachments as its record; the other mutable conditions (engine commit, validation, key, mesh/indirect, stage count, shader writes, feedback, rendering instance and clears) remain checked on every draw. The fast path is gated to an active run with no pipeline-swap or texture-delta mode and an unchanged writes policy.
+
+Change: unset `KYTY_DRAW_RUN_CONT_ELIGIBLE` now enables that existing fast path. Explicit `=0` retains the full per-stage re-check; `verify` and `exit` still run the full check and compare it with the record.
+
+Commit: `66081c4` (implementation), `2fed6af` (header documentation).
+
+Status: static invariant review; the dedicated runtime verify path and an in-game comparison are still required.
