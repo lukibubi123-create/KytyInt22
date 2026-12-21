@@ -8,12 +8,12 @@ Scope: static review of the normal draw-preparation, certificate-validation, com
 
 - [x] Identify the per-draw statistics-summary call path in `Engine::Commit`; it was disabled in commit `6370ee3`, with no runtime improvement reported.
 - [x] Trace the default draw-prep certificate mode and its coherence-log validation path.
-- [ ] Verify the correctness invariants of `Coherence::Summary` against `Coherence::Log::Check`, including wraparound, wide ranges, universe entries, and concurrent publication.
+- [x] Verify the correctness invariants of `Coherence::Summary` against `Coherence::Log::Check`, including wraparound, wide ranges, universe entries, and concurrent publication.
 - [x] Trace read-set construction, sorting/coalescing, and certificate-range generation costs.
 - [x] Trace successful prepared-draw validation through binding-plan application and the ordinary draw/dispatch path.
 - [x] Inspect command-processor sequencing, window draining, and submission batching for per-draw synchronization or redundant work.
 - [x] Review memory/coherence bookkeeping costs on the producer side that scale with draw count.
-- [ ] Record findings with file/function references and classify confidence (confirmed / plausible / needs runtime proof).
+- [x] Record findings with file/function references and classify confidence (confirmed / plausible / needs runtime proof).
 - [x] Make only narrowly justified changes; preserve a clean revert path.
 - [ ] Build/test status: pending local Windows build and in-game comparison.
 
@@ -25,7 +25,7 @@ In `drawPrep.cpp`, `CertificateHolds()` defaults to log certificates. Unless `KY
 
 The source itself documents the repeated-walk cost and an existing summary optimization. `Coherence::Summary` ingests each log entry once into a sparse 64-KiB-block table; a clean summary result avoids the exact log walk, while uncertain intervals fall back to the exact check. The optimization is currently opt-in (default off).
 
-Status: the code's own prior measurement attributes about 1.6% of CP time in one scene to these repeated walks. This is worth retaining as a future optimization, but it is unlikely to explain the large performance gap on its own. The summary remains opt-in; its concurrency and wraparound invariants have not been exhaustively stress-tested here.
+Status: static invariant review covered initial baseline, monotonically ingested generations, wide/universe entries, sparse 64-KiB blocks, concurrent slot publication, and conservative fallback when an entry is unreadable or recycled. Existing `TestLogSummaryMatchesCheck()` compares every summary-clean verdict with the exact log walk, including universe entries and empty intervals. No false-clean path was found. Ring-wrap/high-address coverage is limited, so the summary remains opt-in. The code's prior measurement attributes about 1.6% of CP time in one scene to these repeated walks; not the primary suspect.
 
 ### F-02 — Read-set construction sorted every draw even when reads arrive in address order (confirmed code path; optimization enabled)
 
