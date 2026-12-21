@@ -974,13 +974,14 @@ void GameController::SetDevices(int active_id) {
 				SetHostPadLED(pad, (*color)[0], (*color)[1], (*color)[2]);
 			}
 			if (PadMotionEnabled()) {
-			for (auto sensor: {SDL_SENSOR_ACCEL, SDL_SENSOR_GYRO}) {
-				if (SDL_GamepadHasSensor(pad, sensor) &&
-				    !SDL_SetGamepadSensorEnabled(pad, sensor, true)) {
-					LOGF("\t enabling controller sensor failed: %s\n", SDL_GetError());
+				for (auto sensor: {SDL_SENSOR_ACCEL, SDL_SENSOR_GYRO}) {
+					if (SDL_GamepadHasSensor(pad, sensor) &&
+					    !SDL_SetGamepadSensorEnabled(pad, sensor, true)) {
+						LOGF("\t enabling controller sensor failed: %s\n", SDL_GetError());
+					}
 				}
 			}
-			}
+		}
 	}
 
 	const bool new_connected = active_id != -1;
