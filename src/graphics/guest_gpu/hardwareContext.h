@@ -6,6 +6,7 @@
 #include "graphics/guest_gpu/gpu_defs.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdlib>
 
 namespace Libs::Graphics::HW {
@@ -662,38 +663,51 @@ public:
 
 	KYTY_CLASS_DEFAULT_COPY(Context);
 
-	void Reset() { *this = Context(); }
+	void Reset() { *this = Context(); TouchStructureKey(); }
 	[[nodiscard]] uint32_t GetDepthCountControl() const { return m_depth_count_control; }
-	void SetDepthCountControl(uint32_t value) { m_depth_count_control = value; }
+	void SetDepthCountControl(uint32_t value) {
+		TouchStructureKey(); m_depth_count_control = value; }
 
-	void SetColorBase(uint32_t slot, const ColorBase& base) { m_render_targets[slot].base = base; }
-	void SetColorView(uint32_t slot, const ColorView& view) { m_render_targets[slot].view = view; }
-	void SetColorInfo(uint32_t slot, const ColorInfo& info) { m_render_targets[slot].info = info; }
+	void SetColorBase(uint32_t slot, const ColorBase& base) {
+		TouchStructureKey(); m_render_targets[slot].base = base; }
+	void SetColorView(uint32_t slot, const ColorView& view) {
+		TouchStructureKey(); m_render_targets[slot].view = view; }
+	void SetColorInfo(uint32_t slot, const ColorInfo& info) {
+		TouchStructureKey(); m_render_targets[slot].info = info; }
 	void SetColorAttrib(uint32_t slot, const ColorAttrib& attrib) {
+		TouchStructureKey();
 		m_render_targets[slot].attrib = attrib;
 	}
 	void SetColorAttrib2(uint32_t slot, const ColorAttrib2& attrib2) {
+		TouchStructureKey();
 		m_render_targets[slot].attrib2 = attrib2;
 	}
 	void SetColorAttrib3(uint32_t slot, const ColorAttrib3& attrib3) {
+		TouchStructureKey();
 		m_render_targets[slot].attrib3 = attrib3;
 	}
 	void SetColorDccControl(uint32_t slot, const ColorDccControl& dcc) {
+		TouchStructureKey();
 		m_render_targets[slot].dcc = dcc;
 	}
 	void SetColorCmask(uint32_t slot, const ColorCmask& cmask) {
+		TouchStructureKey();
 		m_render_targets[slot].cmask = cmask;
 	}
 	void SetColorFmask(uint32_t slot, const ColorFmask& fmask) {
+		TouchStructureKey();
 		m_render_targets[slot].fmask = fmask;
 	}
 	void SetColorClearWord0(uint32_t slot, const ColorClearWord0& clear_word0) {
+		TouchStructureKey();
 		m_render_targets[slot].clear_word0 = clear_word0;
 	}
 	void SetColorClearWord1(uint32_t slot, const ColorClearWord1& clear_word1) {
+		TouchStructureKey();
 		m_render_targets[slot].clear_word1 = clear_word1;
 	}
 	void SetColorDccAddr(uint32_t slot, const ColorDccAddr& dcc_addr) {
+		TouchStructureKey();
 		m_render_targets[slot].dcc_addr = dcc_addr;
 	}
 	[[nodiscard]] const RenderTarget& GetRenderTarget(uint32_t slot) const {
@@ -701,56 +715,72 @@ public:
 	}
 
 	void SetBlendControl(uint32_t slot, const BlendControl& control) {
+		TouchStructureKey();
 		m_blend_control[slot] = control;
 	}
 	[[nodiscard]] const BlendControl& GetBlendControl(uint32_t slot) const {
 		return m_blend_control[slot];
 	}
 
-	void                   SetRenderTargetMask(uint32_t mask) { m_render_target_mask = mask; }
+	void                   SetRenderTargetMask(uint32_t mask) {
+		TouchStructureKey(); m_render_target_mask = mask; }
 	[[nodiscard]] uint32_t GetRenderTargetMask() const { return m_render_target_mask; }
 
-	void                   SetShaderStages(uint32_t flags) { m_shader_stages = flags; }
+	void                   SetShaderStages(uint32_t flags) {
+		TouchStructureKey(); m_shader_stages = flags; }
 	[[nodiscard]] uint32_t GetShaderStages() const { return m_shader_stages; }
 
-	void SetDepthRenderTarget(const DepthRenderTarget& target) { m_depth_render_target = target; }
+	void SetDepthRenderTarget(const DepthRenderTarget& target) {
+		TouchStructureKey(); m_depth_render_target = target; }
 	[[nodiscard]] const DepthRenderTarget& GetDepthRenderTarget() const {
 		return m_depth_render_target;
 	}
-	void SetDepthZInfo(const DepthZInfo& info) { m_depth_render_target.z_info = info; }
+	void SetDepthZInfo(const DepthZInfo& info) {
+		TouchStructureKey(); m_depth_render_target.z_info = info; }
 	[[nodiscard]] const DepthZInfo& GetDepthZInfo() const { return m_depth_render_target.z_info; }
 	void                            SetDepthStencilInfo(const DepthStencilInfo& info) {
+		TouchStructureKey();
 		m_depth_render_target.stencil_info = info;
 	}
 	[[nodiscard]] const DepthStencilInfo& GetDepthStencilInfo() const {
 		return m_depth_render_target.stencil_info;
 	}
-	void SetDepthZReadBase(uint64_t addr) { m_depth_render_target.z_read_base_addr = addr; }
+	void SetDepthZReadBase(uint64_t addr) {
+		TouchStructureKey(); m_depth_render_target.z_read_base_addr = addr; }
 	void SetDepthStencilReadBase(uint64_t addr) {
+		TouchStructureKey();
 		m_depth_render_target.stencil_read_base_addr = addr;
 	}
-	void SetDepthZWriteBase(uint64_t addr) { m_depth_render_target.z_write_base_addr = addr; }
+	void SetDepthZWriteBase(uint64_t addr) {
+		TouchStructureKey(); m_depth_render_target.z_write_base_addr = addr; }
 	void SetDepthStencilWriteBase(uint64_t addr) {
+		TouchStructureKey();
 		m_depth_render_target.stencil_write_base_addr = addr;
 	}
-	void SetDepthHTileDataBase(uint64_t addr) { m_depth_render_target.htile_data_base_addr = addr; }
-	void SetDepthDepthView(const DepthDepthView& view) { m_depth_render_target.depth_view = view; }
+	void SetDepthHTileDataBase(uint64_t addr) {
+		TouchStructureKey(); m_depth_render_target.htile_data_base_addr = addr; }
+	void SetDepthDepthView(const DepthDepthView& view) {
+		TouchStructureKey(); m_depth_render_target.depth_view = view; }
 	[[nodiscard]] const DepthDepthView& GetDepthDepthView() const {
 		return m_depth_render_target.depth_view;
 	}
-	void SetDepthDepthSizeXY(const DepthDepthSizeXY& size) { m_depth_render_target.size = size; }
+	void SetDepthDepthSizeXY(const DepthDepthSizeXY& size) {
+		TouchStructureKey(); m_depth_render_target.size = size; }
 	[[nodiscard]] const DepthDepthSizeXY& GetDepthDepthSizeXY() const {
 		return m_depth_render_target.size;
 	}
 
 	void SetViewportZMin(uint32_t viewport_id, float zmin) {
+		TouchStructureKey();
 		m_screen_viewport.viewports[viewport_id].zmin = zmin;
 	}
 	void SetViewportZMax(uint32_t viewport_id, float zmax) {
+		TouchStructureKey();
 		m_screen_viewport.viewports[viewport_id].zmax = zmax;
 	}
 	void SetViewportScaleOffset(uint32_t viewport_id, float xscale, float xoffset, float yscale,
 	                            float yoffset, float zscale, float zoffset) {
+		TouchStructureKey();
 		m_screen_viewport.viewports[viewport_id].xscale  = xscale;
 		m_screen_viewport.viewports[viewport_id].xoffset = xoffset;
 		m_screen_viewport.viewports[viewport_id].yscale  = yscale;
@@ -759,25 +789,32 @@ public:
 		m_screen_viewport.viewports[viewport_id].zoffset = zoffset;
 	}
 	void SetViewportXScale(uint32_t viewport_id, float xscale) {
+		TouchStructureKey();
 		m_screen_viewport.viewports[viewport_id].xscale = xscale;
 	}
 	void SetViewportXOffset(uint32_t viewport_id, float xoffset) {
+		TouchStructureKey();
 		m_screen_viewport.viewports[viewport_id].xoffset = xoffset;
 	}
 	void SetViewportYScale(uint32_t viewport_id, float yscale) {
+		TouchStructureKey();
 		m_screen_viewport.viewports[viewport_id].yscale = yscale;
 	}
 	void SetViewportYOffset(uint32_t viewport_id, float yoffset) {
+		TouchStructureKey();
 		m_screen_viewport.viewports[viewport_id].yoffset = yoffset;
 	}
 	void SetViewportZScale(uint32_t viewport_id, float zscale) {
+		TouchStructureKey();
 		m_screen_viewport.viewports[viewport_id].zscale = zscale;
 	}
 	void SetViewportZOffset(uint32_t viewport_id, float zoffset) {
+		TouchStructureKey();
 		m_screen_viewport.viewports[viewport_id].zoffset = zoffset;
 	}
 	void SetViewportScissor(uint32_t viewport_id, int left, int top, int right, int bottom,
 	                        bool window_offset_enable) {
+		TouchStructureKey();
 		m_screen_viewport.viewports[viewport_id].viewport_scissor_left   = left;
 		m_screen_viewport.viewports[viewport_id].viewport_scissor_top    = top;
 		m_screen_viewport.viewports[viewport_id].viewport_scissor_right  = right;
@@ -786,25 +823,30 @@ public:
 		    window_offset_enable;
 	}
 	void SetViewportScissorTL(uint32_t viewport_id, int left, int top, bool window_offset_enable) {
+		TouchStructureKey();
 		m_screen_viewport.viewports[viewport_id].viewport_scissor_left = left;
 		m_screen_viewport.viewports[viewport_id].viewport_scissor_top  = top;
 		m_screen_viewport.viewports[viewport_id].viewport_scissor_window_offset_enable =
 		    window_offset_enable;
 	}
 	void SetViewportScissorBR(uint32_t viewport_id, int right, int bottom) {
+		TouchStructureKey();
 		m_screen_viewport.viewports[viewport_id].viewport_scissor_right  = right;
 		m_screen_viewport.viewports[viewport_id].viewport_scissor_bottom = bottom;
 	}
 	void SetViewportTransformControl(uint32_t control) {
+		TouchStructureKey();
 		m_screen_viewport.transform_control = control;
 	}
 	void SetScreenScissor(int left, int top, int right, int bottom) {
+		TouchStructureKey();
 		m_screen_viewport.screen_scissor_left   = left;
 		m_screen_viewport.screen_scissor_top    = top;
 		m_screen_viewport.screen_scissor_right  = right;
 		m_screen_viewport.screen_scissor_bottom = bottom;
 	}
 	void SetWindowScissor(int left, int top, int right, int bottom, bool window_offset_enable) {
+		TouchStructureKey();
 		m_screen_viewport.window_scissor_left                 = left;
 		m_screen_viewport.window_scissor_top                  = top;
 		m_screen_viewport.window_scissor_right                = right;
@@ -812,6 +854,7 @@ public:
 		m_screen_viewport.window_scissor_window_offset_enable = window_offset_enable;
 	}
 	void SetGenericScissor(int left, int top, int right, int bottom, bool window_offset_enable) {
+		TouchStructureKey();
 		m_screen_viewport.generic_scissor_left                 = left;
 		m_screen_viewport.generic_scissor_top                  = top;
 		m_screen_viewport.generic_scissor_right                = right;
@@ -819,138 +862,197 @@ public:
 		m_screen_viewport.generic_scissor_window_offset_enable = window_offset_enable;
 	}
 	void SetWindowOffset(int offset_x, int offset_y) {
+		TouchStructureKey();
 		m_screen_viewport.window_offset_x = offset_x;
 		m_screen_viewport.window_offset_y = offset_y;
 	}
 	void SetHardwareScreenOffset(uint32_t offset_x, uint32_t offset_y) {
+		TouchStructureKey();
 		m_screen_viewport.hw_offset_x = offset_x;
 		m_screen_viewport.hw_offset_y = offset_y;
 	}
 	void SetGuardBands(float horz_clip, float vert_clip, float horz_discard, float vert_discard) {
+		TouchStructureKey();
 		m_screen_viewport.guard_band_horz_clip    = horz_clip;
 		m_screen_viewport.guard_band_vert_clip    = vert_clip;
 		m_screen_viewport.guard_band_horz_discard = horz_discard;
 		m_screen_viewport.guard_band_vert_discard = vert_discard;
 	}
-	void SetClipRectRule(uint16_t rule) { m_screen_viewport.clip_rect_rule = rule; }
+	void SetClipRectRule(uint16_t rule) {
+		TouchStructureKey(); m_screen_viewport.clip_rect_rule = rule; }
 	void SetClipRectTL(uint32_t rect_id, int left, int top, bool window_offset_enable) {
+		TouchStructureKey();
 		m_screen_viewport.clip_rect_left[rect_id]                 = left;
 		m_screen_viewport.clip_rect_top[rect_id]                  = top;
 		m_screen_viewport.clip_rect_window_offset_enable[rect_id] = window_offset_enable;
 	}
 	void SetClipRectBR(uint32_t rect_id, int right, int bottom) {
+		TouchStructureKey();
 		m_screen_viewport.clip_rect_right[rect_id]  = right;
 		m_screen_viewport.clip_rect_bottom[rect_id] = bottom;
 	}
 	[[nodiscard]] const ScreenViewport& GetScreenViewport() const { return m_screen_viewport; }
 
 	[[nodiscard]] const BlendColor& GetBlendColor() const { return m_blend_color; }
-	void SetBlendColor(const BlendColor& color) { m_blend_color = color; }
+	void SetBlendColor(const BlendColor& color) {
+		TouchStructureKey(); m_blend_color = color; }
 	[[nodiscard]] const ClipControl& GetClipControl() const { return m_clip_control; }
-	void SetClipControl(const ClipControl& control) { m_clip_control = control; }
+	void SetClipControl(const ClipControl& control) {
+		TouchStructureKey(); m_clip_control = control; }
 	// PA_CL_UCP_0_X..PA_CL_UCP_5_W as raw float bits, four per plane.
 	[[nodiscard]] const std::array<uint32_t, 24>& GetUserClipPlanes() const {
 		return m_user_clip_planes;
 	}
-	void SetUserClipPlane(uint32_t index, uint32_t value) { m_user_clip_planes[index] = value; }
+	void SetUserClipPlane(uint32_t index, uint32_t value) {
+		TouchStructureKey(); m_user_clip_planes[index] = value; }
 	[[nodiscard]] const RenderControl& GetRenderControl() const { return m_render_control; }
-	void SetRenderControl(const RenderControl& control) { m_render_control = control; }
+	void SetRenderControl(const RenderControl& control) {
+		TouchStructureKey(); m_render_control = control; }
 	[[nodiscard]] const DepthRenderOverride& GetDepthRenderOverride() const {
 		return m_depth_render_override;
 	}
 	void SetDepthRenderOverride(const DepthRenderOverride& control) {
+		TouchStructureKey();
 		m_depth_render_override = control;
 	}
 	[[nodiscard]] const DepthControl& GetDepthControl() const { return m_depth_control; }
-	void SetDepthControl(const DepthControl& control) { m_depth_control = control; }
+	void SetDepthControl(const DepthControl& control) {
+		TouchStructureKey(); m_depth_control = control; }
 	[[nodiscard]] const ModeControl& GetModeControl() const { return m_mode_control; }
-	void SetModeControl(const ModeControl& control) { m_mode_control = control; }
+	void SetModeControl(const ModeControl& control) {
+		TouchStructureKey(); m_mode_control = control; }
 	[[nodiscard]] const PolyOffset& GetPolyOffset() const { return m_poly_offset; }
-	void SetPolyOffset(const PolyOffset& offset) { m_poly_offset = offset; }
+	void SetPolyOffset(const PolyOffset& offset) {
+		TouchStructureKey(); m_poly_offset = offset; }
 	[[nodiscard]] const EqaaControl& GetEqaaControl() const { return m_eqaa_control; }
-	void SetEqaaControl(const EqaaControl& control) { m_eqaa_control = control; }
+	void SetEqaaControl(const EqaaControl& control) {
+		TouchStructureKey(); m_eqaa_control = control; }
 	[[nodiscard]] const StencilControl& GetStencilControl() const { return m_stencil_control; }
-	void SetStencilControl(const StencilControl& control) { m_stencil_control = control; }
+	void SetStencilControl(const StencilControl& control) {
+		TouchStructureKey(); m_stencil_control = control; }
 	[[nodiscard]] const StencilMask& GetStencilMask() const { return m_stencil_mask; }
-	void SetStencilMask(const StencilMask& mask) { m_stencil_mask = mask; }
+	void SetStencilMask(const StencilMask& mask) {
+		TouchStructureKey(); m_stencil_mask = mask; }
 	[[nodiscard]] const ColorControl& GetColorControl() const { return m_color_control; }
-	void SetColorControl(const ColorControl& control) { m_color_control = control; }
+	void SetColorControl(const ColorControl& control) {
+		TouchStructureKey(); m_color_control = control; }
 	[[nodiscard]] const ScanModeControl& GetScanModeControl() const { return m_scan_mode_control; }
-	void SetScanModeControl(const ScanModeControl& control) { m_scan_mode_control = control; }
+	void SetScanModeControl(const ScanModeControl& control) {
+		TouchStructureKey(); m_scan_mode_control = control; }
 	[[nodiscard]] const AaSampleControl& GetAaSampleControl() const { return m_aa_sample_control; }
-	void SetAaSampleControl(const AaSampleControl& control) { m_aa_sample_control = control; }
+	void SetAaSampleControl(const AaSampleControl& control) {
+		TouchStructureKey(); m_aa_sample_control = control; }
 	[[nodiscard]] const AaConfig& GetAaConfig() const { return m_aa_config; }
-	void                          SetAaConfig(const AaConfig& config) { m_aa_config = config; }
+	void                          SetAaConfig(const AaConfig& config) {
+		TouchStructureKey(); m_aa_config = config; }
 	// PA_SC_AA_MASK_X0Y0_X1Y0 (0) and PA_SC_AA_MASK_X0Y1_X1Y1 (1): the samples each pixel of a 2x2
 	// quad may cover (16 bits a pixel). Kept only with KYTY_AA_MASK_COVERAGE=1 (aaMaskCoverage.h);
 	// all ones otherwise.
 	[[nodiscard]] uint32_t GetAaMask(uint32_t index) const { return m_aa_mask[index & 1u]; }
-	void SetAaMask(uint32_t index, uint32_t value) { m_aa_mask[index & 1u] = value; }
+	void SetAaMask(uint32_t index, uint32_t value) {
+		TouchStructureKey(); m_aa_mask[index & 1u] = value; }
 
 	[[nodiscard]] float GetDepthClearValue() const { return m_depth_clear_value; }
-	void                SetDepthClearValue(float clear_value) { m_depth_clear_value = clear_value; }
+	void                SetDepthClearValue(float clear_value) {
+		TouchStructureKey(); m_depth_clear_value = clear_value; }
 	[[nodiscard]] float GetDepthBoundsMin() const { return m_depth_bounds_min; }
 	[[nodiscard]] float GetDepthBoundsMax() const { return m_depth_bounds_max; }
-	void                SetDepthBoundsMin(float value) { m_depth_bounds_min = value; }
-	void                SetDepthBoundsMax(float value) { m_depth_bounds_max = value; }
+	void                SetDepthBoundsMin(float value) {
+		TouchStructureKey(); m_depth_bounds_min = value; }
+	void                SetDepthBoundsMax(float value) {
+		TouchStructureKey(); m_depth_bounds_max = value; }
 	[[nodiscard]] uint8_t GetStencilClearValue() const { return m_stencil_clear_value; }
-	void SetStencilClearValue(uint8_t clear_value) { m_stencil_clear_value = clear_value; }
+	void SetStencilClearValue(uint8_t clear_value) {
+		TouchStructureKey(); m_stencil_clear_value = clear_value; }
 
 	[[nodiscard]] float    GetLineWidth() const { return m_line_width; }
-	void                   SetLineWidth(float width) { m_line_width = width; }
+	void                   SetLineWidth(float width) {
+		TouchStructureKey(); m_line_width = width; }
 	[[nodiscard]] uint32_t GetPrimitiveResetIndex() const { return m_primitive_reset_index; }
-	void SetPrimitiveResetIndex(uint32_t index) { m_primitive_reset_index = index; }
+	void SetPrimitiveResetIndex(uint32_t index) {
+		TouchStructureKey(); m_primitive_reset_index = index; }
 
 	// VGT_DRAW_PAYLOAD_CNTL (bit 0 OBJPRIM_ID_EN) and PA_CL_OBJPRIM_ID_CNTL (bit 0 OBJ_ID_SEL, bit 1
 	// ADD_PIPED_PRIM_ID, bit 2 EN_32BIT_OBJPRIMID): the hardware ObjPrimID write (KYTY_OBJPRIM_ID,
 	// PipelineCache ObjprimIdSlot).
 	[[nodiscard]] uint32_t GetDrawPayloadControl() const { return m_draw_payload_cntl; }
-	void                   SetDrawPayloadControl(uint32_t value) { m_draw_payload_cntl = value; }
+	void                   SetDrawPayloadControl(uint32_t value) {
+		TouchStructureKey(); m_draw_payload_cntl = value; }
 	[[nodiscard]] uint32_t GetObjprimIdControl() const { return m_objprim_id_cntl; }
-	void                   SetObjprimIdControl(uint32_t value) { m_objprim_id_cntl = value; }
+	void                   SetObjprimIdControl(uint32_t value) {
+		TouchStructureKey(); m_objprim_id_cntl = value; }
 
 	[[nodiscard]] const ShaderRegisters& GetShaderRegisters() const { return m_sh_regs; }
 
-	void SetVsOutConfig(uint32_t value) { m_sh_regs.m_spiVsOutConfig = value; }
-	void SetShaderPosFormat(uint32_t value) { m_sh_regs.m_spiShaderPosFormat = value; }
-	void SetClVsOutCntl(uint32_t value) { m_sh_regs.m_paClVsOutCntl = value; }
-	void SetShaderIdxFormat(uint32_t value) { m_sh_regs.m_spiShaderIdxFormat = value; }
-	void SetNggSubgrpCntl(uint32_t value) { m_sh_regs.m_geNggSubgrpCntl = value; }
-	void SetGsInstanceCnt(uint32_t value) { m_sh_regs.m_vgtGsInstanceCnt = value; }
-	void SetGsOnchipCntl(uint32_t value) { m_sh_regs.m_vgtGsOnchipCntl = value; }
-	void SetHosMaxTessLevel(uint32_t value) { m_sh_regs.m_vgtHosMaxTessLevel = value; }
-	void SetHosMinTessLevel(uint32_t value) { m_sh_regs.m_vgtHosMinTessLevel = value; }
-	void SetMaxOutputPerSubgroup(uint32_t value) { m_sh_regs.m_geMaxOutputPerSubgroup = value; }
-	void SetEsgsRingItemsize(uint32_t value) { m_sh_regs.m_vgtEsgsRingItemsize = value; }
-	void SetGsMaxVertOut(uint32_t value) { m_sh_regs.m_vgtGsMaxVertOut = value; }
-	void SetGsOutPrimType(uint32_t value) { m_sh_regs.m_vgtGsOutPrimType = value; }
-	void SetPrimitiveIdEn(uint32_t value) { m_sh_regs.m_vgtPrimitiveIdEn = value; }
-	void SetReuseOff(uint32_t value) { m_sh_regs.m_vgtReuseOff = value; }
-	void SetTessDistribution(uint32_t value) { m_sh_regs.m_vgtTessDistribution = value; }
-	void SetLsHsConfig(uint32_t value) { m_sh_regs.m_vgtLsHsConfig = value; }
-	void SetTfParam(uint32_t value) { m_sh_regs.m_vgtTfParam = value; }
+	void SetVsOutConfig(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_spiVsOutConfig = value; }
+	void SetShaderPosFormat(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_spiShaderPosFormat = value; }
+	void SetClVsOutCntl(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_paClVsOutCntl = value; }
+	void SetShaderIdxFormat(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_spiShaderIdxFormat = value; }
+	void SetNggSubgrpCntl(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_geNggSubgrpCntl = value; }
+	void SetGsInstanceCnt(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_vgtGsInstanceCnt = value; }
+	void SetGsOnchipCntl(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_vgtGsOnchipCntl = value; }
+	void SetHosMaxTessLevel(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_vgtHosMaxTessLevel = value; }
+	void SetHosMinTessLevel(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_vgtHosMinTessLevel = value; }
+	void SetMaxOutputPerSubgroup(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_geMaxOutputPerSubgroup = value; }
+	void SetEsgsRingItemsize(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_vgtEsgsRingItemsize = value; }
+	void SetGsMaxVertOut(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_vgtGsMaxVertOut = value; }
+	void SetGsOutPrimType(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_vgtGsOutPrimType = value; }
+	void SetPrimitiveIdEn(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_vgtPrimitiveIdEn = value; }
+	void SetReuseOff(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_vgtReuseOff = value; }
+	void SetTessDistribution(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_vgtTessDistribution = value; }
+	void SetLsHsConfig(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_vgtLsHsConfig = value; }
+	void SetTfParam(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_vgtTfParam = value; }
 
 	void SetPsInputSettings(uint32_t id, uint32_t value) {
+		TouchStructureKey();
 		m_sh_regs.ps_interpolator_settings[id] = value;
 		// m_sh_regs.ps_input_num                 = ((id + 1) > m_sh_regs.ps_input_num ? (id + 1) :
 		// m_sh_regs.ps_input_num);
 	}
 
-	void SetShaderZFormat(uint32_t value) { m_sh_regs.shader_z_format = value; }
+	void SetShaderZFormat(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.shader_z_format = value; }
 	void SetTargetOutputMode(uint32_t slot, uint8_t value) {
+		TouchStructureKey();
 		m_sh_regs.target_output_mode[slot] = value;
 	}
-	void SetPsInputEna(uint32_t value) { m_sh_regs.ps_input_ena = value; }
-	void SetPsInputAddr(uint32_t value) { m_sh_regs.ps_input_addr = value; }
-	void SetPsInControl(uint32_t value) { m_sh_regs.ps_in_control = value; }
-	void SetBarycCntl(uint32_t value) { m_sh_regs.baryc_cntl = value; }
-	void SetShaderMask(uint32_t value) { m_sh_regs.m_cbShaderMask = value; }
+	void SetPsInputEna(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.ps_input_ena = value; }
+	void SetPsInputAddr(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.ps_input_addr = value; }
+	void SetPsInControl(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.ps_in_control = value; }
+	void SetBarycCntl(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.baryc_cntl = value; }
+	void SetShaderMask(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_cbShaderMask = value; }
 	void SetDepthShaderControl(const DepthShaderControl& value) {
+		TouchStructureKey();
 		m_sh_regs.db_shader_control = value;
 	}
-	void SetAlphaToMaskEnable(bool value) { m_sh_regs.alpha_to_mask_enable = value; }
+	void SetAlphaToMaskEnable(bool value) {
+		TouchStructureKey(); m_sh_regs.alpha_to_mask_enable = value; }
 
-	void SetScShaderControl(uint32_t value) { m_sh_regs.m_paScShaderControl = value; }
+	void SetScShaderControl(uint32_t value) {
+		TouchStructureKey(); m_sh_regs.m_paScShaderControl = value; }
 
 	// KYTY_DRAW_RUN_KEY_DIAG (drawPrep/drawRun.cpp, diagnostic only): the register groups of the
 	// draw-run structure key, as f(group, data, size). Group numbers are DrawRun::KeyPart values.
@@ -1003,6 +1105,9 @@ public:
 		f(ShRegs, &m_sh_regs, sizeof(m_sh_regs));
 	}
 
+	// Cache the raw register-state portion of DrawRun's structure key across snapshots.
+	template <typename F> [[nodiscard]] uint64_t CachedStructureHash(F&& hash) const;
+
 private:
 	float    m_line_width            = 1.0f;
 	uint32_t m_primitive_reset_index = 0xffffffffu;
@@ -1043,7 +1148,21 @@ private:
 	EqaaControl m_eqaa_control;
 
 	ShaderRegisters m_sh_regs;
+
+	void TouchStructureKey() { ++m_structure_key_revision; }
+	mutable uint64_t m_structure_key_revision = 1;
+	mutable uint64_t m_cached_structure_revision = 0;
+	mutable uint64_t m_cached_structure_hash = 0;
 };
+
+template <typename F>
+uint64_t Context::CachedStructureHash(F&& hash) const {
+	if (m_cached_structure_revision != m_structure_key_revision) {
+		m_cached_structure_hash = hash(this, offsetof(Context, m_structure_key_revision));
+		m_cached_structure_revision = m_structure_key_revision;
+	}
+	return m_cached_structure_hash;
+}
 
 struct FsrView {
 	uint32_t control_points[2][4] {};
