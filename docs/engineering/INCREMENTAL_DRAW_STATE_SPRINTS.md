@@ -99,3 +99,20 @@ Goal: reduce CPU work per visible draw in high-object-count scenes and improve f
 - User observed occasional block-shaped visual artifacts, possibly involving textures or meshes. Their attribution is explicitly **unconfirmed**: this was a longer play session than previous tests, and the same artifacts may have existed before Sprint 3.
 - Follow-up: compare the same reproducible scene and visual conditions against the Sprint 2 checkpoint (`perf/binding-state-diff-u61`). If possible, capture the artifact or note the exact location/action. Until that comparison is done, do not attribute the artifact to the index-buffer shadow and do not claim a confirmed regression.
 - Decision: keep Sprint 3 isolated; do not make further rendering changes based only on this observation. Peak-FPS gains are secondary to frame-time lows and visual correctness.
+
+
+## Renderer state dedup follow-up (branch: `perf/renderer-state-dedup-u63`)
+
+Audit of the Sprint 3 base found that two of the proposed optimizations already exist and are active; duplicating them would add risk without benefit:
+
+- **Dynamic state:** `RenderDraw` already compares viewport/scissor arrays and uses a per-command-buffer dynamic-state recorder for line width, blend constants, depth/stencil state and related dynamic raster state. Identical state is omitted; changes are emitted. This work was not duplicated.
+- **Descriptor bindings:** `DrawEncode::Shadow` already tracks bound descriptor sets by bind point/layout and skips exact set rebinds when reuse is enabled. Push-descriptor updates also have a conservative content shadow with layout/shape checks. Unknown or unsupported cases take the normal Vulkan path. This work was not duplicated.
+
+The narrow new change on U63 removes a redundant second `DrawRun::CacheContextKey(context)` call in `Engine::FillSlot()`. The live context is warmed before copying it into the slot snapshot; the cached hash and revision are copied with the context, so warming the same source context again after the copy cannot add information. The snapshot still carries the already-warmed cache. This removes one unnecessary hot-path call without changing the hash, revision, eligibility, or DrawRun equality semantics.
+
+The serial `Engine::Commit()` path was inspected. Its remaining work includes register binding/restoration, draw execution, plan retirement and optional callbacks; no broad transformation was made because the reviewed operations have state/lifetime or ordering responsibilities. Further commit-path changes should target a separately measured redundant operation rather than combine unrelated state changes.
+
+- [x] Audit dynamic-state dedup; already implemented in base.
+- [x] Audit descriptor-set/push-descriptor dedup; already implemented in base.
+- [x] Remove duplicate context-key cache warm.
+- [ ] Windows Actions build + Release publication and runtime comparison pending.
