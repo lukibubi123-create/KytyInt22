@@ -1172,15 +1172,18 @@ static bool AllCleanAfterLog(const PreparedDraw& prepared) {
 	return exact;
 }
 
-// KYTY_CERT_LOG_SUMMARY (live, default 0): the log-mode certificate first asks the commit thread's
-// Coherence::Summary (every log entry ingested once into newest-generation-per-64-KiB-block),
-// and walks the log (Coherence::Log::Check) only when the summary cannot vouch for the interval.
-// The walk read every transition since the preparation began, for every commit: with a deep
-// preparation window most entries were read by many commits (about 1.6% of the pirate island CP).
-// 2 (verify): both run; the walk decides, and a summary "clean" the walk does not confirm is
-// counted and logged.
+// KYTY_CERT_LOG_SUMMARY (live, default 1): the log-mode certificate first asks the commit
+// thread's Coherence::Summary (each log entry ingested once into newest-generation-per-64-KiB
+// block), and walks the log (Coherence::Log::Check) only when the summary cannot vouch for the
+// interval. The summary is conservative: a "clean" answer is sufficient; every other answer falls
+// back to the exact log walk. This avoids rereading the same transitions for many commits in a
+// deep preparation window (about 1.6% of the pirate island CP in the original profile).
+// =0 disables it; =2 / verify runs both and lets the exact walk decide.
 static Live::Switch g_cert_log_summary("KYTY_CERT_LOG_SUMMARY", [](const char* value) -> int64_t {
-	if (value == nullptr || value[0] == '\0' || std::strcmp(value, "0") == 0) {
+	if (value == nullptr || value[0] == '\0') {
+		return 1;
+	}
+	if (std::strcmp(value, "0") == 0) {
 		return 0;
 	}
 	return std::strcmp(value, "verify") == 0 || std::strcmp(value, "2") == 0 ? 2 : 1;
