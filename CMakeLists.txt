@@ -2985,6 +2985,19 @@ if(BUILD_TESTING)
 		COMMAND ${CMAKE_COMMAND} -E echo "SelfTests: failed: a check failed, the process exited 0")
 	set_tests_properties(failure_message_fails_test PROPERTIES WILL_FAIL TRUE)
 	get_property(kyty_test_names DIRECTORY PROPERTY TESTS)
+	# Each invocation initializes the 13.5 GiB guest backing store. Keep these tests
+	# out of the parallel CTest batch; run the labeled group separately with --parallel 1.
+	set_tests_properties(
+		guest_stack_exit
+		virtual_memory_allocation
+		guest_fp_env_fibers
+		virtual_memory_allocation_lazy_backing
+		virtual_memory_allocation_lazy_zero
+		virtual_memory_allocation_clamp_memo_verify
+		virtual_memory_allocation_clamp_memo_off
+		trinity_mode
+		PROPERTIES LABELS "serial-guest-memory")
+
 	set_tests_properties(${kyty_test_names} PROPERTIES FAIL_REGULAR_EXPRESSION
 		"Tests: failed: ;Tests: [^\n]* failed at ;Tests: [^\n]* failed: ;FAILED: ;test failed: ;SaveDataMemoryTests:[0-9]+: ")
 
