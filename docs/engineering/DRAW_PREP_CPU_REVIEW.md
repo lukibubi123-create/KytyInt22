@@ -67,8 +67,8 @@ In `RenderExecutor::ExecutePreparedDraw()`, after a draw has already matched and
 
 The code's invariant is explicit: a continuation has the same programs, texture bindings and attachments as its record; the other mutable conditions (engine commit, validation, key, mesh/indirect, stage count, shader writes, feedback, rendering instance and clears) remain checked on every draw. The fast path is gated to an active run with no pipeline-swap or texture-delta mode and an unchanged writes policy.
 
-Change: unset `KYTY_DRAW_RUN_CONT_ELIGIBLE` now enables that existing fast path. Explicit `=0` retains the full per-stage re-check; `verify` and `exit` still run the full check and compare it with the record.
+Change: unset `KYTY_DRAW_RUN_CONT_ELIGIBLE` now enables that existing fast path. Explicit `=0` retains the full per-stage re-check; `verify` and `exit` still run the full check and compare it with the record. The audit also found that changing the live `KYTY_DRAW_RUN_FAULT_BUFFER` switch did not invalidate an active run; added `NoteForeignActivity()` on that switch so the record cannot cross an eligibility-policy change.
 
-Commit: `66081c4` (implementation), `2fed6af` (header documentation).
+Commits: `66081c4` (fast path default), `2fed6af` (header documentation), `73e19de` (fault-buffer switch invalidation).
 
 Status: static invariant review; the dedicated runtime verify path and an in-game comparison are still required.
