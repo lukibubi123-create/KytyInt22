@@ -108,8 +108,27 @@ static Live::Switch g_skip_empty_indirect("KYTY_SKIP_EMPTY_INDIRECT", Live::Pars
 // supplies the dimensions correctly.
 static Live::Switch g_indirect_threads_gpu("KYTY_INDIRECT_THREADS_GPU", Live::ParseDefaultOn);
 
-bool RenderExecutor::IndirectThreadsOnGpu() {
-	return g_indirect_threads_gpu.On() && !ShaderRecompiler::GetCodegenOptions().workgroup_images;
+static bool IndirectArgsRequireGpuSyncForCpuRead(RenderContext& context, uint64_t address,
+                                                        uint64_t size) {
+	auto& buffers = context.GetBufferCache();
+	return buffers.HasGpuDirtyBytes(address, size) ||
+	       buffers.HasPendingBackingPublication(address, size) ||
+	       context.GetTextureCache().IsRegionGpuModified(address, size);
+}
+
+bool RenderExecutor::IndirectThreadsOnGpu(uint64_t args_addr) {
+	constexpr uint64_t args_size = sizeof(vk::DispatchIndirectCommand);
+	if (!g_indirect_threads_gpu.On() || ShaderRecompiler::GetCodegenOptions().workgroup_images) {
+		return false;
+	}
+	// A pending CP-visible label is newer than the bytes currently in the GPU argument buffer.
+	// The CPU path overlays that value; native indirect dispatch cannot, so keep the fallback.
+	if (m_context.GetGpu().DeferredLabelTick(args_addr, args_size) != 0) {
+		return false;
+	}
+	// Avoid paying for an extra GPU conversion dispatch when the CPU can already read current
+	// backing without waiting. Use the GPU path only when the old CPU read would synchronize.
+	return IndirectArgsRequireGpuSyncForCpuRead(m_context, args_addr, args_size);
 }
 static std::atomic<int64_t> g_overlap_last_print_ns {0};
 
