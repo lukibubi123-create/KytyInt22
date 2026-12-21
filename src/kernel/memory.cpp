@@ -5031,6 +5031,14 @@ static int MapDirectMemory(void** addr, size_t len, int prot, int flags,
 		}
 		if (!replace_target) {
 			out_addr = FindGuestFreeRange(in_addr, len, alignment);
+			// A non-fixed address is only a hint. If its search window has no suitable
+			// range, retry from the normal PS5 user-map base instead of failing the map.
+			if (out_addr == 0 && in_addr != 0) {
+				LOGF("MapDirectMemory: address hint 0x%016" PRIx64
+				     " has no free range; retrying from the default guest-map base\\n",
+				     in_addr);
+				out_addr = FindGuestFreeRange(0, len, alignment);
+			}
 			if (out_addr != 0) {
 				UnmapGpuRange(out_addr, len);
 				if (!map_shared_fixed(out_addr)) {
