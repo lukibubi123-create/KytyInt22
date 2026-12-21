@@ -53,6 +53,8 @@ The helper reads the compile and link metadata from the configured Ninja build. 
 
 The helper and workflow are **build infrastructure, not proof of a successful build**. A workflow run must finish successfully and the uploaded artifact must be checked before calling the DLL build complete.
 
+For local Windows builds, capture each command's complete output and upload it as a new timestamped file under `\_build_logs/` on this same branch. Follow [Local build log handoff](BUILD-LOGGING.md); do not create a separate log branch. The assistant should read the pushed log directly from GitHub before asking for pasted output.
+
 ## Toolchain notes
 
 The local Windows toolchain was individually verified:
