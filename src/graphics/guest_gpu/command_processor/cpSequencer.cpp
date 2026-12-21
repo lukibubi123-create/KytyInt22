@@ -32,7 +32,7 @@
 #include <immintrin.h>
 #endif
 
-// KYTY_HANDOFF_LEAN (live, default 0; common/handoffLean.h): registered here, in the emulator, as the
+// KYTY_HANDOFF_LEAN (live, default 1 on Windows; common/handoffLean.h): registered here, in the emulator, as the
 // header's users include tests without the live-switch registry. The parser publishes the mode.
 static Live::Switch g_handoff_lean("KYTY_HANDOFF_LEAN", Common::HandoffLean::Parse);
 
