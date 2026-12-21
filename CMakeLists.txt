@@ -3071,8 +3071,58 @@ if(BUILD_TESTING)
 		rtc_tests
 		cpu_check_tests
 	)
+	# CTest registration does not make an EXCLUDE_FROM_ALL executable a dependency.
+	# Keep every executable referenced by add_test() in this aggregate, otherwise a
+	# successful kyty_tests build can leave registered tests as CTest "Not Run".
+	add_dependencies(kyty_tests
+		occlusion_reset_tests
+		null_texture_desc_tests
+		guest_barrier_scope_tests
+		gpu_hazard_tests
+		sparse_residency_stress_tests
+		rt_patch_tests
+		texel_image_lookup_tests
+		texture_set_cache_tests
+		image_cache_gc_policy_tests
+		ampr_counter_bank_tests
+		ampr_order_tests
+		draw_prep_tests
+		change_class_tests
+		tex_delta_tests
+		bookkeep_tests
+		img_side_tests
+		eop_timestamp_tests
+		guest_tsc_tests
+		gpu_write_ranges_tests
+		host_input_pulse_tests
+		repeat_trace_tests
+		emit_split_tests
+		cp_sequencer_tests
+		inplace_candidates_tests
+		bda_live_windows_tests
+		bda_reach_tests
+		compile_watch_tests
+		kyty_events_tests
+		profiler_counter_tests
+		core_budget_tests
+		cpu_placement_tests
+		live_switch_tests
+		stream_copy_memo_tests
+		pipeline_cache_mapped_file_tests
+		guest_probe_tests
+		spirv_cache_salt_tests
+		pipeline_compile_queue_tests
+		rt_session_tests
+		shader_code_snapshot_tests
+		dlss_tests
+		net_resolver_tests
+		gpu_blit_shader_tests
+		event_queue_semantics_tests
+		thread_service_tests
+		psml_tests
+	)
 	if(WIN32)
-		add_dependencies(kyty_tests cpu_check_startup_tests)
+		add_dependencies(kyty_tests cpu_check_startup_tests process_heap_tests process_heap_segment_tests)
 	endif()
 endif()
 
