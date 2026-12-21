@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - ci/linux-release/u59-windows-20261118-int22
+      - perf/incremental-draw-state-u60
   workflow_dispatch:
 
 permissions:
