@@ -499,7 +499,11 @@ int DirectReadsMode() {
 // A change also makes the next commit print the PrepStats / DrawPrep lines (closing the A/B slot).
 static std::atomic<bool> g_stats_due {false};
 static Live::Switch g_lean(
-    "KYTY_DRAW_PREP_LEAN", [](const char* value) -> int64_t { return Lean::ParseParts(value); },
+    "KYTY_DRAW_PREP_LEAN", [](const char* value) -> int64_t {
+        // The online read-set merge is output-equivalent to Finish and avoids a per-draw sort
+        // whenever guest reads arrive in address order. Other lean parts remain opt-in.
+        return value == nullptr || value[0] == '\0' ? Lean::ReadSet : Lean::ParseParts(value);
+    },
     [](int64_t, int64_t) { g_stats_due.store(true, std::memory_order_relaxed); });
 static std::atomic<uint64_t> g_lean_verify_checks {0};
 static std::atomic<uint64_t> g_lean_verify_mismatches {0};
