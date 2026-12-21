@@ -14,6 +14,40 @@ Keep the repositories separate:
 
 The current KytyInt22 branch includes the AstroBot-facing bridge and the required source-side adaptations directly in the Kyty tree. The DLL is linked from the current Kyty build objects plus the bridge; it is not assembled by replaying a patch stack at build time.
 
+## Runtime components and when patches are applied
+
+AstroBot's hybrid runtime is made from **two independently built sides**. Do not treat the
+Kyty GPU DLL and the AnyPS5 host/runtime files as one patch or installation step.
+
+- **Kyty side — `kyty_gpu.dll`:** build directly from this KytyInt22 branch using
+  `tools/hybrid/build_kyty_gpu.py` (see below). The old numbered
+  `Source/kyty-hybrid/*.patch` series in pcportastrobot is historical provenance; it is
+  not replayed to create the current DLL.
+- **AnyPS5 side — host/runtime files:** the AstroBot repository's
+  `Source/anyps5/*.patch` series is applied to the AnyPS5 source when that runtime is
+  built. Those changes are compiled into the resulting AnyPS5 binaries/libraries and
+  shipped in the AstroHybrid runtime package. In particular,
+  `Source/anyps5/0021-feat-libkernel-hand-guest-memory-to-Kyty-s-GPU-stack.patch`
+  adds the `APS5_GPU_ENGINE=kyty` forwarding path for direct/flexible memory operations
+  and donated guest ranges. It changes the AnyPS5 side; it does **not** patch
+  `kyty_gpu.dll`.
+- **Game setup / installation:** the AstroBot setup processes the user's game dump and
+  creates the game-specific files. It does not apply the AnyPS5 source patches and does
+  not retrofit either runtime binary. A release installation uses the runtime files
+  already bundled with that release. Updating only `kyty_gpu.dll` therefore does not
+  update the AnyPS5 forwarding implementation.
+
+The lifecycle is consequently:
+
+1. Apply the AnyPS5 patch series and build the AnyPS5 runtime/package.
+2. Build `kyty_gpu.dll` separately from the KytyInt22 branch.
+3. Assemble/distribute the AstroHybrid release with both sets of runtime files.
+4. Install/setup the game; this step does not rebuild or patch the runtime.
+
+For the authoritative AnyPS5 patch list and package file provenance, see
+[pcportastrobot's source manifest](https://github.com/lukibubi123-create/pcportastrobot/blob/kyty-int22-port/Source/README.md)
+and [build instructions](https://github.com/lukibubi123-create/pcportastrobot/blob/kyty-int22-port/Docs/BUILD_INSTRUCTIONS.md).
+
 ## Patch-series decision
 
 The numbered `Source/kyty-hybrid/*.patch` files in pcportastrobot are now **historical migration material and provenance**, not the operational build input.
