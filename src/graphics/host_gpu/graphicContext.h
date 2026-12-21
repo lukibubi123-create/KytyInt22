@@ -154,6 +154,8 @@ struct GraphicContext {
 	// VK_EXT_depth_clip_enable: depth clipping set apart from the always-on depth clamp (the DB's
 	// behaviour). Without it, pipelines clamp only where the guest turns Z clipping off.
 	bool                               depth_clip_enable_enabled             = false;
+	// VK_EXT_image_view_min_lod is optional; omit minLod view chains when unavailable.
+	bool                               image_view_min_lod_enabled            = false;
 	// robustBufferAccess2 (ee034be4b): out-of-range storage accesses read zero / drop writes.
 	bool                               robust_buffer_access_enabled          = false;
 	// R8/R8G8 sRGB formats sample with linear filtering (e914ec6db): 8 and 8_8 sRGB textures.
