@@ -4126,7 +4126,7 @@ void CommandProcessor::ExecDispatchIndirect(const CpSeq::DispatchIndirectOp& op)
 	}
 	// KYTY_INDIRECT_THREADS_GPU: thread counts converted on the GPU (no GPU drain for the read).
 	if ((op.mode & Pm4::COMPUTE_DISPATCH_INITIATOR_USE_THREAD_DIMENSIONS) != 0 &&
-	    !RenderExecutor::IndirectThreadsOnGpu()) {
+	    !m_renderer.GetRenderExecutor().IndirectThreadsOnGpu(op.args_addr)) {
 		const auto args = ReadGuestForCp<vk::DispatchIndirectCommand>(op.args_addr);
 		CpSeq::DispatchDirectOp direct;
 		direct.x    = args.x;
