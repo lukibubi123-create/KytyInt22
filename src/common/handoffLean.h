@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-// KYTY_HANDOFF_LEAN (live, default 0; Windows only): the command processor's per-draw hand-offs to
+// KYTY_HANDOFF_LEAN (live, default 1 on Windows; 0 elsewhere): the command processor's per-draw hand-offs to
 // threads that spin and sometimes park (the sequencer's executed-op word, the preparation window's
 // head, the recorder ring's published position) are plain release stores followed by a relaxed
 // load of the peer's "parked" word, instead of seq_cst stores and loads (a locked instruction each
@@ -46,7 +46,7 @@ inline std::atomic<uint64_t> g_flushes {0};
 inline std::atomic<int64_t> g_mode {0};
 
 inline int64_t Parse(const char* value) {
-	const int64_t mode = kAvailable && value != nullptr ? std::strtoll(value, nullptr, 10) : 0;
+	const int64_t mode = !kAvailable ? 0 : (value != nullptr ? std::strtoll(value, nullptr, 10) : 1);
 	g_mode.store(mode, std::memory_order_relaxed);
 	return mode;
 }
