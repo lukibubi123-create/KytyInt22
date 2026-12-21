@@ -91,6 +91,6 @@ The source documents the complete set of marking sources and the ordering invari
 
 Change: unset `KYTY_CLEAN_UNTOUCHED` now enables the shortcut by default; explicit `=0` keeps the exact per-range pass. If the sequencer is disabled, `ReadsUntouched()` declines to certify and the exact pass remains in place.
 
-Commits: `5b48871` (shortcut default), `3e019e3` (universe invalidation marking).
+Commits: `5b48871` (shortcut default), `3e019e3` (universe invalidation marking), `8c9dd0b` (unit test for coarse and fine universe marks).
 
 Status: static ordering review; no marking source omitted in the source's documented list. Runtime verification and build remain pending.
