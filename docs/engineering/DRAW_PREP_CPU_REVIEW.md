@@ -15,7 +15,7 @@ Scope: static review of the normal draw-preparation, certificate-validation, com
 - [x] Review memory/coherence bookkeeping costs on the producer side that scale with draw count.
 - [x] Record findings with file/function references and classify confidence (confirmed / plausible / needs runtime proof).
 - [x] Make only narrowly justified changes; preserve a clean revert path.
-- [ ] Build/test status: pending local Windows build and in-game comparison.
+- [ ] Build status: pending local Windows build and in-game comparison; GitHub unit-test build/run intentionally skipped to keep the release build focused.
 
 ## Findings so far
 
@@ -103,7 +103,7 @@ Change: CMake now defaults KYTY_CP_DIAGNOSTICS to OFF. The emulator compiles tho
 
 Commits: a5e25d4 (default off), 9234033 (header comment).
 
-Status: source-level configuration change. No local Windows build is available from this session; rebuild the emulator/DLL before judging the effect.
+Status: source-level configuration change. The Windows workflow explicitly passes KYTY_CP_DIAGNOSTICS=OFF and skips unit-test build/run (BUILD_TESTING=OFF). Existing local CMake caches retain their old value, so reconfigure once with -DKYTY_CP_DIAGNOSTICS=OFF before rebuilding the emulator/DLL.
 
 ### F-09 — Pipeline changes explain many DrawRun starts, but not yet a demonstrated CPU bottleneck
 
