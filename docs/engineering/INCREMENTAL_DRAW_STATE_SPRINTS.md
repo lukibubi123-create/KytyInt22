@@ -30,8 +30,9 @@ Goal: reduce CPU work per visible draw in high-object-count scenes and improve f
 - Safety: no guest state is reordered; no resource lookup, lifetime, alias, barrier, descriptor, or attachment rules change. The fast path compares only Vulkan binding identity/offset/size and uses the existing command-buffer-owned shadow. It is gated by the existing renderer-batch dedup flag.
 
 
-## Sprint 3 — Commit-path cost and bounded batching
+## Sprint 3 — Commit-path cost and bounded batching (branch: `perf/commit-path-optimization-u62`)
 
+- This branch was created from the fully tested Sprint 2 branch `perf/binding-state-diff-u61` after recording its runtime result. Sprint 2 remains an immutable known-good checkpoint; all new optimization work starts here.
 - Revisit remaining serial per-draw work after Sprint 1/2.
 - Determine whether command recording or commit-side validation remains the scaling limit.
 - Look for bounded batching opportunities in preparation/recording without reordering guest commands.
@@ -68,3 +69,11 @@ Goal: reduce CPU work per visible draw in high-object-count scenes and improve f
 - **Known minor visual artifact (accepted for now):** when AstroBot moves through tall grass or bushes, a small black spot briefly appears on the path he has just crossed and flickers for about 1–2 frames.
 - **Attribution unresolved:** compare the same traversal against the earlier Sprint 1 known-good branch, `perf/incremental-draw-state-u60`, to establish whether the artifact was already present before Sprint 2. Do not assume Sprint 2 introduced it until that comparison is performed.
 - Current decision: tolerate and track the artifact; no visual fix is authorized by this note. Preserve the Sprint 1 branch unchanged.
+
+
+### Sprint 2 checkpoint / Sprint 3 branch boundary (2026-12-21)
+
+- Sprint 2 is a preserved checkpoint on `perf/binding-state-diff-u61`. Its source changes and the runtime-tested state are not to be amended by Sprint 3 work.
+- New work continues on `perf/commit-path-optimization-u62`, created directly from `perf/binding-state-diff-u61` after the Sprint 2 runtime result and visual artifact were documented.
+- The Windows Release workflow now includes the Sprint 3 branch, so successful pushes will build and publish a downloadable DLL without a local duplicate build.
+- The next branch is authorized for further optimization. Keep changes isolated and incremental; retain the Sprint 1 and Sprint 2 branches as rollback checkpoints.
