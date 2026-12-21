@@ -1441,8 +1441,9 @@ void TextureCache::DeleteImage(ImageId id) {
 	UnregisterImage(id);
 	if (m_scheduler.Active()) {
 		// Deferred native destruction still contributes to the driver's reported usage.
-		const uint64_t retiring_bytes = m_graphics.CanReportMemoryUsage()
-		    ? m_graphics.NativeImageBytes(image->backing) : 0;
+		// NativeImageBytes is the allocation size of this image, independent of
+		// VK_EXT_memory_budget (which only gates device-wide usage queries).
+		const uint64_t retiring_bytes = m_graphics.NativeImageBytes(image->backing);
 		m_pressure_retirement_bytes += retiring_bytes;
 		m_scheduler.DeferOperation([this, id, retiring_bytes] {
 			m_slot_images.erase(id);
