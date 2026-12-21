@@ -953,6 +953,15 @@ static bool HostInputOnly() {
 	return enabled;
 }
 
+// ASTROHYBRID_PAD_MOTION=0 disables the pad's accelerometer and gyroscope.
+static bool PadMotionEnabled() {
+	static const bool enabled = [] {
+		const char* value = std::getenv("ASTROHYBRID_PAD_MOTION");
+		return value == nullptr || std::strcmp(value, "0") != 0;
+	}();
+	return enabled;
+}
+
 void GameController::SetDevices(int active_id) {
 	Common::LockGuard lock(m_mutex);
 	if (m_active_id == active_id) {
@@ -964,13 +973,14 @@ void GameController::SetDevices(int active_id) {
 			if (const auto& color = Config::GetControllerColor()) {
 				SetHostPadLED(pad, (*color)[0], (*color)[1], (*color)[2]);
 			}
+			if (PadMotionEnabled()) {
 			for (auto sensor: {SDL_SENSOR_ACCEL, SDL_SENSOR_GYRO}) {
 				if (SDL_GamepadHasSensor(pad, sensor) &&
 				    !SDL_SetGamepadSensorEnabled(pad, sensor, true)) {
 					LOGF("\t enabling controller sensor failed: %s\n", SDL_GetError());
 				}
 			}
-		}
+			}
 	}
 
 	const bool new_connected = active_id != -1;
@@ -1284,8 +1294,9 @@ void GameController::ToggleGyroEmulation(int id) {
 	if (id != HOST_INPUT_CONTROLLER_ID && id != m_active_id) {
 		return;
 	}
-	// Pads with a real gyroscope report it directly.
-	if (m_active_id != HOST_INPUT_CONTROLLER_ID) {
+	// Real gyroscopes take precedence unless motion controls are disabled; then hold-to-tilt
+	// uses the right stick, including on pads that physically have a gyro.
+	if (m_active_id != HOST_INPUT_CONTROLLER_ID && PadMotionEnabled()) {
 		auto* pad = SDL_GetGamepadFromID(static_cast<SDL_JoystickID>(m_active_id));
 		if (pad != nullptr && SDL_GamepadHasSensor(pad, SDL_SENSOR_GYRO)) {
 			return;
