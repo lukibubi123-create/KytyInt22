@@ -21,6 +21,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <mmsystem.h>
 #endif
 
 namespace {
@@ -35,6 +36,18 @@ void Check(bool value, const char* text) {
 		std::abort();
 	}
 }
+
+#if defined(_WIN32)
+// The emulator requests a 1 ms Windows timer resolution during normal startup (SDL3).
+// This standalone test has no SDL initialization, but exercises the same timed-wait path.
+class ScopedTimerResolution {
+public:
+\tScopedTimerResolution() { Check(timeBeginPeriod(1) == TIMERR_NOERROR, "request 1 ms timer resolution"); }
+\t~ScopedTimerResolution() { (void)timeEndPeriod(1); }
+\tScopedTimerResolution(const ScopedTimerResolution&)            = delete;
+\tScopedTimerResolution& operator=(const ScopedTimerResolution&) = delete;
+};
+#endif
 
 double NsPerCall(std::chrono::steady_clock::time_point start, uint64_t calls) {
 	return std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start)
