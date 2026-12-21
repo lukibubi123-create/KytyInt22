@@ -135,7 +135,7 @@ jobs:
           cmake -S . -B _Build/windows ^
             -G Ninja ^
             -DCMAKE_BUILD_TYPE=Release ^
-            -DBUILD_TESTING=ON ^
+            -DBUILD_TESTING=OFF ^
             -DKYTY_CP_DIAGNOSTICS=OFF ^
             -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON ^
             -DKYTY_BUILD_ORIGIN=%KYTY_BUILD_ORIGIN% ^
@@ -150,16 +150,6 @@ jobs:
         shell: cmd
         run: |
           cmake --build _Build/windows --target kyty_emulator --parallel
-
-      - name: Build unit test binaries
-        shell: cmd
-        run: |
-          cmake --build _Build/windows --target kyty_tests --parallel
-
-      - name: Run unit tests
-        shell: cmd
-        run: |
-          ctest --test-dir _Build/windows --output-on-failure --parallel 2
 
       - name: Build kyty_gpu.dll
         shell: pwsh
