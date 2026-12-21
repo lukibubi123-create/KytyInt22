@@ -550,6 +550,20 @@ void WindowContext::ProcessEvent(double time_s) {
 	if (event->type == SDL_EVENT_KEY_DOWN || event->type == SDL_EVENT_KEY_UP) {
 		const bool pressed = event->type == SDL_EVENT_KEY_DOWN && event->key.repeat == 0;
 		switch (event->key.key) {
+#if defined(_WIN32)
+			case SDLK_F6:
+				if (pressed) {
+					const char* speed = std::getenv("ASTROHYBRID_GAME_SPEED");
+					if (speed == nullptr || std::strcmp(speed, "1") != 0) {
+						Log::WriteToConsoleAndLog("Game speed: F6 fixed physics step requires ASTROHYBRID_GAME_SPEED=1\\n");
+					} else {
+						const bool on = VideoOut::ToggleFixedPhysicsStep();
+						Log::WriteToConsoleAndLog(on ? "Game speed: 60Hz fixed physics step ON (F6 to restore real-time)\\n"
+						                             : "Game speed: real-time step restored\\n");
+					}
+				}
+				return;
+#endif
 			case SDLK_F7:
 				if (pressed) {
 					HostInputToggleMouseToJoystick();
