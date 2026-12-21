@@ -72,3 +72,13 @@ Change: unset `KYTY_DRAW_RUN_CONT_ELIGIBLE` now enables that existing fast path.
 Commits: `66081c4` (fast path default), `2fed6af` (header documentation), `73e19de` (fault-buffer switch invalidation).
 
 Status: static invariant review; the dedicated runtime verify path and an in-game comparison are still required.
+
+### F-06 — Unused certificate-size statistics walked every read range (measured ~0.8% CP; lazy skip enabled)
+
+After a successful certificate validation, `CountCertificate()` iterated every read range and digest range to sum byte counts for profiler frame events. With frame events disabled those sums were discarded. The source documents that, in one Sky Garden measurement with untouched certificates, this extra walk cost about 0.8% of CP time.
+
+Change: `KYTY_CERT_COUNT_LAZY` now defaults on, so the walk is skipped when `Profiler::FrameEventsOn()` is false. When frame events are enabled, all counters are still collected. Explicit `KYTY_CERT_COUNT_LAZY=0` preserves the old always-count behavior.
+
+Commit: `94ba7a0`.
+
+Status: exact diagnostic-only work removed from the default non-profiler path; build pending.
