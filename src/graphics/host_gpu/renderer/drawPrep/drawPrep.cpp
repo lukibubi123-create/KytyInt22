@@ -2161,9 +2161,8 @@ void Engine::FillSlot(Slot& slot, uint64_t submit_id, const DrawIndexArgs* index
 	slot.registers.context     = context;
 	slot.registers.user_config = user_config;
 	slot.registers.shaders     = shaders;
-	if (slot.eligible && DrawRun::Enabled()) {
-		DrawRun::CacheContextKey(context);
-	}
+	// The live context was hashed before the snapshot copy above; the cached hash and revision
+	// are copied with it, so warming the same source context a second time is redundant.
 	slot.worker_prepared = false;
 	slot.after_stop      = 0;
 	slot.speculative     = false;
