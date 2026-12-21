@@ -11,19 +11,23 @@ Goal: reduce CPU work per visible draw in high-object-count scenes and improve f
 - [x] Cache only the raw context-byte hash used by `DrawRun::StructureKey()`; keep normalized user config, shader identities, and descriptor words per draw.
 - [x] Warm the cache on the live context in `Engine::FillSlot()` before copying it into the per-draw `RegisterSnapshot`. This is essential: warming only the worker snapshot would not benefit the next draw.
 - [x] Keep the original XXH3 algorithm and seed; the cached value is reused only while the context revision is unchanged.
-- [ ] Compile and compare the same high-object-count vista scene. The optimization is not considered validated until the Windows build and runtime comparison succeed.
+- [x] Windows Release build succeeded in Actions run #137, including DLL packaging and GitHub Release publication.
+- [x] User runtime-tested the DLL in the high-object-count vista scene and reported a strong improvement. No before/after FPS or frame-time capture was supplied, so this is a positive qualitative validation rather than a quantified benchmark.
 - Safety: all setters conservatively invalidate, even when writing an unchanged value. No cache is shared across unrelated contexts, and no DrawRun compatibility predicate or guest command ordering changes.
 
-## Sprint 2 — Binding/state diff fast paths
+## Sprint 2 — Binding/state diff fast paths (next branch: `perf/binding-state-diff-u61`)
 
-- Trace repeated pipeline, descriptor, vertex/index-buffer and dynamic-state preparation in `RenderExecutor::ExecutePreparedDraw()`.
-- Reuse existing state shadows and binding-plan results where their validity predicates already prove equivalence.
-- Avoid changing resource lifetime, alias checks, attachment transitions, or guest-visible ordering.
-- Exit criteria: each skipped operation has an explicit invalidation condition and a serial/reference fallback.
+- Inspect `RenderExecutor::ExecutePreparedDraw()` and its binding/target helpers for repeated per-draw work after the context-key cache improvement.
+- Prioritize existing state shadows and binding-plan data: pipeline/dynamic-state setup, descriptor and vertex/index binding decisions.
+- Identify one concrete redundant operation with a proven validity predicate before changing code.
+- Keep resource lifetime, alias checks, attachment transitions, and guest-visible ordering unchanged.
+- Add only a narrow fast path with the existing slow path retained as fallback.
+- Exit criteria: Windows Actions build + published DLL, followed by the same vista-scene runtime comparison. Record measured frame-time/FPS data if available.
 
-## Sprint 3 — Commit-path cost and batching
+## Sprint 3 — Commit-path cost and bounded batching
 
 - Revisit remaining serial per-draw work after Sprint 1/2.
+- Determine whether command recording or commit-side validation remains the scaling limit.
 - Look for bounded batching opportunities in preparation/recording without reordering guest commands.
 - Change only one measured cost at a time; no speculative MDI conversion.
 
@@ -40,4 +44,12 @@ Goal: reduce CPU work per visible draw in high-object-count scenes and improve f
 
 `DrawRun::StructureKey()` currently hashes the full `HW::Context`, normalized `HW::UserConfig`, shader program pointers/flags, and prepared image/sampler descriptor words. It runs during draw preparation, not in the serial commit path.
 
-`HW::Context` is copied into register snapshots and exposes many setter methods, while the key-relevant fields are grouped by `VisitKeyDiagParts()`. There was no existing shared mutation epoch covering those fields. Sprint 1 adds a conservative revision to `HW::Context`, invalidated by every `Set*` method and `Reset()`. `Engine::FillSlot()` warms the raw context hash on the live context before copying it into the slot snapshot, allowing unchanged context state to reuse the hash across subsequent draws. The user-config normalization, shader pointers/flags, and descriptor words remain per-draw. This changes neither DrawRun's equality semantics nor its continuation checks; compile/runtime validation is pending.
+`HW::Context` is copied into register snapshots and exposes many setter methods, while the key-relevant fields are grouped by `VisitKeyDiagParts()`. There was no existing shared mutation epoch covering those fields. Sprint 1 adds a conservative revision to `HW::Context`, invalidated by every `Set*` method and `Reset()`. `Engine::FillSlot()` warms the raw context hash on the live context before copying it into the slot snapshot, allowing unchanged context state to reuse the hash across subsequent draws. The user-config normalization, shader pointers/flags, and descriptor words remain per-draw. This changes neither DrawRun's equality semantics nor its continuation checks.
+
+### Sprint 1 outcome (2026-12-21)
+
+- Windows GitHub Actions run #137 succeeded: [workflow run](https://github.com/lukibubi123-create/KytyInt22/actions/runs/50862000138).
+- The workflow completed `Build kyty_emulator`, `Build kyty_gpu.dll`, package preparation, and `Publish GitHub release` successfully.
+- User tested the resulting DLL and reported a **strong improvement** in the previously CPU-heavy high-object-count vista scene. The exact numerical uplift and frame-time percentiles were not captured; treat the result as a strong qualitative confirmation, not a measured percentage.
+- The tested branch `perf/incremental-draw-state-u60` is intentionally kept unchanged as the known-good Sprint 1 checkpoint.
+- Follow-up work starts on `perf/binding-state-diff-u61`, branched from that checkpoint.
