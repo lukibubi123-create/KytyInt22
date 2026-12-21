@@ -5035,7 +5035,7 @@ static int MapDirectMemory(void** addr, size_t len, int prot, int flags,
 			// range, retry from the normal PS5 user-map base instead of failing the map.
 			if (out_addr == 0 && in_addr != 0) {
 				LOGF("MapDirectMemory: address hint 0x%016" PRIx64
-				     " has no free range; retrying from the default guest-map base\\n",
+				     " has no free range; retrying from the default guest-map base\n",
 				     in_addr);
 				out_addr = FindGuestFreeRange(0, len, alignment);
 			}
