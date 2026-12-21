@@ -1310,11 +1310,11 @@ static bool CertificateHolds(PreparedDraw& prepared, Failure& failure) {
 	return true;
 }
 
-// KYTY_CERT_COUNT_LAZY (live, default 0): CountCertificate walks the read and digest range lists
+// KYTY_CERT_COUNT_LAZY (live, default 1): CountCertificate walks the read and digest range lists
 // only when frame events are counted at all (Profiler::FrameEventsOn). Otherwise its sums are
 // thrown away, and for an untouched certificate (KYTY_CLEAN_UNTOUCHED) that walk was the commit's
 // only touch of those lists, cross-core misses included (about 0.8% of the Sky Garden CP).
-static Live::Switch g_cert_count_lazy("KYTY_CERT_COUNT_LAZY", Live::ParseDefaultOff);
+static Live::Switch g_cert_count_lazy("KYTY_CERT_COUNT_LAZY", Live::ParseDefaultOn);
 
 static void CountCertificate(const PreparedDraw& prepared) {
 	if (g_cert_count_lazy.On() && !Profiler::FrameEventsOn()) {
