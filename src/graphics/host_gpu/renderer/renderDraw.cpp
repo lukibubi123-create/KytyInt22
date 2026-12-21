@@ -1850,7 +1850,7 @@ struct RenderExecutor::OffloadJob {
 		auto& shadow_ref = *shadow;
 		if (!draw_part) {
 			if (vertex) {
-				DrawEncode::EmitVertexBuffers(sink, vb.count, vb.buffers.data(), vb.offsets.data(), vb.sizes.data());
+				DrawEncode::EmitVertexBuffers(sink, shadow_ref, flags, vb.count, vb.buffers.data(), vb.offsets.data(), vb.sizes.data());
 			}
 			DrawEncode::EmitPushConstants(sink, shadow_ref, flags, layout, built);
 			if (push && !scratch.writes.empty()) {
@@ -2091,7 +2091,9 @@ void RenderExecutor::OffloadVerifyPart(OffloadJob* job, CommandBuffer& buffer, c
 	bool        shadow_bad = p.valid != q.valid ||
 	                  (p.valid && (p.layout != q.layout || p.stages != q.stages || p.size != q.size ||
 	                               std::memcmp(p.dwords.data(), q.dwords.data(),
-	                                           std::min<size_t>(p.size, sizeof(p.dwords))) != 0));
+	                                           std::min<size_t>(p.size, sizeof(p.dwords))) != 0)) ||
+	                  real.vertex_binding_valid != mine.vertex_binding_valid ||
+	                  real.vertex_bindings != mine.vertex_bindings;
 	if (!job->draw_part) {
 		const auto& x = real.descriptor_states[0];
 		const auto& y = mine.descriptor_states[0];
@@ -5677,9 +5679,11 @@ static PreparedIndexBuffer PrepareIndexBuffer(CommandBuffer&               buffe
 }
 
 template <typename Sink>
-static void CommitVertexBuffers(Sink& vk_buffer, const PreparedVertexBuffers& prepared) {
-	DrawEncode::EmitVertexBuffers(vk_buffer, prepared.count, prepared.buffers.data(), prepared.offsets.data(),
-	                              prepared.sizes.data());
+static void CommitVertexBuffers(Sink& vk_buffer, DrawEncode::Shadow& shadow,
+                                const DrawEncode::ShadowFlags& flags,
+                                const PreparedVertexBuffers& prepared) {
+	DrawEncode::EmitVertexBuffers(vk_buffer, shadow, flags, prepared.count, prepared.buffers.data(),
+	                              prepared.offsets.data(), prepared.sizes.data());
 }
 
 template <typename Sink>
@@ -8016,7 +8020,7 @@ void RenderExecutor::ExecutePreparedDraw(uint64_t submit_id, CommandBuffer& buff
 	const auto  verify_from = verify_ring != nullptr ? verify_ring->WritePosition() : 0;
 	if (!mesh_active && inline_b) {
 		const CommitStats::SubScope vertex_scope(CommitStats::Sub::VertexCommit);
-		CommitVertexBuffers(vk_buffer, vertex_bindings);
+		CommitVertexBuffers(vk_buffer, buffer.EncodeShadowUnsettled(), CommandBuffer::EncodeFlags(), vertex_bindings);
 	}
 	CommitStats::StepMark(CommitStats::Step::VertexCommit);
 	if (state.ps_active && !draw.IsIndexed()) {
