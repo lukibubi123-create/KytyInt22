@@ -127,3 +127,16 @@ Status: no change. Do not implement incremental hashing until a trustworthy cont
 2. If CPU time is still high, instrument planned-pipeline hit rate and separate pipeline lookup from target acquisition. The old 56% reason count alone is insufficient to justify a pipeline reuse change.
 3. Only investigate incremental StructureKey hashing if DrawRun is enabled in the actual launch configuration and its worker-side cost is measured.
 4. Defer BufferCache range-signature changes: ObtainReadBindingMemo() is guarded by sync epoch, range signature, and buffer-structure epoch. Weakening any of those checks is a correctness change, not a cheap cache tweak.
+
+
+### F-11 — The coherence-log certificate reread the same transition history for many commits
+
+With the default log certificate, every prepared draw checks the coherence log from its preparation generation to the current generation. The exact walk is correct, but its cost grows with the number of transitions in that interval; with a deep preparation window, many commits reread overlapping history. The source documents this at about 1.6% of command-processor time in the original Pirate Island profile.
+
+The existing `Coherence::Summary` ingests each transition once into a conservative newest-generation-per-64-KiB-block table. A summary-clean answer is sufficient; every uncertain or dirty answer still falls back to the exact `Coherence::Log::Check`. Thus this does not weaken the certificate or change which draws are accepted.
+
+Change: `KYTY_CERT_LOG_SUMMARY` now defaults to on. Explicit `=0` restores the old exact-walk-only path; `=verify` / `=2` still runs both and lets the exact walk decide.
+
+Commit: `9a130db`.
+
+Status: static review of the conservative fallback path; Windows build and same-scene frametime comparison pending.
