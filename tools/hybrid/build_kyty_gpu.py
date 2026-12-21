@@ -82,9 +82,11 @@ def find_llvm_bin(build):
 
 def vs_environment():
     vcvars = find_vcvars64()
-    command = f'""{vcvars}" >nul && set"'
+    # Do not combine /s with an extra quote pair: cmd.exe strips/parses it incorrectly.
+    # CALL is required to run the batch file and return to cmd.exe for `set`.
+    command = f'call "{vcvars}" >nul && set'
     output = subprocess.run(
-        ["cmd.exe", "/d", "/s", "/c", command],
+        ["cmd.exe", "/d", "/c", command],
         capture_output=True, text=True, check=True,
     ).stdout
     env = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
