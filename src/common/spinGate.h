@@ -10,7 +10,7 @@
 // closes below an average of three idle CPUs and opens again from five. Closed, those waits block
 // at once. Windows only (always open elsewhere). Adapted from chenxiao07/KytyPS5 de192903c.
 //
-// KYTY_SPIN_BUDGET=1 (live, default on; set KYTY_SPIN_BUDGET=0 to disable): the
+// KYTY_SPIN_BUDGET (hardwired on): the
 // gate decides from the core budget (common/coreBudget.h: the processors this process may use),
 // not from the machine's idle time, which never closes under an affinity mask (a process held to
 // 6 of 32 cores still sees ~20 idle CPUs) and misjudges small CPUs. Every spinning site asks it:
@@ -80,7 +80,7 @@ enum class Site : uint8_t {
 [[nodiscard]] uint64_t SpinNs(Site site, uint64_t wanted_ns);
 // KYTY_SPIN_BUDGET is on and closed now: sites should really wait after their short spin.
 [[nodiscard]] bool BudgetClosed();
-// KYTY_SPIN_BUDGET's switch value (profile applied).
+// Whether the hardwired-on spin budget is enabled.
 [[nodiscard]] bool BudgetEnabled();
 // KYTY_SPIN_BUDGET was set at startup (to any value) or the profile switch was: the waiting
 // protocols that need a startup decision (the draw-prep head wake) are prepared.
