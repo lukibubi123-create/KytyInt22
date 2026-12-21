@@ -12,7 +12,7 @@ Scope: static review of the normal draw-preparation, certificate-validation, com
 - [x] Trace read-set construction, sorting/coalescing, and certificate-range generation costs.
 - [ ] Trace successful prepared-draw validation through binding-plan application and the ordinary draw/dispatch path.
 - [x] Inspect command-processor sequencing, window draining, and submission batching for per-draw synchronization or redundant work.
-- [ ] Review memory/coherence bookkeeping costs on the producer side that scale with draw count.
+- [x] Review memory/coherence bookkeeping costs on the producer side that scale with draw count.
 - [ ] Record findings with file/function references and classify confidence (confirmed / plausible / needs runtime proof).
 - [x] Make only narrowly justified changes; preserve a clean revert path.
 - [ ] Build/test status: pending local Windows build and in-game comparison.
@@ -50,3 +50,13 @@ Change: unset `KYTY_HANDOFF_LEAN` now enables the existing protocol on Windows; 
 Confidence: the per-draw seq_cst handoff cost is directly visible in the code and comments; actual frame-time benefit and Windows wake behavior still require build/runtime validation. This is a more relevant candidate than the certificate summary's documented ~1.6% CP cost, but must be tested carefully because it changes a concurrency protocol.
 
 Commit: `e087f2f` (implementation), `71e9293` (registration comment).
+
+### F-04 — Locked atomic increments in statistics counters on every draw (directly documented cost; single-writer path enabled)
+
+`OwnedCounters::Add()` was doing a relaxed atomic `fetch_add` for every draw-path statistic when its switch was unset. The header documents that these counters are GPU-thread-owned, that a continuation draw takes about 17 increments, and that each locked add costs roughly 20–25 cycles. The counters feed only periodic diagnostic summaries and do not affect emulation. The call sites in `renderDraw.cpp`, `drawPrep.cpp`, `drawRun.cpp`, and `bindingPlan.cpp` are on the GPU-thread commit path.
+
+Change: unset `KYTY_CP_OWNED_COUNTERS` now selects the existing single-writer relaxed load/store path. Explicit `=0` keeps atomic increments; `=verify` detects foreign-thread writes and falls back to atomic increments for them. This removes avoidable locked RMWs from the draw hot path without changing counter values or rendering decisions.
+
+Commit: `f405a4f`.
+
+Status: static call-site audit; build/runtime validation pending.
