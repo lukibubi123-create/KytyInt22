@@ -634,25 +634,30 @@ void TestLive(CpuReserveMode mode) {
 		const auto narrowed = Common::CurrentCpuLayout();
 		std::printf("  after the mask 0x%llx: %s\n", static_cast<unsigned long long>(half),
 		            narrowed.description.c_str());
-		Check(narrowed.reserved && ((narrowed.cp_mask | narrowed.recorder_mask |
-		                             narrowed.general_mask) &
-		                            ~half) == 0,
-		      "the layout did not follow the process mask");
-		const uint64_t narrowed_reserved = narrowed.cp_mask | narrowed.recorder_mask;
-		uint64_t       cp_after          = 0;
-		uint64_t       load_after        = 0;
-		{
-			Load        load(load_after);
-			std::thread cp([&] {
-				Common::PlaceCurrentThread(Common::ThreadRole::Cp);
-				cp_after = RunAndRecord(300);
-			});
-			cp.join();
+		// cp+recorder needs two reserved whole cores plus six general logical processors.
+		// With an eight-processor half-mask only four general processors remain, so refusing
+		// the reservation is correct; cp-only still fits that mask.
+		const bool expect_reserved = mode != CpuReserveMode::CpRecorder || Count(half) >= 10;
+		Check(narrowed.reserved == expect_reserved &&
+		          ((narrowed.cp_mask | narrowed.recorder_mask | narrowed.general_mask) & ~half) == 0,
+		      "the layout reservation did not match the available processors");
+		if (narrowed.reserved) {
+			const uint64_t narrowed_reserved = narrowed.cp_mask | narrowed.recorder_mask;
+			uint64_t       cp_after          = 0;
+			uint64_t       load_after        = 0;
+			{
+				Load        load(load_after);
+				std::thread cp([&] {
+					Common::PlaceCurrentThread(Common::ThreadRole::Cp);
+					cp_after = RunAndRecord(300);
+				});
+				cp.join();
+			}
+			Check(cp_after != 0 && (cp_after & ~narrowed.cp_mask) == 0,
+			      "the CP ran off its core after the mask change");
+			Check((load_after & narrowed_reserved) == 0 && (load_after & ~half) == 0,
+			      "the load ran on a reserved core after the mask change");
 		}
-		Check(cp_after != 0 && (cp_after & ~narrowed.cp_mask) == 0,
-		      "the CP ran off its core after the mask change");
-		Check((load_after & narrowed_reserved) == 0 && (load_after & ~half) == 0,
-		      "the load ran on a reserved core after the mask change");
 		(void)SetProcessAffinityMask(GetCurrentProcess(), static_cast<DWORD_PTR>(original));
 		Common::MaintainCpuPlacement();
 	}
