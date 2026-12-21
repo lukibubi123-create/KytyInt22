@@ -6,6 +6,7 @@ on:
       - ci/linux-release/u59-windows-20261118-int22
       - perf/incremental-draw-state-u60
       - perf/binding-state-diff-u61
+      - perf/commit-path-optimization-u62
   workflow_dispatch:
 
 permissions:
