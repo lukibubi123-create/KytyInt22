@@ -5,8 +5,8 @@
 // written into the command stream), separated from the commit's cache and barrier work so that it
 // can run on any thread into any sink with the CommandSink/CommandStream::Encoder method names.
 //
-//  - Shadow: what the command buffer's state commands left in effect (bound pipelines, the
-//    push-descriptor contents and epochs, the push constants). CommandBuffer owns one per command
+//  - Shadow: what the command buffer's state commands left in effect (bound pipelines, vertex
+//    buffers, push-descriptor contents and epochs, push constants). CommandBuffer owns one per command
 //    buffer and forwards its BindPipeline/PushDescriptors/PushConstants/BindDescriptorSet to it;
 //    the comparisons and updates are exactly those CommandBuffer made before.
 //  - DescriptorScratch: the descriptor write arrays a commit builds (the executor's scratch before).
@@ -87,9 +87,41 @@ public:
 		return true;
 	}
 
+	// Whether binding the requested vertex-buffer prefix would change command-buffer state.
+	// Vertex bindings survive pipeline binds; a shorter later prefix leaves higher slots untouched.
+	[[nodiscard]] bool TakeVertexBuffers(const ShadowFlags& flags, uint32_t count,
+	                                     const vk::Buffer* buffers, const vk::DeviceSize* offsets,
+	                                     const vk::DeviceSize* sizes) {
+		EXIT_IF(count > MaxVertexBindings);
+		if (count == 0) {
+			return false;
+		}
+		if (!flags.renderer_batch) {
+			vertex_binding_valid = 0;
+			return true;
+		}
+		bool same = true;
+		for (uint32_t i = 0; i < count; i++) {
+			const uint32_t bit = 1u << i;
+			const VertexBinding value {buffers[i], offsets[i], sizes[i]};
+			if ((vertex_binding_valid & bit) == 0 || vertex_bindings[i] != value) {
+				same = false;
+			}
+		}
+		if (same) {
+			return false;
+		}
+		for (uint32_t i = 0; i < count; i++) {
+			vertex_bindings[i] = {buffers[i], offsets[i], sizes[i]};
+			vertex_binding_valid |= 1u << i;
+		}
+		return true;
+	}
+
 	// CommandBuffer::Begin: nothing is bound, every epoch advances, push constants are undefined.
 	void Begin() {
 		bound_pipelines = {};
+		vertex_binding_valid = 0;
 		for (auto& state: descriptor_states) {
 			state.layout    = nullptr;
 			state.bound_set = nullptr;
@@ -261,6 +293,15 @@ public:
 		return result;
 	}
 
+	static constexpr uint32_t MaxVertexBindings = 32;
+	struct VertexBinding {
+		vk::Buffer     buffer = nullptr;
+		vk::DeviceSize offset = 0;
+		vk::DeviceSize size   = 0;
+		bool operator==(const VertexBinding&) const = default;
+	};
+	std::array<VertexBinding, MaxVertexBindings> vertex_bindings {};
+	uint32_t vertex_binding_valid = 0;
 	std::array<vk::Pipeline, 2>    bound_pipelines {};
 	std::array<DescriptorState, 2> descriptor_states;
 	std::array<uint64_t, 2>        descriptor_epochs {};
@@ -278,12 +319,13 @@ private:
 
 // The prepared vertex buffers (guest descriptor bounds as sizes, no strides).
 template <typename Sink>
-void EmitVertexBuffers(Sink& sink, uint32_t count, const vk::Buffer* buffers, const vk::DeviceSize* offsets,
+void EmitVertexBuffers(Sink& sink, Shadow& shadow, const ShadowFlags& flags, uint32_t count,
+                       const vk::Buffer* buffers, const vk::DeviceSize* offsets,
                        const vk::DeviceSize* sizes) {
 	for (uint32_t i = 0; i < count; i++) {
 		EXIT_IF(buffers[i] == nullptr);
 	}
-	if (count != 0) {
+	if (shadow.TakeVertexBuffers(flags, count, buffers, offsets, sizes)) {
 		// Guest descriptor bounds must survive allocation merging in the cache.
 		sink.bindVertexBuffers2(0, count, buffers, offsets, sizes, nullptr);
 	}
