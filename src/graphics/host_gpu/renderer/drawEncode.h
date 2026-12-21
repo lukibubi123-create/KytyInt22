@@ -118,10 +118,23 @@ public:
 		return true;
 	}
 
+	// Whether the requested index buffer is already bound in this command buffer.
+	[[nodiscard]] bool TakeIndexBuffer(const ShadowFlags& flags, vk::Buffer buffer,
+	                                   vk::DeviceSize offset, vk::IndexType type) {
+		const IndexBinding value {buffer, offset, type};
+		if (flags.renderer_batch && index_binding_valid && index_binding == value) {
+			return false;
+		}
+		index_binding = value;
+		index_binding_valid = flags.renderer_batch;
+		return true;
+	}
+
 	// CommandBuffer::Begin: nothing is bound, every epoch advances, push constants are undefined.
 	void Begin() {
 		bound_pipelines = {};
 		vertex_binding_valid = 0;
+		index_binding_valid = false;
 		for (auto& state: descriptor_states) {
 			state.layout    = nullptr;
 			state.bound_set = nullptr;
@@ -294,6 +307,12 @@ public:
 	}
 
 	static constexpr uint32_t MaxVertexBindings = 32;
+	struct IndexBinding {
+		vk::Buffer buffer = nullptr;
+		vk::DeviceSize offset = 0;
+		vk::IndexType type = vk::IndexType::eUint16;
+		bool operator==(const IndexBinding&) const = default;
+	};
 	struct VertexBinding {
 		vk::Buffer     buffer = nullptr;
 		vk::DeviceSize offset = 0;
@@ -302,6 +321,8 @@ public:
 	};
 	std::array<VertexBinding, MaxVertexBindings> vertex_bindings {};
 	uint32_t vertex_binding_valid = 0;
+	IndexBinding index_binding {};
+	bool index_binding_valid = false;
 	std::array<vk::Pipeline, 2>    bound_pipelines {};
 	std::array<DescriptorState, 2> descriptor_states;
 	std::array<uint64_t, 2>        descriptor_epochs {};
@@ -332,11 +353,11 @@ void EmitVertexBuffers(Sink& sink, Shadow& shadow, const ShadowFlags& flags, uin
 }
 
 template <typename Sink>
-void EmitIndexBuffer(Sink& sink, vk::Buffer buffer, vk::DeviceSize offset, vk::IndexType type) {
-	if (buffer == nullptr) {
-		return;
+void EmitIndexBuffer(Sink& sink, Shadow& shadow, const ShadowFlags& flags, vk::Buffer buffer,
+                     vk::DeviceSize offset, vk::IndexType type) {
+	if (buffer != nullptr && shadow.TakeIndexBuffer(flags, buffer, offset, type)) {
+		sink.bindIndexBuffer(buffer, offset, type);
 	}
-	sink.bindIndexBuffer(buffer, offset, type);
 }
 
 // A direct draw: one command, or for a legacy quad list one per quad.
