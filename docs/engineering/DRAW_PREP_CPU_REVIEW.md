@@ -94,3 +94,36 @@ Change: unset `KYTY_CLEAN_UNTOUCHED` now enables the shortcut by default; explic
 Commits: `5b48871` (shortcut default), `3e019e3` (universe invalidation marking), `8c9dd0b` (unit test for coarse and fine universe marks).
 
 Status: static ordering review; no marking source omitted in the source's documented list. Runtime verification and build remain pending.
+
+### F-08 — Per-draw command-processor diagnostics were compiled into the emulator by default (confirmed; default disabled)
+
+KYTY_CP_DIAGNOSTICS gates CommitStats and buffer-lookup diagnostic hooks. Its header documents that even when runtime switches are unset, the compiled hooks accounted for roughly 2–3% of command-processor operations in a Sky Garden profile. The CMake option applied only to kyty_emulator, while test targets retain the diagnostic implementation.
+
+Change: CMake now defaults KYTY_CP_DIAGNOSTICS to OFF. The emulator compiles those hooks out; setting -DKYTY_CP_DIAGNOSTICS=ON restores them for profiling. This does not disable normal renderer logging or the separate runtime diagnostic systems.
+
+Commits: a5e25d4 (default off), 9234033 (header comment).
+
+Status: source-level configuration change. No local Windows build is available from this session; rebuild the emulator/DLL before judging the effect.
+
+### F-09 — Pipeline changes explain many DrawRun starts, but not yet a demonstrated CPU bottleneck
+
+The earlier CommitStats sample reported that 56% of DrawRun start reasons were pipeline changes. This is a reason distribution among starts, not 56% of CPU time. In the same measured section, 113 newly observed pipelines were all driver-cache hits and shader compilation was effectively absent. That rules against shader compilation as the dominant cost in that sample, but not against the CPU cost of pipeline lookup, render-state preparation, or pipeline binding.
+
+RenderExecutor::ExecutePreparedDraw() first accepts a prepared pipeline from PlannedPipeline() when the binding plan is valid; otherwise it calls PipelineCache::TryGetGraphicsPipeline(). PlanBindings() can prefetch the binding pipeline on a worker. Next useful measurement is the uninstrumented frequency of planned-pipeline hits versus fallback lookups, plus the time in pipeline selection and the adjacent render-target acquisition phases. Do not broaden reuse across pipeline changes until compatibility and attachment side effects are proven.
+
+Status: static trace only; no code change.
+
+### F-10 — DrawRun structure hashing is a candidate only when DrawRun is enabled
+
+DrawPrep::FillSlot() calls DrawRun::StructureKey() only while DrawRun::Enabled() is true. That function hashes the full HW::Context object, a normalized copy of HW::UserConfig, and the image/sampler descriptor words from the prepared stages. The hash is computed on the preparation thread, not in Engine::Commit().
+
+This is a plausible per-draw cost in a run-enabled workload, but the context hash is a single contiguous XXH3 pass and the descriptor vectors are typically short. There is no safe incremental context-hash cache in the current API: register writes do not expose one shared mutation generation covering all bytes included in the key. Introducing a cached hash without such a generation could reuse a stale key and incorrectly continue a draw run.
+
+Status: no change. Do not implement incremental hashing until a trustworthy context mutation epoch exists and an uninstrumented profile shows this work is material.
+
+## Next review order
+
+1. Rebuild with the new KYTY_CP_DIAGNOSTICS=OFF default and compare the same scene without diagnostic switches.
+2. If CPU time is still high, instrument planned-pipeline hit rate and separate pipeline lookup from target acquisition. The old 56% reason count alone is insufficient to justify a pipeline reuse change.
+3. Only investigate incremental StructureKey hashing if DrawRun is enabled in the actual launch configuration and its worker-side cost is measured.
+4. Defer BufferCache range-signature changes: ObtainReadBindingMemo() is guarded by sync epoch, range signature, and buffer-structure epoch. Weakening any of those checks is a correctness change, not a cheap cache tweak.
