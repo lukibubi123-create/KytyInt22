@@ -639,6 +639,8 @@ void RendererThread() {
 	{
 		Common::Subsystems subsystems(true);
 		Config::ConfigOptions options {};
+		// Route Kyty's internal LOGF output to stdout so the host's run log captures diagnostics.
+		options.printf_direction = Config::LogDirection::Console;
 		options.screen_width  = EnvironmentSize("KYTY_GPU_WIDTH", options.screen_width);
 		options.screen_height = EnvironmentSize("KYTY_GPU_HEIGHT", options.screen_height);
 		// KYTY_GPU_FULLSCREEN=1: start in desktop fullscreen with the cursor hidden (F11 or Alt+Enter
