@@ -4915,7 +4915,25 @@ static int MapDirectMemory(void** addr, size_t len, int prot, int flags,
 	if (!DecodeMemoryProtection(prot, &mode, &gpu_mode)) {
 		return KERNEL_ERROR_EINVAL;
 	}
-	if (!g_physical_memory->CanMapDirect(static_cast<uint64_t>(direct_memory_start), len)) {
+	const auto direct_start = static_cast<uint64_t>(direct_memory_start);
+	if (!g_physical_memory->CanMapDirect(direct_start, len)) {
+		PhysicalMemory::AllocatedBlock first_block {};
+		PhysicalMemory::AllocatedBlock last_block {};
+		const bool has_first = g_physical_memory->Find(direct_start, false, &first_block);
+		const bool valid_end = len != 0 && UINT64_MAX - direct_start >= len;
+		const auto last_addr = valid_end ? direct_start + len - 1u : direct_start;
+		const bool has_last = g_physical_memory->Find(last_addr, false, &last_block);
+		LOGF_COLOR(Log::Color::Red,
+		           "MapDirectMemory: rejected direct range start=0x%016" PRIx64
+		           " end=0x%016" PRIx64 " len=0x%016" PRIx64
+		           " first_found=%d first=[0x%016" PRIx64 ", size=0x%016" PRIx64
+		           ", pool_expansion=%d] last_found=%d last=[0x%016" PRIx64
+		           ", size=0x%016" PRIx64 ", pool_expansion=%d]\\n",
+		           direct_start, valid_end ? direct_start + len : 0, static_cast<uint64_t>(len),
+		           has_first, has_first ? first_block.start_addr : 0,
+		           has_first ? first_block.size : 0, has_first ? first_block.pool_expansion : 0,
+		           has_last, has_last ? last_block.start_addr : 0,
+		           has_last ? last_block.size : 0, has_last ? last_block.pool_expansion : 0);
 		return KERNEL_ERROR_ENOMEM;
 	}
 
