@@ -1014,7 +1014,8 @@ struct BufferCache::SideReadback {
 
 struct BufferCache::SideReadbackState {
 	static constexpr uint32_t SlotCount = 16;
-	static constexpr uint32_t MaxSlotCount = 64; // 256 MiB at the maximum 4 MiB window.
+	static constexpr uint64_t MaxPoolBytes = 256ull * 1024 * 1024;
+	static constexpr uint32_t MaxSlotCountLimit = 4096; // Bound command-buffer count for tiny windows.
 	// One tracker page each; a slot is busy from its eager copy's issue to its publication.
 	static constexpr uint32_t EagerSlotCount = 64;
 	struct Slot {
@@ -1051,10 +1052,16 @@ struct BufferCache::SideReadbackState {
 	}
 
 	// Called only by the GPU thread when every currently provisioned side slot is occupied.
-	// Add one 64 MiB chunk atomically from the point of view of issue: no existing slot or
-	// in-flight publication is moved or replaced. Four chunks cap the pool at 256 MiB.
+	// Add one 16-slot chunk atomically from the point of view of issue: no existing slot or
+	// in-flight publication is moved or replaced. Growth is demand-driven and capped at 256 MiB
+	// (with a 4096-command-buffer safety ceiling for very small windows).
+	uint32_t MaxSlotCount() const {
+		return static_cast<uint32_t>(
+		    std::min<uint64_t>(MaxPoolBytes / window, MaxSlotCountLimit));
+	}
+
 	bool Grow(bool initial = false) {
-		if (slots.size() >= MaxSlotCount) {
+		if (slots.size() >= MaxSlotCount()) {
 			if (!initial) {
 				RecordReadbackSideSlotGrowth(false);
 			}
@@ -1076,7 +1083,9 @@ struct BufferCache::SideReadbackState {
 		allocate.commandBufferCount = SlotCount;
 		const auto result = graphics.device.allocateCommandBuffers(&allocate, buffers.data());
 		if (result != vk::Result::eSuccess) {
-			RecordReadbackSideSlotGrowth(false);
+			if (!initial) {
+				RecordReadbackSideSlotGrowth(false);
+			}
 			return false;
 		}
 		SetVulkanObjectNameF(graphics.device, staging->Handle(), "Kyty.SideReadbackStaging");
