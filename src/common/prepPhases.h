@@ -75,6 +75,9 @@ void Flush(ThreadState& state);
 [[nodiscard]] uint64_t ThreadCpuTimeNs() noexcept;
 } // namespace Detail
 
+[[nodiscard]] inline bool IsRecording() noexcept { return Detail::IsRecording(); }
+[[nodiscard]] inline bool ToggleRecording() noexcept { return Detail::ToggleRecording(); }
+
 [[nodiscard]] inline bool Enabled() {
 	return Detail::IsRecording();
 }

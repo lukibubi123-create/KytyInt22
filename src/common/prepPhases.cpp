@@ -158,7 +158,7 @@ uint64_t CaptureGeneration() noexcept {
 void SetRecording(bool enabled) noexcept {
 	auto& g = GetShared();
 	if (enabled) {
-		if (g.recording.exchange(true, std::memory_order_acq_rel)) return;
+		if (g.recording.load(std::memory_order_acquire)) return;
 		g.generation.fetch_add(1, std::memory_order_acq_rel);
 		g.slots.store(0); g.total.store(0); g.total_cpu_ns.store(0);
 		g.reads.store(0); g.bytes.store(0); g.frames.store(0);
@@ -167,6 +167,7 @@ void SetRecording(bool enabled) noexcept {
 		for (auto& value: g.phase_cpu_ns) value.store(0);
 		for (auto& value: g.sub_cpu_ns) value.store(0);
 		g.interval_ns.store(0); g.interval_tsc.store(0);
+		g.recording.store(true, std::memory_order_release);
 		std::printf("PrepPhases recording START (F2 to stop)\\n");
 		std::fflush(stdout);
 	} else {

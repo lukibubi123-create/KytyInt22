@@ -16,6 +16,7 @@ void PerformanceOverlayRecordFlip(uint32_t guest_width, uint32_t guest_height) n
 void               TogglePerformanceOverlay() noexcept;
 // Switches between the compact and the detailed panel, showing the panel if it was hidden.
 void TogglePerformanceOverlayDetails() noexcept;
+[[nodiscard]] bool PerformanceOverlayDetailsEnabled() noexcept;
 
 // Changes when the panel needs a repaint without a guest flip (toggled, or the guest stalled).
 [[nodiscard]] uint64_t PerformanceOverlayRevision() noexcept;
