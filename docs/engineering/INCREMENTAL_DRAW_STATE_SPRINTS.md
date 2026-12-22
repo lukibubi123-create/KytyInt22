@@ -188,3 +188,13 @@ The serial `Engine::Commit()` path was inspected. Its remaining work includes re
 - Descriptor equality remains exact after hash lookup; collisions cannot merge distinct descriptors. No guest commands are reordered, no resource lifetimes or synchronization rules change, and no DrawRun key/equality semantics are modified.
 - This is a targeted experiment in the real resource-materialization path, which runs for graphics and compute shader preparation. The expected benefit is workload-dependent: indirect-image-heavy shaders benefit most; ordinary shaders may see only reduced vector setup overhead.
 - [ ] Windows Actions build + Release publication and runtime comparison against U71 pending.
+
+
+## U73 – Hot buffer-binding memo front tier
+
+- Based on U72; U70 remains the best runtime-tested performance checkpoint and U71/U72 remain available for comparison.
+- Enables the existing 64-entry (4 KiB) hot front tier for read-buffer binding memo lookups by default. The original 2,048-entry memo remains the backing table; this is an additional locality tier, not a replacement.
+- A hot entry is accepted only after the same exact virtual address/size key, memory range signature, synchronization epoch, and stream/cache structure guard checks used by the main memo. The tier mirrors complete memo certificates; generation changes clear it when the live switch is toggled. Main memo recording and all invalidation paths remain in place.
+- `KYTY_CP_BINDING_HOT_MEMO=0` disables the front tier and restores the U72 behavior. No buffer contents, resource lifetimes, guest command order, or GPU synchronization rules change.
+- Expected benefit depends on repeated binding-key locality; the tier may add lookup overhead when locality is poor. Validate the fluid/shatter problem scenes and frame-time lows, not just peak FPS.
+- [ ] Windows Actions build + Release publication and runtime comparison against U72 pending.
