@@ -1,5 +1,7 @@
 #include "common/prepPhases.h"
 
+#include "common/logging/log.h"
+
 #include <array>
 #include <chrono>
 #include <cinttypes>
@@ -139,8 +141,7 @@ void MaybePrint(Shared& g, bool force = false) {
 		              std::max(0.0, wall - cpu));
 		text += line;
 	}
-	std::printf("%s\n", text.c_str());
-	std::fflush(stdout);
+	Log::WriteToConsoleAndLog(text + "\n");
 	g.printing.store(false);
 }
 
@@ -168,14 +169,12 @@ void SetRecording(bool enabled) noexcept {
 		for (auto& value: g.sub_cpu_ns) value.store(0);
 		g.interval_ns.store(0); g.interval_tsc.store(0);
 		g.recording.store(true, std::memory_order_release);
-		std::printf("PrepPhases recording START (F2 to stop)\n");
-		std::fflush(stdout);
+		Log::WriteToConsoleAndLog("PrepPhases recording START\n");
 	} else {
 		if (!g.recording.exchange(false, std::memory_order_acq_rel)) return;
 		g.generation.fetch_add(1, std::memory_order_acq_rel);
 		MaybePrint(g, true);
-		std::printf("PrepPhases recording STOP\n");
-		std::fflush(stdout);
+		Log::WriteToConsoleAndLog("PrepPhases recording STOP\n");
 	}
 }
 
