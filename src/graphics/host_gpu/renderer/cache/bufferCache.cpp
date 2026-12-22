@@ -1016,7 +1016,8 @@ struct BufferCache::SideReadbackState {
 	static constexpr uint64_t MaxPoolBytes = 256ull * 1024 * 1024;
 	static constexpr uint32_t MaxSlotCountLimit = 4096; // Bound command-buffer count for tiny windows.
 	// One tracker page each; a slot is busy from its eager copy's issue to its publication.
-	static constexpr uint32_t EagerSlotCount = 64;
+	static constexpr uint32_t EagerChunkSlots = 64;
+	static constexpr uint32_t MaxEagerSlotCount = 4096; // 256 MiB at 64 KiB per slot.
 	struct Slot {
 		vk::CommandBuffer command = nullptr;
 		// Set by the GPU thread at issue, cleared after the slot's publication has read it.
@@ -1041,12 +1042,7 @@ struct BufferCache::SideReadbackState {
 		                     "create side-readback timeline semaphore");
 		EXIT_IF(!Grow(true));
 		if (eager) {
-			eager_staging = std::make_unique<Buffer>(graphics, scheduler, MemoryUsage::Download, 0,
-			                                         vk::BufferUsageFlagBits::eTransferDst,
-			                                         TRACKER_PAGE_SIZE * EagerSlotCount, false, false, false, true);
-			EXIT_IF(eager_staging->Mapped().empty());
-			SetVulkanObjectNameF(graphics.device, eager_staging->Handle(),
-			                     "Kyty.EagerReadbackStaging");
+			EXIT_IF(!GrowEager(true));
 		}
 	}
 
@@ -1101,7 +1097,7 @@ struct BufferCache::SideReadbackState {
 	}
 
 	~SideReadbackState() {
-		eager_staging.reset();
+		eager_staging_chunks.clear();
 		staging_chunks.clear();
 		if (semaphore != nullptr) {
 			graphics.device.destroySemaphore(semaphore, nullptr);
@@ -1144,8 +1140,38 @@ struct BufferCache::SideReadbackState {
 	std::array<Slot, MaxSlotCountLimit> slots {};
 	uint32_t slot_count = 0; // GPU-thread only; the fixed slot array is safe for completion threads.
 	std::vector<std::shared_ptr<Buffer>> staging_chunks;
-	std::unique_ptr<Buffer> eager_staging;
-	std::array<std::atomic<bool>, EagerSlotCount> eager_busy {};
+	bool GrowEager(bool initial = false) {
+		if (eager_slot_count >= MaxEagerSlotCount) {
+			if (!initial) {
+				RecordReadbackEagerSlotGrowth(false);
+			}
+			return false;
+		}
+		auto staging = std::make_shared<Buffer>(
+		    graphics, command_scheduler, MemoryUsage::Download, 0,
+		    vk::BufferUsageFlagBits::eTransferDst,
+		    TRACKER_PAGE_SIZE * EagerChunkSlots, false, false, false, true);
+		if (staging->Mapped().empty()) {
+			if (!initial) {
+				RecordReadbackEagerSlotGrowth(false);
+			}
+			return false;
+		}
+		const auto chunk = static_cast<uint32_t>(eager_staging_chunks.size());
+		SetVulkanObjectNameF(graphics.device, staging->Handle(),
+		                     fmt::format("Kyty.EagerReadbackStaging.{}", chunk));
+		eager_staging_chunks.push_back(std::move(staging));
+		eager_slot_count += EagerChunkSlots;
+		RecordReadbackEagerSlotCapacity(eager_slot_count);
+		if (!initial) {
+			RecordReadbackEagerSlotGrowth(true);
+		}
+		return true;
+	}
+
+	std::vector<std::shared_ptr<Buffer>> eager_staging_chunks;
+	std::array<std::atomic<bool>, MaxEagerSlotCount> eager_busy {};
+	uint32_t eager_slot_count = 0; // GPU-thread only; busy flags are shared with completion threads.
 	mutable std::mutex pending_mutex;
 	std::vector<std::shared_ptr<SideReadback>> pending;
 	std::atomic<size_t> pending_count {0};
@@ -3494,8 +3520,8 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback) {
 		RecordReadbackGpuWait(static_cast<uint64_t>(
 		    std::chrono::duration_cast<std::chrono::nanoseconds>(
 		        std::chrono::steady_clock::now() - wait_begin).count()));
-		staging      = side.eager_staging.get();
-		staging_base = uint64_t {readback.slot} * TRACKER_PAGE_SIZE;
+		staging      = readback.staging.get();
+		staging_base = readback.staging_base;
 	} else {
 		side.Wait(readback.value);
 		staging      = readback.staging.get();
@@ -3892,26 +3918,37 @@ EagerReadbackPages::IssueResult BufferCache::TryIssueEagerReadback(uint64_t page
 	if (!m_memory_tracker.IsRegionGpuModified(page, TRACKER_PAGE_SIZE)) {
 		return Result::Drop;
 	}
-	uint32_t slot = SideReadbackState::EagerSlotCount;
-	for (uint32_t index = 0; index < SideReadbackState::EagerSlotCount; ++index) {
-		if (!side.eager_busy[index].load(std::memory_order_acquire)) {
-			slot = index;
-			break;
+	uint32_t slot = side.eager_slot_count;
+	auto find_free_eager_slot = [&] {
+		for (uint32_t index = 0; index < side.eager_slot_count; ++index) {
+			if (!side.eager_busy[index].load(std::memory_order_acquire)) {
+				return index;
+			}
 		}
-	}
-	if (slot == SideReadbackState::EagerSlotCount) {
+		return side.eager_slot_count;
+	};
+	slot = find_free_eager_slot();
+	if (slot == side.eager_slot_count) {
 		RecordReadbackSlotExhaustion(true);
-		return Result::Retry;
+		if (!side.GrowEager()) {
+			return Result::Retry;
+		}
+		slot = side.eager_slot_count - SideReadbackState::EagerChunkSlots;
 	}
-	const auto staging_base = uint64_t {slot} * TRACKER_PAGE_SIZE;
+	const auto chunk_index = slot / SideReadbackState::EagerChunkSlots;
+	const auto staging_base =
+	    uint64_t {slot % SideReadbackState::EagerChunkSlots} * TRACKER_PAGE_SIZE;
+	auto eager_staging = side.eager_staging_chunks[chunk_index];
 
 	auto readback      = std::make_shared<SideReadback>();
 	readback->begin    = page;
 	readback->end      = end;
 	readback->value    = tick;
-	readback->slot     = slot;
-	readback->eager    = true;
-	readback->issue_ns = HangTrace::Enabled() ? HangTrace::NowNs() : 0;
+	readback->slot         = slot;
+	readback->eager        = true;
+	readback->staging      = eager_staging;
+	readback->staging_base = staging_base;
+	readback->issue_ns     = HangTrace::Enabled() ? HangTrace::NowNs() : 0;
 	readback->ranges   = dirty;
 	std::vector<vk::BufferCopy> copies;
 	copies.reserve(dirty.size());
@@ -3941,12 +3978,12 @@ EagerReadbackPages::IssueResult BufferCache::TryIssueEagerReadback(uint64_t page
 	const auto regions =
 	    MergeLinearCopies(copies, static_cast<uint64_t>(g_readback_merge_gap.Get()));
 	RecordReadbackRegions(copies, regions);
-	native.copyBuffer(buffer.Handle(), side.eager_staging->Handle(),
+	native.copyBuffer(buffer.Handle(), eager_staging->Handle(),
 	                  static_cast<uint32_t>(regions.size()), regions.data());
 	vk::BufferMemoryBarrier after = before;
 	after.srcAccessMask           = vk::AccessFlagBits::eTransferWrite;
 	after.dstAccessMask           = vk::AccessFlagBits::eHostRead;
-	after.buffer                  = side.eager_staging->Handle();
+	after.buffer                  = eager_staging->Handle();
 	after.offset                  = staging_base;
 	after.size                    = TRACKER_PAGE_SIZE;
 	native.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer, vk::PipelineStageFlagBits::eHost,
