@@ -1067,15 +1067,6 @@ struct BufferCache::SideReadbackState {
 			}
 			return false;
 		}
-		auto staging = std::make_shared<Buffer>(
-		    graphics, command_scheduler, MemoryUsage::Download, 0,
-		    vk::BufferUsageFlagBits::eTransferDst, window * SlotCount, false, false, false, true);
-		if (staging->Mapped().empty()) {
-			if (!initial) {
-				RecordReadbackSideSlotGrowth(false);
-			}
-			return false;
-		}
 		std::array<vk::CommandBuffer, SlotCount> buffers {};
 		vk::CommandBufferAllocateInfo allocate {};
 		allocate.commandPool = pool;
@@ -1083,6 +1074,15 @@ struct BufferCache::SideReadbackState {
 		allocate.commandBufferCount = SlotCount;
 		const auto result = graphics.device.allocateCommandBuffers(&allocate, buffers.data());
 		if (result != vk::Result::eSuccess) {
+			if (!initial) {
+				RecordReadbackSideSlotGrowth(false);
+			}
+			return false;
+		}
+		auto staging = std::make_shared<Buffer>(
+		    graphics, command_scheduler, MemoryUsage::Download, 0,
+		    vk::BufferUsageFlagBits::eTransferDst, window * SlotCount, false, false, false, true);
+		if (staging->Mapped().empty()) {
 			if (!initial) {
 				RecordReadbackSideSlotGrowth(false);
 			}
