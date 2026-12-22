@@ -236,12 +236,11 @@ uint64_t StructureKey(const HW::Context& context, const HW::UserConfig& user_con
 		uint64_t value = HashValues(0x51ed27c3ull, resources.images);
 		return HashValues(value, resources.samplers);
 	};
-	uint64_t words = descriptor_hash(prepared.vertex_prep.resources);
+	const auto vertex_descriptors = descriptor_hash(prepared.vertex_prep.resources);
+	uint64_t words = HashBytes(0x51ed27c3ull, &vertex_descriptors, sizeof(vertex_descriptors));
 	if (prepared.pixel_active) {
-		words = HashBytes(words, &prepared.pixel_prep.resources.image_sampler_hash_valid,
-		                  sizeof(prepared.pixel_prep.resources.image_sampler_hash_valid));
-		words = HashBytes(words, &descriptor_hash(prepared.pixel_prep.resources),
-		                  sizeof(uint64_t));
+		const auto pixel_descriptors = descriptor_hash(prepared.pixel_prep.resources);
+		words = HashBytes(words, &pixel_descriptors, sizeof(pixel_descriptors));
 	}
 	if (swap_key != nullptr) {
 		*swap_key = TexDelta::ChainKey(hash, {nullptr, programs[1]}, flags, words);
