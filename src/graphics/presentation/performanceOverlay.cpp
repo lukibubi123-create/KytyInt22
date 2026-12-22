@@ -1,5 +1,6 @@
 #include "graphics/presentation/performanceOverlay.h"
 #include "graphics/guest_gpu/cpuProbe.h"
+#include "common/profiler.h"
 #include "graphics/presentation/videoOut.h"
 
 #include "common/debugCounters.h"
@@ -166,6 +167,7 @@ struct Snapshot {
 		double gpu_fault_ms_s = 0.0;
 		double gpu_writeback_wait_ms_s = 0.0;
 		double gpu_scheduler_wait_ms_s = 0.0;
+		std::array<Profiler::FrameWaitSample, static_cast<size_t>(Profiler::FrameWait::Count)> frame_wait {};
 		bool valid = false;
 	} cpu_probe;
 };
@@ -185,6 +187,7 @@ std::jthread                g_sampler;
 
 void SetOverlayEnabled(bool enabled) {
 	CpuProbe::enabled.store(enabled, std::memory_order_release);
+	Profiler::SetFrameWaitOverlayEnabled(enabled);
 	DrawPrep::PrepStats::g_overlay_enabled.store(enabled, std::memory_order_release);
 	{
 		std::scoped_lock lock(g_host_mutex);
@@ -498,6 +501,7 @@ void RefreshCpuProbe(Snapshot& shown, Clock::time_point now) {
 		std::array<uint64_t, MaxWorkers> slots {}, busy {}, spin {}, park {};
 		uint64_t sequencer = 0, recorder_spin = 0, commit_tsc = 0, commit_calls = 0;
 		std::array<uint64_t, CpuProbe::PhaseCount> gpu_phase_ticks {};
+		std::array<Profiler::FrameWaitSample, static_cast<size_t>(Profiler::FrameWait::Count)> frame_wait {};
 		uint64_t head_wait_ns = 0, recorder_work_ns = 0, tsc = 0;
 		Clock::time_point time {};
 	};
@@ -518,6 +522,9 @@ void RefreshCpuProbe(Snapshot& shown, Clock::time_point now) {
 	current.recorder_work_ns = CommandRecorder::TotalBusyNs();
 	for (size_t i = 0; i < CpuProbe::PhaseCount; ++i) {
 		current.gpu_phase_ticks[i] = CpuProbe::ticks[i].load(std::memory_order_relaxed);
+	}
+	for (size_t i = 0; i < current.frame_wait.size(); ++i) {
+		current.frame_wait[i] = Profiler::GetFrameWaitOverlaySample(static_cast<Profiler::FrameWait>(i));
 	}
 	current.tsc = Tsc();
 	current.time = now;
@@ -556,6 +563,12 @@ void RefreshCpuProbe(Snapshot& shown, Clock::time_point now) {
 		shown.cpu_probe.gpu_fault_ms_s = phase_ms_s(CpuProbe::Phase::Fault);
 		shown.cpu_probe.gpu_writeback_wait_ms_s = phase_ms_s(CpuProbe::Phase::WritebackWait);
 		shown.cpu_probe.gpu_scheduler_wait_ms_s = phase_ms_s(CpuProbe::Phase::SchedulerWait);
+		for (size_t i = 0; i < current.frame_wait.size(); ++i) {
+			shown.cpu_probe.frame_wait[i].calls =
+			    current.frame_wait[i].calls - previous.frame_wait[i].calls;
+			shown.cpu_probe.frame_wait[i].nanoseconds =
+			    current.frame_wait[i].nanoseconds - previous.frame_wait[i].nanoseconds;
+		}
 		shown.cpu_probe.valid = true;
 	}
 	previous = current;
@@ -776,7 +789,32 @@ void DrawFramesAndCpu(const Snapshot& shown, vk::Extent2D extent) {
 			Row("GPU thread: page-fault work", Fmt("%.1f", p.gpu_fault_ms_s));
 			Row("GPU thread: writeback wait", Fmt("%.1f", p.gpu_writeback_wait_ms_s));
 			Row("GPU thread: scheduler wait", Fmt("%.1f", p.gpu_scheduler_wait_ms_s));
-			ImGui::TextDisabled("Phase times are inclusive; page faults may be inside CP op work. 1000 ms/s = one CPU core.");
+			const auto wait_ms_s = [&](Profiler::FrameWait kind) {
+				return static_cast<double>(p.frame_wait[static_cast<size_t>(kind)].nanoseconds) / 1.0e6;
+			};
+			ImGui::SeparatorText("Existing CPU wait scopes (ms/s; nested)");
+			Row("ReadMemory", Fmt("%.1f", wait_ms_s(Profiler::FrameWait::ReadMemory)));
+			Row("Resource materialization", Fmt("%.1f", wait_ms_s(Profiler::FrameWait::ResourceMaterialization)));
+			Row("Driver submit", Fmt("%.1f", wait_ms_s(Profiler::FrameWait::DriverSubmit)));
+			Row("Shader / pipeline creation", Fmt("%.1f", wait_ms_s(Profiler::FrameWait::ShaderProgramMiss) +
+			    wait_ms_s(Profiler::FrameWait::GraphicsPipelineCreate)));
+			Row("Texture upload", Fmt("%.1f", wait_ms_s(Profiler::FrameWait::TextureUpload)));
+			Row("DrawPrep join / prepare", Fmt("%.1f", wait_ms_s(Profiler::FrameWait::StagePrepJoin) +
+			    wait_ms_s(Profiler::FrameWait::StagePrepHelper)));
+			Row("CP recorder drain / full", Fmt("%.1f", wait_ms_s(Profiler::FrameWait::CpRecorderDrain) +
+			    wait_ms_s(Profiler::FrameWait::CpRecorderRingFull)));
+			Row("GPU wait: drain", Fmt("%.1f", wait_ms_s(Profiler::FrameWait::GpuWaitDrain)));
+			Row("GPU wait: occlusion", Fmt("%.1f", wait_ms_s(Profiler::FrameWait::GpuWaitOcclusion)));
+			Row("GPU wait: stream wrap", Fmt("%.1f", wait_ms_s(Profiler::FrameWait::GpuWaitStreamWrap)));
+			Row("GPU wait: unmap / predication", Fmt("%.1f", wait_ms_s(Profiler::FrameWait::GpuWaitUnmap) +
+			    wait_ms_s(Profiler::FrameWait::GpuWaitPredication)));
+			Row("GPU wait: GDS / side copy", Fmt("%.1f", wait_ms_s(Profiler::FrameWait::GpuWaitGds) +
+			    wait_ms_s(Profiler::FrameWait::GpuWaitSideCopy)));
+			Row("GPU wait: other", Fmt("%.1f", wait_ms_s(Profiler::FrameWait::GpuWaitOther)));
+			Row("GPU timeline busy / idle / starved", Fmt("%.1f / %.1f / %.1f",
+			    wait_ms_s(Profiler::FrameWait::GpuBusy), wait_ms_s(Profiler::FrameWait::GpuIdle),
+			    wait_ms_s(Profiler::FrameWait::GpuStarved)));
+			ImGui::TextDisabled("FrameWait scopes overlap; do not sum them. GPU timeline rows are GPU time, not CPU time. 1000 ms/s = one CPU core.");
 		} else {
 			ImGui::TextDisabled("Collecting CPU probe baseline...");
 		}
