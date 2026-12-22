@@ -1051,8 +1051,10 @@ struct BufferCache::SideReadbackState {
 	// in-flight publication is moved or replaced. Growth is demand-driven and capped at 256 MiB
 	// (with a 4096-command-buffer safety ceiling for very small windows).
 	uint32_t MaxSlotCount() const {
+		const auto eager_bytes = uint64_t {eager_slot_count} * TRACKER_PAGE_SIZE;
+		const auto remaining   = eager_bytes < MaxPoolBytes ? MaxPoolBytes - eager_bytes : 0;
 		return static_cast<uint32_t>(
-		    std::min<uint64_t>(MaxPoolBytes / window, MaxSlotCountLimit));
+		    std::min<uint64_t>(remaining / window, MaxSlotCountLimit));
 	}
 
 	bool Grow(bool initial = false) {
@@ -1141,7 +1143,11 @@ struct BufferCache::SideReadbackState {
 	uint32_t slot_count = 0; // GPU-thread only; the fixed slot array is safe for completion threads.
 	std::vector<std::shared_ptr<Buffer>> staging_chunks;
 	bool GrowEager(bool initial = false) {
-		if (eager_slot_count >= MaxEagerSlotCount) {
+		const auto side_bytes = uint64_t {slot_count} * window;
+		const auto remaining  = side_bytes < MaxPoolBytes ? MaxPoolBytes - side_bytes : 0;
+		if (eager_slot_count >= MaxEagerSlotCount ||
+		    uint64_t {EagerChunkSlots} * TRACKER_PAGE_SIZE > remaining -
+		        std::min<uint64_t>(remaining, uint64_t {eager_slot_count} * TRACKER_PAGE_SIZE)) {
 			if (!initial) {
 				RecordReadbackEagerSlotGrowth(false);
 			}
