@@ -2411,8 +2411,11 @@ bool MaterializeResources(const ResourcePlan& program, const SrtRuntime& runtime
 	Profiler::ScopedFrameWait frame_wait(Profiler::FrameWait::ResourceMaterialization);
 	NullTraceSetShader(program.shader_hash);
 	static const bool optimized = [] {
+		// The optimized implementation uses reusable vector storage and a bounded hash index
+		// for indirect-image child deduplication. Keep the previous linear implementation as
+		// an explicit compatibility fallback ("legacy").
 		const auto* setting = std::getenv("KYTY_RESOURCE_MATERIALIZATION");
-		return setting != nullptr && std::strcmp(setting, "optimized") == 0;
+		return setting == nullptr || std::strcmp(setting, "legacy") != 0;
 	}();
 	bool       trace_used = false;
 	const bool ok =
