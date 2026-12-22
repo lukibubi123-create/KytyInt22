@@ -136,6 +136,7 @@ The serial `Engine::Commit()` path was inspected. Its remaining work includes re
 - The attempt is strictly budgeted. If the required memory type/allocation is unavailable or over budget, it immediately retries the existing `AUTO_PREFER_HOST` staging path. It does not evict images, release retained game resources, or retry beyond the memory budget just to promote the readback pool.
 - Existing copy commands, timeline semaphore publication, host invalidation for non-coherent allocations, and readback range tracking remain unchanged.
 - Startup log distinguishes successful `HOST_VISIBLE | DEVICE_LOCAL` placement from fallback to ordinary host staging. The property flags confirm Vulkan's memory type, but do not alone prove physical placement/performance on every driver.
+- The compact F2 performance overlay reports the actual readback allocation split (GPU-local versus host fallback), current/peak side and eager slot occupancy, and cumulative slot-exhaustion events. Slot exhaustion means the fixed ring had no free slot and the caller had to retry or use its fallback path; it is not itself a GPU-wait duration.
 - Uploads, guest buffers, textures, render targets, and the general allocator are unchanged.
 - [ ] Windows Actions build + Release publication pending.
 - [ ] Runtime stability and VRAM-budget behavior pending; compare frame pacing and memory pressure against U64.
