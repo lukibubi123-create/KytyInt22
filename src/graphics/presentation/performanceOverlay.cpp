@@ -567,7 +567,7 @@ void DrawCompact(const Snapshot& shown) {
 		    Bytes(readback.side_bytes_copied + readback.eager_bytes_copied) +
 		        "  (side " + Bytes(readback.side_bytes_copied) +
 		        ", eager " + Bytes(readback.eager_bytes_copied) + ")");
-		Row("Wait / publish",
+		Row("GPU wait / CPU publish",
 		    Fmt("%.1f / %.1f ms total",
 		        static_cast<double>(readback.gpu_wait_ns) / 1000000.0,
 		        static_cast<double>(readback.publish_ns) / 1000000.0));
