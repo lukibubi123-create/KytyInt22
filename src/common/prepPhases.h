@@ -1,8 +1,6 @@
 #ifndef KYTY_COMMON_PREPPHASES_H_
 #define KYTY_COMMON_PREPPHASES_H_
 
-#include "common/onceValue.h"
-
 #include <atomic>
 #include <cstdint>
 
@@ -12,11 +10,11 @@
 #include <x86intrin.h>
 #endif
 
-// KYTY_DRAW_PREP_PHASES=1 (measurement only, default off): the split of a draw-prep slot's
+// F3 recording in the Shift+F2 detailed overlay (default off): the split of a draw-prep slot's
 // preparation (DrawPrep::Engine::Workers::PrepareClaimed, on a DrawPrep worker or the command
 // processor stealing a slot) into consecutive phases, plus overlapping sub-buckets inside them
 // (the recorded guest reads, the SRT refresh and descriptor evaluation of the materialization).
-// One "PrepPhases 10s" console line per 10 s: us per slot for each phase and sub-bucket.
+// One "PrepPhases 10s" line is appended to chad_tschippidi.log per 10 s while recording.
 // Timing is per thread (TSC), flushed into shared counters every 128 slots.
 namespace Common::PrepPhases {
 
@@ -48,7 +46,6 @@ enum class Sub : uint8_t {
 };
 
 namespace Detail {
-[[nodiscard]] bool ReadEnabled();
 
 struct ThreadState {
 	bool     active = false;
@@ -66,9 +63,11 @@ inline thread_local ThreadState t_state;
 void Flush(ThreadState& state);
 } // namespace Detail
 
+[[nodiscard]] bool RecordingEnabled() noexcept;
+void ToggleRecording() noexcept;
+
 [[nodiscard]] inline bool Enabled() {
-	static std::atomic<int64_t> enabled_once {OnceUnset};
-	return static_cast<bool>(Once(enabled_once, [] { return Detail::ReadEnabled(); }));
+	return RecordingEnabled();
 }
 
 [[nodiscard]] inline uint64_t Tsc() {

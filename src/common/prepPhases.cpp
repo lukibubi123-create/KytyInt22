@@ -4,10 +4,9 @@
 #include <chrono>
 #include <cinttypes>
 #include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <string>
 #include <algorithm>
+#include <mutex>
 
 namespace Common::PrepPhases {
 
@@ -32,6 +31,19 @@ struct Shared {
 Shared& GetShared() {
 	static Shared shared;
 	return shared;
+}
+
+std::atomic<bool> g_recording {false};
+std::mutex         g_log_mutex;
+
+bool AppendLog(const char* line) {
+	std::scoped_lock lock(g_log_mutex);
+	if (auto* file = std::fopen("chad_tschippidi.log", "a")) {
+		std::fprintf(file, "%s\n", line);
+		std::fclose(file);
+		return true;
+	}
+	return false;
 }
 
 uint64_t NowNs() {
@@ -92,19 +104,15 @@ void MaybePrint(Shared& g) {
 		              static_cast<double>(g.sub[i].exchange(0)) * per);
 		text += line;
 	}
-	std::printf("%s\n", text.c_str());
-	std::fflush(stdout);
+	if (g_recording.load(std::memory_order_acquire)) {
+		AppendLog(text.c_str());
+	}
 	g.printing.store(false);
 }
 
 } // namespace
 
 namespace Detail {
-bool ReadEnabled() {
-	const auto* value = std::getenv("KYTY_DRAW_PREP_PHASES");
-	return value != nullptr && value[0] != '\0' && std::strcmp(value, "0") != 0;
-}
-
 void Flush(ThreadState& state) {
 	auto& g = GetShared();
 	g.slots.fetch_add(128, std::memory_order_relaxed);
@@ -123,6 +131,21 @@ void Flush(ThreadState& state) {
 	MaybePrint(g);
 }
 } // namespace Detail
+
+void ToggleRecording() noexcept {
+	if (!g_recording.load(std::memory_order_acquire)) {
+		if (AppendLog("=== recording started ===")) {
+			g_recording.store(true, std::memory_order_release);
+		}
+	} else {
+		g_recording.store(false, std::memory_order_release);
+		AppendLog("=== recording stopped ===");
+	}
+}
+
+bool RecordingEnabled() noexcept {
+	return g_recording.load(std::memory_order_acquire);
+}
 
 void NoteFrame() {
 	if (Enabled()) {

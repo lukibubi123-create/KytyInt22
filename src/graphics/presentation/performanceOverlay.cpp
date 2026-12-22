@@ -4,6 +4,7 @@
 #include "common/debugCounters.h"
 #include "common/emulatorConfig.h"
 #include "common/hostStats.h"
+#include "common/prepPhases.h"
 #include "graphics/host_gpu/graphicContext.h"
 #include "graphics/host_gpu/renderer/cache/streamBuffer.h"
 #include "imgui.h"
@@ -861,6 +862,10 @@ void TogglePerformanceOverlayDetails() noexcept {
 	g_revision.fetch_add(1, std::memory_order_acq_rel);
 }
 
+bool PerformanceOverlayDetailsEnabled() noexcept {
+	return PerformanceOverlayEnabled() && g_details.load(std::memory_order_acquire);
+}
+
 uint64_t PerformanceOverlayRevision() noexcept {
 	return g_revision.load(std::memory_order_acquire);
 }
@@ -965,6 +970,11 @@ float DrawPerformanceOverlay(const GraphicContext& graphics, vk::Extent2D extent
 		}
 		DrawFrameGraph(shown.history, shown.history_count, (details ? 330.0f : 260.0f) * scale,
 		               46.0f * scale);
+		if (details) {
+			ImGui::TextDisabled(Common::PrepPhases::RecordingEnabled()
+			                        ? "REC to \"chad_tschippidi.log\" | F3 to stop"
+			                        : "idle, press F3 to record");
+		}
 		if (details) {
 			// Three columns keep the detailed panel within a 720p window.
 			if (ImGui::BeginTable("##details", 3, TABLE_FLAGS)) {

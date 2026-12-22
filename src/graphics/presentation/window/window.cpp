@@ -6,6 +6,7 @@
 #include "common/file.h"
 #include "common/logging/log.h"
 #include "common/profiler.h"
+#include "common/prepPhases.h"
 #include "common/stringUtils.h"
 #include "common/systemInfo.h"
 #include "common/threads.h"
@@ -594,6 +595,12 @@ void WindowContext::ProcessEvent(double time_s) {
 					}
 				}
 				return;
+			case SDLK_F3:
+				if (pressed && PerformanceOverlayDetailsEnabled()) {
+					Common::PrepPhases::ToggleRecording();
+					return;
+				}
+				break;
 			default: break;
 		}
 	}
