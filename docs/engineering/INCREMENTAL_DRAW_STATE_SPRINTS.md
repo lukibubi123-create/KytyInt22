@@ -167,3 +167,12 @@ The serial `Engine::Commit()` path was inspected. Its remaining work includes re
 - Only the shared upload staging ring changes placement. The 64 MiB stream ring, upload-DMA ring, guest buffers, images, render targets, and all readback pools are unchanged.
 - Startup logging reports the actual Vulkan memory type and heap for successful device-local placement, or the host-memory fallback.
 - [ ] Windows Actions build + Release publication and runtime comparison against U69 pending.
+
+## U76 — GPU-thread work/wait overlay probe
+
+- Adds an overlay-gated TSC probe for PM4 packet handling, CP op execution, GPU-thread page-fault handling, writeback waits, and command-scheduler waits.
+- Counters are accumulated per thread and published in batches of 32 scopes to avoid a contended atomic on every packet/op.
+- Only GPU-thread scopes are counted; sequencer parsing on its own thread is intentionally excluded.
+- Phase durations are inclusive and can overlap (fault handling may occur inside CP op execution). They are diagnostic attribution, not an additive frame budget.
+- The probe is active only while the detailed performance overlay is enabled.
+
