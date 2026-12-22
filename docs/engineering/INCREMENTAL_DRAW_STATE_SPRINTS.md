@@ -157,3 +157,13 @@ The serial `Engine::Commit()` path was inspected. Its remaining work includes re
 - This isolates Eager placement as the A/B variable while retaining U68 completion batching, dynamic growth, the shared 256 MiB budget, exact copy ranges, semaphore publication, and the F2 pool telemetry.
 - The readback telemetry explicitly tracks staging allocations independently from the device-local placement preference, so host-backed Eager capacity remains visible in the overlay.
 - [ ] Windows Actions build + Release publication and runtime comparison against U68 pending.
+
+
+## U70 – Bounded BAR-backed upload staging (experimental)
+
+- Based on U69; all earlier readback-placement and completion changes remain intact.
+- The existing CPU-to-GPU upload staging ring is capped at 128 MiB for this experiment (previously 512 MiB by default). It requests mapped `HOST_VISIBLE | DEVICE_LOCAL` memory with sequential-write access, preferring host-coherent memory.
+- If that allocation is unavailable or over budget, it falls back to the original mapped host-visible sequential-write system-memory allocation. The experiment never evicts guest textures or retained resources to obtain BAR memory. Larger individual uploads continue through the existing temporary-buffer path.
+- Only the shared upload staging ring changes placement. The 64 MiB stream ring, upload-DMA ring, guest buffers, images, render targets, and all readback pools are unchanged.
+- Startup logging reports the actual Vulkan memory type and heap for successful device-local placement, or the host-memory fallback.
+- [ ] Windows Actions build + Release publication and runtime comparison against U69 pending.
