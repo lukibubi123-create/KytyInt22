@@ -31,6 +31,9 @@ std::atomic<uint64_t> g_readback_capacity_bytes {0};
 std::atomic<uint64_t> g_readback_device_local_bytes {0};
 std::atomic<uint64_t> g_readback_host_fallback_bytes {0};
 std::atomic<uint64_t> g_readback_side_slots_in_use {0};
+std::atomic<uint64_t> g_readback_side_slots_capacity {0};
+std::atomic<uint64_t> g_readback_side_slot_growths {0};
+std::atomic<uint64_t> g_readback_side_slot_growth_failures {0};
 std::atomic<uint64_t> g_readback_side_slots_peak {0};
 std::atomic<uint64_t> g_readback_eager_slots_in_use {0};
 std::atomic<uint64_t> g_readback_eager_slots_peak {0};
@@ -97,7 +100,10 @@ ReadbackPoolStats GetReadbackPoolStats() noexcept {
 	    g_readback_device_local_bytes.load(std::memory_order_relaxed),
 	    g_readback_host_fallback_bytes.load(std::memory_order_relaxed),
 	    g_readback_side_slots_in_use.load(std::memory_order_relaxed),
+	    g_readback_side_slots_capacity.load(std::memory_order_relaxed),
 	    g_readback_side_slots_peak.load(std::memory_order_relaxed),
+	    g_readback_side_slot_growths.load(std::memory_order_relaxed),
+	    g_readback_side_slot_growth_failures.load(std::memory_order_relaxed),
 	    g_readback_eager_slots_in_use.load(std::memory_order_relaxed),
 	    g_readback_eager_slots_peak.load(std::memory_order_relaxed),
 	    g_readback_side_slot_exhaustions.load(std::memory_order_relaxed),
@@ -117,6 +123,15 @@ void RecordReadbackSlotReleased(bool eager) noexcept {
 
 void RecordReadbackSlotExhaustion(bool eager) noexcept {
 	(eager ? g_readback_eager_slot_exhaustions : g_readback_side_slot_exhaustions)
+	    .fetch_add(1, std::memory_order_relaxed);
+}
+
+void RecordReadbackSideSlotCapacity(uint64_t capacity) noexcept {
+	g_readback_side_slots_capacity.store(capacity, std::memory_order_relaxed);
+}
+
+void RecordReadbackSideSlotGrowth(bool success) noexcept {
+	(success ? g_readback_side_slot_growths : g_readback_side_slot_growth_failures)
 	    .fetch_add(1, std::memory_order_relaxed);
 }
 
