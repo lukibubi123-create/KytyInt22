@@ -5,6 +5,7 @@
 #include "common/emulatorConfig.h"
 #include "common/hostStats.h"
 #include "graphics/host_gpu/graphicContext.h"
+#include "graphics/host_gpu/renderer/cache/streamBuffer.h"
 #include "imgui.h"
 #include "kernel/memory.h"
 
@@ -136,6 +137,7 @@ struct Snapshot {
 	uint64_t                            shader_compile_peak_ns  = 0;
 	uint64_t                            pipeline_create_peak_ns = 0;
 	Common::HostStats                   host;
+	ReadbackPoolStats                    readback_pool;
 	std::optional<uint64_t>             device_memory;
 	uint64_t                            device_budget = 0;
 	std::array<GraphicContext::HeapUsage, VK_MAX_MEMORY_HEAPS> heaps {};
@@ -490,6 +492,7 @@ void Refresh(Snapshot& shown, const GraphicContext& graphics, Clock::time_point 
 			shown.host = g_host_stats;
 		}
 	}
+	shown.readback_pool = GetReadbackPoolStats();
 	shown.heap_count = graphics.GetHeapUsage(shown.heaps);
 	shown.device_memory =
 	    graphics.CanReportMemoryUsage() ? std::optional<uint64_t>(0) : std::nullopt;
@@ -529,6 +532,29 @@ void DrawCompact(const Snapshot& shown) {
 	            Counter::TextureDownloadBytes);
 	TransferRow(shown, "Buffer transfers", Counter::BufferUploadBytes,
 	            Counter::BufferDownloadBytes);
+	const auto& readback = shown.readback_pool;
+	if (readback.capacity_bytes != 0) {
+		Row("Readback pool",
+		    Bytes(readback.capacity_bytes) + "  (GPU-local " +
+		        Bytes(readback.device_local_bytes) + ", host " +
+		        Bytes(readback.host_fallback_bytes) + ")",
+		    readback.host_fallback_bytes != 0 ? MEDIUM : GOOD);
+		Row("Side slots",
+		    Fmt("%llu / 16  (peak %llu)",
+		        static_cast<unsigned long long>(readback.side_slots_in_use),
+		        static_cast<unsigned long long>(readback.side_slots_peak)),
+		    LevelColor(static_cast<double>(readback.side_slots_in_use), 12, 15));
+		Row("Eager slots",
+		    Fmt("%llu / 64  (peak %llu)",
+		        static_cast<unsigned long long>(readback.eager_slots_in_use),
+		        static_cast<unsigned long long>(readback.eager_slots_peak)),
+		    LevelColor(static_cast<double>(readback.eager_slots_in_use), 48, 60));
+		Row("Slot exhaustion",
+		    Fmt("side %llu  /  eager %llu",
+		        static_cast<unsigned long long>(readback.side_slot_exhaustions),
+		        static_cast<unsigned long long>(readback.eager_slot_exhaustions)),
+		    (readback.side_slot_exhaustions + readback.eager_slot_exhaustions) != 0 ? MEDIUM : GOOD);
+	}
 	Row("Emulator RAM", Bytes(host.process_memory));
 	if (host.system_memory_used && host.system_memory_total) {
 		Row("System RAM",
