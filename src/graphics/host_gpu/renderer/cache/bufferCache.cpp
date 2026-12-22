@@ -3537,10 +3537,13 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback, bool master_tick_
 	const auto publish_begin = std::chrono::steady_clock::now();
 	staging->Invalidate(staging_base, readback.end - readback.begin);
 	const auto* staged = staging->Mapped().data() + staging_base;
+	std::vector<Libs::LibKernel::Memory::BackingWriteRange> backing_writes;
+	backing_writes.reserve(readback.ranges.size());
 	for (const auto& range: readback.ranges) {
-		Libs::LibKernel::Memory::WriteBacking(range.address,
-		                                      staged + (range.address - readback.begin), range.size);
+		backing_writes.push_back({range.address,
+		                          staged + (range.address - readback.begin), range.size});
 	}
+	Libs::LibKernel::Memory::WriteBackingBatch(backing_writes);
 	RecordReadbackPublishTime(static_cast<uint64_t>(
 	    std::chrono::duration_cast<std::chrono::nanoseconds>(
 	        std::chrono::steady_clock::now() - publish_begin).count()));
