@@ -167,3 +167,14 @@ The serial `Engine::Commit()` path was inspected. Its remaining work includes re
 - Only the shared upload staging ring changes placement. The 64 MiB stream ring, upload-DMA ring, guest buffers, images, render targets, and all readback pools are unchanged.
 - Startup logging reports the actual Vulkan memory type and heap for successful device-local placement, or the host-memory fallback.
 - [ ] Windows Actions build + Release publication and runtime comparison against U69 pending.
+
+
+## U74 – Parallel eager backing publication (branch: `perf/parallel-eager-publication-u74`)
+
+- Based on the immutable, user-tested U70 checkpoint.
+- Eager completions still wait once for their common master timeline tick on the priority runner. The byte publication phase (staging invalidation plus exact dirty-range writes) is dispatched to two persistent workers; tracker ownership transitions, publication retirement, pending-list removal, and slot release remain serialized in issue order on the priority thread.
+- Guest backing writes are batched per readback so the address-space and backing-store mapping locks are acquired once for all exact dirty intervals, rather than once per interval.
+- The backing store uses a shared mapping lock plus 256 ordered write stripes keyed by backing offsets (64 KiB stripe granularity). This allows disjoint backing regions to publish concurrently while aliases of the same backing pages serialize. Mapping mutations retain the exclusive mapping lock.
+- Each batch validates every mapped fragment before copying any bytes. If batch validation fails, the existing per-range `WriteBacking` fallback preserves sparse/unmapped behavior.
+- Dirty intervals are not merged, expanded, or reordered. GPU copy ranges, tracker page ownership, coherence/publication tokens, and GPU synchronization semantics remain unchanged.
+- [ ] Windows Actions build + Release publication and runtime comparison against U70 pending.
