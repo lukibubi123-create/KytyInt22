@@ -1,4 +1,5 @@
 #include "graphics/presentation/performanceOverlay.h"
+#include "graphics/guest_gpu/cpuProbe.h"
 #include "graphics/presentation/videoOut.h"
 
 #include "common/debugCounters.h"
@@ -160,6 +161,11 @@ struct Snapshot {
 		double recorder_spin_ms_s = 0.0;
 		double recorder_work_ms_s = 0.0;
 		double worker_slots_s = 0.0;
+		double gpu_packet_ms_s = 0.0;
+		double gpu_op_ms_s = 0.0;
+		double gpu_fault_ms_s = 0.0;
+		double gpu_writeback_wait_ms_s = 0.0;
+		double gpu_scheduler_wait_ms_s = 0.0;
 		bool valid = false;
 	} cpu_probe;
 };
@@ -178,6 +184,7 @@ std::condition_variable_any g_sampler_wait;
 std::jthread                g_sampler;
 
 void SetOverlayEnabled(bool enabled) {
+	CpuProbe::enabled.store(enabled, std::memory_order_release);
 	DrawPrep::PrepStats::g_overlay_enabled.store(enabled, std::memory_order_release);
 	{
 		std::scoped_lock lock(g_host_mutex);
@@ -490,6 +497,7 @@ void RefreshCpuProbe(Snapshot& shown, Clock::time_point now) {
 	struct Totals {
 		std::array<uint64_t, MaxWorkers> slots {}, busy {}, spin {}, park {};
 		uint64_t sequencer = 0, recorder_spin = 0, commit_tsc = 0, commit_calls = 0;
+		std::array<uint64_t, CpuProbe::PhaseCount> gpu_phase_ticks {};
 		uint64_t head_wait_ns = 0, recorder_work_ns = 0, tsc = 0;
 		Clock::time_point time {};
 	};
@@ -508,6 +516,9 @@ void RefreshCpuProbe(Snapshot& shown, Clock::time_point now) {
 	current.commit_calls = g_overlay_commit_calls.load(std::memory_order_relaxed);
 	current.head_wait_ns = g_overlay_head_wait_ns.load(std::memory_order_relaxed);
 	current.recorder_work_ns = CommandRecorder::TotalBusyNs();
+	for (size_t i = 0; i < CpuProbe::PhaseCount; ++i) {
+		current.gpu_phase_ticks[i] = CpuProbe::ticks[i].load(std::memory_order_relaxed);
+	}
 	current.tsc = Tsc();
 	current.time = now;
 	if (previous.time != Clock::time_point {} && now > previous.time && current.tsc > previous.tsc) {
@@ -536,6 +547,15 @@ void RefreshCpuProbe(Snapshot& shown, Clock::time_point now) {
 		shown.cpu_probe.recorder_work_ms_s =
 		    static_cast<double>(current.recorder_work_ns - previous.recorder_work_ns) / 1.0e6 / seconds;
 		shown.cpu_probe.worker_slots_s = static_cast<double>(slots) / seconds;
+		const auto phase_ms_s = [&](CpuProbe::Phase phase) {
+			const auto i = static_cast<size_t>(phase);
+			return ticks_ms_s(current.gpu_phase_ticks[i], previous.gpu_phase_ticks[i]);
+		};
+		shown.cpu_probe.gpu_packet_ms_s = phase_ms_s(CpuProbe::Phase::Packet);
+		shown.cpu_probe.gpu_op_ms_s = phase_ms_s(CpuProbe::Phase::Op);
+		shown.cpu_probe.gpu_fault_ms_s = phase_ms_s(CpuProbe::Phase::Fault);
+		shown.cpu_probe.gpu_writeback_wait_ms_s = phase_ms_s(CpuProbe::Phase::WritebackWait);
+		shown.cpu_probe.gpu_scheduler_wait_ms_s = phase_ms_s(CpuProbe::Phase::SchedulerWait);
 		shown.cpu_probe.valid = true;
 	}
 	previous = current;
@@ -751,7 +771,12 @@ void DrawFramesAndCpu(const Snapshot& shown, vk::Extent2D extent) {
 			Row("Sequencer spin", Fmt("%.1f", p.sequencer_spin_ms_s));
 			Row("Recorder work", Fmt("%.1f", p.recorder_work_ms_s));
 			Row("Recorder spin", Fmt("%.1f", p.recorder_spin_ms_s));
-			ImGui::TextDisabled("1000 ms/s = one fully occupied CPU core; overlapping threads are additive.");
+			Row("GPU thread: PM4 packet work", Fmt("%.1f", p.gpu_packet_ms_s));
+			Row("GPU thread: CP op work", Fmt("%.1f", p.gpu_op_ms_s));
+			Row("GPU thread: page-fault work", Fmt("%.1f", p.gpu_fault_ms_s));
+			Row("GPU thread: writeback wait", Fmt("%.1f", p.gpu_writeback_wait_ms_s));
+			Row("GPU thread: scheduler wait", Fmt("%.1f", p.gpu_scheduler_wait_ms_s));
+			ImGui::TextDisabled("Phase times are inclusive; page faults may be inside CP op work. 1000 ms/s = one CPU core.");
 		} else {
 			ImGui::TextDisabled("Collecting CPU probe baseline...");
 		}
