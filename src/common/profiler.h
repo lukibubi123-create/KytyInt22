@@ -1479,8 +1479,8 @@ inline void CountFrameWork(FrameWork kind) {
 // ShaderProgramMiss includes translation and may nest resource materialization; it counts
 // miss attempts/retries. ShaderProgramsCreated separately counts compiled permutations.
 // GraphicsPipelineCreate excludes cache hits and includes native layout/pipeline setup.
-// Completed scopes contribute only while connected with aggregate diagnostics enabled. Scopes
-// spanning an on-demand connection change are omitted; no per-call zones are emitted.
+// Completed scopes contribute to Tracy when aggregate diagnostics are enabled, and independently
+// to the live overlay while it is visible. No per-call zones are emitted.
 class ScopedFrameWait {
 public:
 	explicit ScopedFrameWait(FrameWait kind): m_kind(kind) {
@@ -1494,7 +1494,7 @@ public:
 	ScopedFrameWait(ScopedFrameWait&&) = delete;
 	ScopedFrameWait& operator=(ScopedFrameWait&&) = delete;
 	~ScopedFrameWait() {
-		if (m_sink != Detail::CounterSink::Off) [[unlikely]] {
+		if (m_sink != Detail::CounterSink::Off || m_overlay) [[unlikely]] {
 			Finish();
 		}
 	}
