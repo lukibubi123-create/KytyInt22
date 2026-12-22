@@ -27,6 +27,7 @@
 #include "graphics/host_gpu/renderer/debug.h"
 #include "graphics/host_gpu/renderer/depthRenderTarget.h"
 #include "graphics/host_gpu/renderer/drawPrep/cpGaps.h"
+#include "graphics/host_gpu/renderer/drawPrep/drawRun.h"
 #include "graphics/host_gpu/renderer/drawPrep/readSet.h"
 #include "graphics/host_gpu/renderer/gpuOpProfiler.h"
 #include "graphics/host_gpu/renderer/image/imageView.h"
@@ -3817,8 +3818,13 @@ struct PipelineCache::ProgramCache {
 	                             const ShaderRecompiler::IR::SrtRuntime& runtime,
 	                             ShaderRecompiler::IR::EvaluationScratch& scratch, StagePrep& prep) {
 		prep.permutation = nullptr;
-		return ShaderRecompiler::IR::MaterializeResources(source.resource_plan, runtime, scratch,
-		                                                  prep.resources, prep.specialization);
+		prep.resources.image_sampler_hash_valid = false;
+		if (!ShaderRecompiler::IR::MaterializeResources(source.resource_plan, runtime, scratch,
+		                                                prep.resources, prep.specialization)) {
+			return false;
+		}
+		DrawRun::CacheResourceDescriptors(prep.resources);
+		return true;
 	}
 
 	// O15 reuse mode: refresh or reuse the certified output in the entry, then copy it into
@@ -3875,12 +3881,14 @@ struct PipelineCache::ProgramCache {
 		state.current.permutation_index = std::numeric_limits<size_t>::max();
 		Profiler::CountFrameEvent(Profiler::FrameEvent::ResourceReuseMisses);
 		state.current.prepared_reads.Begin(user_data, runtime.shader_base, scratch.Validation());
+		state.current.resources.image_sampler_hash_valid = false;
 		auto observed_runtime              = runtime;
 		observed_runtime.observe_read      = PreparedResourceReads::Observe;
 		observed_runtime.observer_userdata = &state.current.prepared_reads;
 		if (ShaderRecompiler::IR::MaterializeResources(source.resource_plan, observed_runtime,
 		                                               evaluation, state.current.resources,
 		                                               state.current.specialization)) {
+			DrawRun::CacheResourceDescriptors(state.current.resources);
 			state.current.prepared_reads.Finish(true);
 			return publish();
 		}
