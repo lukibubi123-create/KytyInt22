@@ -23,6 +23,7 @@
 
 namespace Common::PrepPhases {
 
+namespace Detail {
 uint64_t ThreadCpuTimeNs() noexcept {
 #ifdef _WIN32
 	FILETIME creation {}, exit {}, kernel {}, user {};
@@ -40,6 +41,7 @@ uint64_t ThreadCpuTimeNs() noexcept {
 	       static_cast<uint64_t>(value.tv_nsec);
 #endif
 }
+} // namespace Detail
 
 namespace {
 
