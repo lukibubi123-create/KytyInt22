@@ -1,4 +1,5 @@
 #include "graphics/host_gpu/renderer/commandScheduler.h"
+#include "graphics/guest_gpu/cpuProbe.h"
 #include "common/staticOnce.h"
 
 #include "common/assert.h"
@@ -283,6 +284,7 @@ void CommandScheduler::Finish() {
 }
 
 void CommandScheduler::Wait(uint64_t tick) {
+	CpuProbe::Scope cpu_probe(CpuProbe::Phase::SchedulerWait);
 	EXIT_IF(tick > CurrentTick());
 	if (tick == CurrentTick()) {
 		CheckActive();
