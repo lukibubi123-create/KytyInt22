@@ -1124,12 +1124,16 @@ struct BufferCache::SideReadbackState {
 		if (current >= target) {
 			return;
 		}
+		const auto wait_begin = std::chrono::steady_clock::now();
 		vk::SemaphoreWaitInfo wait_info {};
 		wait_info.semaphoreCount = 1;
 		wait_info.pSemaphores    = &semaphore;
 		wait_info.pValues        = &target;
 		RequireVulkanSuccess(graphics.device.waitSemaphores(&wait_info, UINT64_MAX),
 		                     "wait for side readback");
+		RecordReadbackGpuWait(static_cast<uint64_t>(
+		    std::chrono::duration_cast<std::chrono::nanoseconds>(
+		        std::chrono::steady_clock::now() - wait_begin).count()));
 	}
 
 	GraphicContext& graphics;
@@ -3390,6 +3394,7 @@ BufferCache::SideIssueResult BufferCache::TryIssueSideReadback(
 	}
 	Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackSideCopies);
 	Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackSideCopyBytes, bytes);
+	RecordReadbackBytesCopied(false, bytes);
 	issued = std::move(readback);
 	return SideIssueResult::Issued;
 }
@@ -3492,12 +3497,16 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback) {
 		staging      = readback.staging.get();
 		staging_base = readback.staging_base;
 	}
+	const auto publish_begin = std::chrono::steady_clock::now();
 	staging->Invalidate(staging_base, readback.end - readback.begin);
 	const auto* staged = staging->Mapped().data() + staging_base;
 	for (const auto& range: readback.ranges) {
 		Libs::LibKernel::Memory::WriteBacking(range.address,
 		                                      staged + (range.address - readback.begin), range.size);
 	}
+	RecordReadbackPublishTime(static_cast<uint64_t>(
+	    std::chrono::duration_cast<std::chrono::nanoseconds>(
+	        std::chrono::steady_clock::now() - publish_begin).count()));
 	if (ReadFaultDiag::Covers(readback.begin, readback.end - readback.begin)) {
 		DiagPrintPublication(readback.ranges, readback.begin, readback.eager, staged);
 	}
@@ -3966,6 +3975,7 @@ EagerReadbackPages::IssueResult BufferCache::TryIssueEagerReadback(uint64_t page
 	    [this, readback = std::move(readback)] { CompleteSideReadback(*readback); });
 	Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerCopies);
 	Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerCopyBytes, bytes);
+	RecordReadbackBytesCopied(true, bytes);
 	return Result::Issued;
 }
 
