@@ -3627,11 +3627,10 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback, bool master_tick_
 		staging      = readback.staging.get();
 		staging_base = readback.staging_base;
 	}
+	const auto* staged = staging->Mapped().data() + staging_base;
 	if (!readback.backing_written) {
-		if (!readback.backing_written) {
 		const auto publish_begin = std::chrono::steady_clock::now();
 		staging->Invalidate(staging_base, readback.end - readback.begin);
-		const auto* staged = staging->Mapped().data() + staging_base;
 		std::vector<Libs::LibKernel::Memory::BackingWriteRange> backing_writes;
 		backing_writes.reserve(readback.ranges.size());
 		for (const auto& range: readback.ranges) {
