@@ -61,6 +61,10 @@ namespace DrawPrep {
 struct PreparedDraw;
 } // namespace DrawPrep
 
+namespace ShaderRecompiler::IR {
+struct ResourceSnapshot;
+} // namespace ShaderRecompiler::IR
+
 namespace DrawRun {
 
 enum class Mode : uint8_t { Off, On, Verify };
@@ -276,6 +280,7 @@ void NoteForeignActivity(const char* what = "other") noexcept;
 // the key without the T#/S# words (KYTY_DRAW_RUN_TEXDELTA, texDelta.h); 0 with the key.
 // Populate the live context's cached register hash before it is copied into a draw slot.
 void CacheContextKey(const HW::Context& context);
+void CacheResourceDescriptors(ShaderRecompiler::IR::ResourceSnapshot& resources);
 
 [[nodiscard]] uint64_t StructureKey(const HW::Context& context, const HW::UserConfig& user_config,
                                     const DrawPrep::PreparedDraw& prepared,
