@@ -95,7 +95,9 @@ bool SmallUploadRingEnabled() {
 }
 
 uint64_t UploadRingSize() {
-	return SmallUploadRingEnabled() ? 128 * MiB : 512 * MiB;
+	// The U70 experiment caps BAR-backed upload staging at 128 MiB; large uploads
+	// continue to use temporary buffers when a single request exceeds the ring.
+	return 128 * MiB;
 }
 
 Live::Switch g_cpu_only_query("KYTY_CP_CPU_ONLY_QUERY", Live::ParseDefaultOff);
@@ -1759,7 +1761,7 @@ BufferCache::BufferCache(GraphicContext& graphics, CommandScheduler& scheduler,
       m_hot_check_limit(HotPageCheckLimit()),
       m_range_memo(RangeMemoEnabled() ? std::make_unique<RangeMemo[]>(RangeMemoSlots) : nullptr),
       m_staging_buffer(graphics, scheduler, MemoryUsage::Upload, UploadRingSize(),
-                       graphics.transfer_queue != nullptr),
+                       graphics.transfer_queue != nullptr, {}, false, true),
       m_upload_dma(UploadDma::Create(graphics, scheduler)),
       // Device address: the indirect mesh task shader reads its parameters from this ring
       // (upstream abc509d33).
