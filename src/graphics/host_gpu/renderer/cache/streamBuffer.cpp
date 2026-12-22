@@ -272,9 +272,16 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 	if (device_local_readback && !device_local_readback_fallback) {
 		static std::atomic<uint32_t> placed {0};
 		if (placed.fetch_add(1, std::memory_order_relaxed) < 4) {
+			const uint32_t memory_type = allocation_result.memoryType;
+			const uint32_t heap_index = memory_type < graphics.physical_device_memory_properties.memoryTypeCount
+			                                ? graphics.physical_device_memory_properties.memoryTypes[memory_type].heapIndex
+			                                : VK_MAX_MEMORY_HEAPS;
+			const uint64_t heap_size = heap_index < graphics.physical_device_memory_properties.memoryHeapCount
+			                               ? graphics.physical_device_memory_properties.memoryHeaps[heap_index].size
+			                               : 0;
 			Log::WriteToConsoleAndLog(fmt::format(
-			    "Kyty readback: {} MiB staging allocation is HOST_VISIBLE | DEVICE_LOCAL (ReBAR-capable path)\n",
-			    size >> 20u));
+			    "Kyty readback: {} MiB staging is HOST_VISIBLE | DEVICE_LOCAL (memory type {}, heap {}, heap size {} MiB)\n",
+			    size >> 20u, memory_type, heap_index, heap_size >> 20u));
 		}
 	}
 	if (in_host) {
