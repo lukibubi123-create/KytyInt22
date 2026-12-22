@@ -138,6 +138,8 @@ struct Snapshot {
 	uint64_t                            pipeline_create_peak_ns = 0;
 	Common::HostStats                   host;
 	ReadbackPoolStats                    readback_pool;
+	double                              side_overflows_per_second = 0.0;
+	double                              eager_overflows_per_second = 0.0;
 	std::optional<uint64_t>             device_memory;
 	uint64_t                            device_budget = 0;
 	std::array<GraphicContext::HeapUsage, VK_MAX_MEMORY_HEAPS> heaps {};
@@ -492,7 +494,15 @@ void Refresh(Snapshot& shown, const GraphicContext& graphics, Clock::time_point 
 			shown.host = g_host_stats;
 		}
 	}
-	shown.readback_pool = GetReadbackPoolStats();
+	const auto previous_readback = shown.readback_pool;
+	const auto current_readback = GetReadbackPoolStats();
+	shown.side_overflows_per_second =
+	    seconds > 0.0 ? static_cast<double>(current_readback.side_slot_exhaustions -
+	                                        previous_readback.side_slot_exhaustions) / seconds : 0.0;
+	shown.eager_overflows_per_second =
+	    seconds > 0.0 ? static_cast<double>(current_readback.eager_slot_exhaustions -
+	                                        previous_readback.eager_slot_exhaustions) / seconds : 0.0;
+	shown.readback_pool = current_readback;
 	shown.heap_count = graphics.GetHeapUsage(shown.heaps);
 	shown.device_memory =
 	    graphics.CanReportMemoryUsage() ? std::optional<uint64_t>(0) : std::nullopt;
@@ -558,11 +568,16 @@ void DrawCompact(const Snapshot& shown) {
 		        static_cast<unsigned long long>(readback.side_slot_growth_failures)),
 		    readback.side_slot_growth_failures != 0 ? BAD :
 		        (readback.side_slot_growths != 0 ? MEDIUM : GOOD));
-		Row("Slot exhaustion",
+		Row("Slot overflow (total)",
 		    Fmt("side %llu  /  eager %llu",
 		        static_cast<unsigned long long>(readback.side_slot_exhaustions),
 		        static_cast<unsigned long long>(readback.eager_slot_exhaustions)),
 		    (readback.side_slot_exhaustions + readback.eager_slot_exhaustions) != 0 ? MEDIUM : GOOD);
+		Row("Slot overflow / s",
+		    Fmt("side %.1f  /  eager %.1f",
+		        shown.side_overflows_per_second, shown.eager_overflows_per_second),
+		    (shown.side_overflows_per_second + shown.eager_overflows_per_second) > 0.0
+		        ? MEDIUM : GOOD);
 		Row("Copied (total)",
 		    Bytes(readback.side_bytes_copied + readback.eager_bytes_copied) +
 		        "  (side " + Bytes(readback.side_bytes_copied) +
