@@ -1039,7 +1039,7 @@ struct BufferCache::SideReadbackState {
 		create_info.pNext = &type_info;
 		RequireVulkanSuccess(graphics.device.createSemaphore(&create_info, nullptr, &semaphore),
 		                     "create side-readback timeline semaphore");
-		EXIT_IF(!Grow());
+		EXIT_IF(!Grow(true));
 		if (eager) {
 			eager_staging = std::make_unique<Buffer>(graphics, scheduler, MemoryUsage::Download, 0,
 			                                         vk::BufferUsageFlagBits::eTransferDst,
@@ -1053,15 +1053,20 @@ struct BufferCache::SideReadbackState {
 	// Called only by the GPU thread when every currently provisioned side slot is occupied.
 	// Add one 64 MiB chunk atomically from the point of view of issue: no existing slot or
 	// in-flight publication is moved or replaced. Four chunks cap the pool at 256 MiB.
-	bool Grow() {
+	bool Grow(bool initial = false) {
 		if (slots.size() >= MaxSlotCount) {
+			if (!initial) {
+				RecordReadbackSideSlotGrowth(false);
+			}
 			return false;
 		}
 		auto staging = std::make_shared<Buffer>(
 		    graphics, command_scheduler, MemoryUsage::Download, 0,
 		    vk::BufferUsageFlagBits::eTransferDst, window * SlotCount, false, false, false, true);
 		if (staging->Mapped().empty()) {
-			RecordReadbackSideSlotGrowth(false);
+			if (!initial) {
+				RecordReadbackSideSlotGrowth(false);
+			}
 			return false;
 		}
 		std::array<vk::CommandBuffer, SlotCount> buffers {};
@@ -1074,7 +1079,6 @@ struct BufferCache::SideReadbackState {
 			RecordReadbackSideSlotGrowth(false);
 			return false;
 		}
-		const auto chunk = static_cast<uint32_t>(staging_chunks.size());
 		SetVulkanObjectNameF(graphics.device, staging->Handle(), "Kyty.SideReadbackStaging");
 		staging_chunks.push_back(std::move(staging));
 		for (uint32_t index = 0; index < SlotCount; ++index) {
@@ -1082,7 +1086,9 @@ struct BufferCache::SideReadbackState {
 			slots.back().command = buffers[index];
 		}
 		RecordReadbackSideSlotCapacity(slots.size());
-		RecordReadbackSideSlotGrowth(true);
+		if (!initial) {
+			RecordReadbackSideSlotGrowth(true);
+		}
 		return true;
 	}
 
