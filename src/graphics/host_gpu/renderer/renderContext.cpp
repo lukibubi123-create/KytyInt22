@@ -1,4 +1,5 @@
 #include "graphics/host_gpu/renderer/renderContext.h"
+#include "graphics/guest_gpu/cpuProbe.h"
 #include "common/staticOnce.h"
 #include "kernel/memory.h"
 #include "graphics/host_gpu/renderer/nativeRayTracing.h"
@@ -250,6 +251,7 @@ static bool FaultWatchedOutsideEnabled() {
 }
 
 bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) noexcept {
+	CpuProbe::Scope cpu_probe(CpuProbe::Phase::Fault);
 	// The host reports the faulting byte, not the instruction's access width. Both caches
 	// resolve its page; guessing a width can cross the end of a valid guest mapping.
 	constexpr uint64_t fault_size = 1;
@@ -482,6 +484,7 @@ bool RenderContext::TryStoreInPlace(uint64_t pc, uint64_t fault_vaddr, uint64_t 
 }
 
 bool RenderContext::WaitWriteBacks(uint64_t vaddr, uint64_t size) {
+	CpuProbe::Scope cpu_probe(CpuProbe::Phase::WritebackWait);
 	const auto tick = m_texture_cache.WriteBackTick(vaddr, size);
 	if (tick == 0) {
 		return false;
