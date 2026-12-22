@@ -3,8 +3,6 @@
 
 #include "common/onceValue.h"
 
-#include "common/onceValue.h"
-
 #include <atomic>
 #include <cstdint>
 
@@ -18,7 +16,7 @@
 // preparation (DrawPrep::Engine::Workers::PrepareClaimed, on a DrawPrep worker or the command
 // processor stealing a slot) into consecutive phases, plus overlapping sub-buckets inside them
 // (the recorded guest reads, the SRT refresh and descriptor evaluation of the materialization).
-// One "PrepPhases 10s" console line per 10 s: us per slot for each phase and sub-bucket.
+// When KYTY_DRAW_PREP_PHASES=1 and F3 recording is active, append one "PrepPhases 10s"\n// line per 10 s to chad_tschippidi.log. Timing is per thread (TSC), flushed every 128 slots.
 // Timing is per thread (TSC), flushed into shared counters every 128 slots.
 namespace Common::PrepPhases {
 
