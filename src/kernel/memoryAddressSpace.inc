@@ -527,11 +527,35 @@ public:
 		if (ranges.empty()) {
 			return true;
 		}
-		std::lock_guard lock(m_mutex);
+		constexpr uint64_t StripeBytes = 64 * 1024;
+		constexpr size_t StripeCount = 256;
+		std::shared_lock map_lock(m_mutex);
+		std::vector<size_t> stripe_ids;
 		for (const auto& range: ranges) {
 			if (range.data == nullptr || range.size == 0 || UINT64_MAX - range.address < range.size) {
 				return false;
 			}
+			ForEachSparseRange(
+			    m_maps, range.address, range.size,
+			    [&](const auto& entry, uint64_t start, uint64_t bytes) {
+				    const auto backing = entry.backing_offset + start - entry.vaddr;
+				    const auto first = backing / StripeBytes;
+				    const auto last = (backing + bytes - 1) / StripeBytes;
+				    for (auto stripe = first; stripe <= last; ++stripe) {
+					    stripe_ids.push_back(static_cast<size_t>(stripe % StripeCount));
+				    }
+			    },
+			    [](uint64_t, uint64_t) {});
+		}
+		std::sort(stripe_ids.begin(), stripe_ids.end());
+		stripe_ids.erase(std::unique(stripe_ids.begin(), stripe_ids.end()), stripe_ids.end());
+		std::vector<std::unique_lock<std::mutex>> stripe_locks;
+		stripe_locks.reserve(stripe_ids.size());
+		for (const auto stripe: stripe_ids) {
+			stripe_locks.emplace_back(m_write_stripes[stripe]);
+		}
+		// Validate the whole batch before modifying any backing byte.
+		for (const auto& range: ranges) {
 			bool range_ok = true;
 			ForEachSparseRange(
 			    m_maps, range.address, range.size,
@@ -1350,6 +1374,7 @@ private:
 	uint8_t*                     m_backing_base = nullptr;
 	uint64_t                     m_size         = 0;
 	std::shared_mutex            m_mutex;
+	std::array<std::mutex, 256>  m_write_stripes {};
 	std::map<uint64_t, MapEntry> m_maps;
 	mutable std::array<MapEntry, 4> m_map_hints {};
 	mutable size_t m_next_map_hint = 0;
