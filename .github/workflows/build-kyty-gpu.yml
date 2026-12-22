@@ -12,6 +12,7 @@ on:
       - perf/rebar-readback-pool-u67
       - perf/readback-completion-batching-u68
       - perf/eager-readback-host-memory-u69
+      - perf/rebar-upload-ring-u70
   workflow_dispatch:
 
 permissions:
