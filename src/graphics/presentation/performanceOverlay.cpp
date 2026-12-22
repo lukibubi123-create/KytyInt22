@@ -6,6 +6,8 @@
 #include "common/hostStats.h"
 #include "graphics/host_gpu/graphicContext.h"
 #include "graphics/host_gpu/renderer/cache/streamBuffer.h"
+#include "graphics/host_gpu/renderer/drawPrep/prepStats.h"
+#include "graphics/host_gpu/renderer/commandRecorder.h"
 #include "imgui.h"
 #include "kernel/memory.h"
 
@@ -148,6 +150,18 @@ struct Snapshot {
 	size_t                                                     history_count = 0;
 	Clock::time_point                                          sample_time {};
 	LibKernel::Memory::DebugStats                              guest_memory;
+	struct CpuProbe {
+		double cp_commit_ms_s = 0.0;
+		double cp_head_wait_ms_s = 0.0;
+		double workers_busy_ms_s = 0.0;
+		double workers_spin_ms_s = 0.0;
+		double workers_park_ms_s = 0.0;
+		double sequencer_spin_ms_s = 0.0;
+		double recorder_spin_ms_s = 0.0;
+		double recorder_work_ms_s = 0.0;
+		double worker_slots_s = 0.0;
+		bool valid = false;
+	} cpu_probe;
 };
 
 std::mutex            g_frame_mutex;
@@ -164,6 +178,7 @@ std::condition_variable_any g_sampler_wait;
 std::jthread                g_sampler;
 
 void SetOverlayEnabled(bool enabled) {
+	DrawPrep::PrepStats::g_overlay_enabled.store(enabled, std::memory_order_release);
 	{
 		std::scoped_lock lock(g_host_mutex);
 		if (enabled) {
@@ -470,6 +485,62 @@ std::string HitchActivity(const Hitch& hitch) {
 	return text.empty() ? "no clear activity" : text;
 }
 
+void RefreshCpuProbe(Snapshot& shown, Clock::time_point now) {
+	using namespace DrawPrep::PrepStats;
+	struct Totals {
+		std::array<uint64_t, MaxWorkers> slots {}, busy {}, spin {}, park {};
+		uint64_t sequencer = 0, recorder_spin = 0, commit_tsc = 0, commit_calls = 0;
+		uint64_t head_wait_ns = 0, recorder_work_ns = 0, tsc = 0;
+		Clock::time_point time {};
+	};
+	static Totals previous;
+	Totals current;
+	for (size_t i = 0; i < MaxWorkers; i++) {
+		const auto& worker = g_workers[i];
+		current.slots[i] = worker.slots.load(std::memory_order_relaxed);
+		current.busy[i] = worker.busy.load(std::memory_order_relaxed);
+		current.spin[i] = worker.spin.load(std::memory_order_relaxed);
+		current.park[i] = worker.park.load(std::memory_order_relaxed);
+	}
+	current.sequencer = g_spin.sequencer.load(std::memory_order_relaxed);
+	current.recorder_spin = g_spin.recorder.load(std::memory_order_relaxed);
+	current.commit_tsc = g_overlay_commit_tsc.load(std::memory_order_relaxed);
+	current.commit_calls = g_overlay_commit_calls.load(std::memory_order_relaxed);
+	current.head_wait_ns = g_overlay_head_wait_ns.load(std::memory_order_relaxed);
+	current.recorder_work_ns = CommandRecorder::TotalBusyNs();
+	current.tsc = Tsc();
+	current.time = now;
+	if (previous.time != Clock::time_point {} && now > previous.time && current.tsc > previous.tsc) {
+		const double seconds = std::chrono::duration<double>(now - previous.time).count();
+		const double ticks_per_ns = static_cast<double>(current.tsc - previous.tsc) /
+		                            static_cast<double>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+		                                now - previous.time).count());
+		const auto ticks_ms_s = [&](uint64_t value, uint64_t old) {
+			return static_cast<double>(value - old) / ticks_per_ns / 1.0e6 / seconds;
+		};
+		uint64_t slots = 0, busy = 0, spin = 0, park = 0;
+		for (size_t i = 0; i < MaxWorkers; i++) {
+			slots += current.slots[i] - previous.slots[i];
+			busy += current.busy[i] - previous.busy[i];
+			spin += current.spin[i] - previous.spin[i];
+			park += current.park[i] - previous.park[i];
+		}
+		shown.cpu_probe.workers_busy_ms_s = ticks_ms_s(busy, 0);
+		shown.cpu_probe.workers_spin_ms_s = ticks_ms_s(spin, 0);
+		shown.cpu_probe.workers_park_ms_s = ticks_ms_s(park, 0);
+		shown.cpu_probe.sequencer_spin_ms_s = ticks_ms_s(current.sequencer, previous.sequencer);
+		shown.cpu_probe.recorder_spin_ms_s = ticks_ms_s(current.recorder_spin, previous.recorder_spin);
+		shown.cpu_probe.cp_commit_ms_s = ticks_ms_s(current.commit_tsc, previous.commit_tsc);
+		shown.cpu_probe.cp_head_wait_ms_s =
+		    static_cast<double>(current.head_wait_ns - previous.head_wait_ns) / 1.0e6 / seconds;
+		shown.cpu_probe.recorder_work_ms_s =
+		    static_cast<double>(current.recorder_work_ns - previous.recorder_work_ns) / 1.0e6 / seconds;
+		shown.cpu_probe.worker_slots_s = static_cast<double>(slots) / seconds;
+		shown.cpu_probe.valid = true;
+	}
+	previous = current;
+}
+
 void Refresh(Snapshot& shown, const GraphicContext& graphics, Clock::time_point now,
              uint64_t generation) {
 	const double seconds = shown.sample_time == Clock::time_point {}
@@ -488,6 +559,7 @@ void Refresh(Snapshot& shown, const GraphicContext& graphics, Clock::time_point 
 	shown.shader_compile_peak_ns  = Common::DebugCounters::Get(Peak::ShaderCompileNs);
 	shown.pipeline_create_peak_ns = Common::DebugCounters::Get(Peak::PipelineCreateNs);
 	shown.sample_time             = now;
+	RefreshCpuProbe(shown, now);
 	{
 		std::scoped_lock lock(g_host_mutex);
 		if (g_host_generation == generation) {
@@ -666,6 +738,23 @@ void DrawFramesAndCpu(const Snapshot& shown, vk::Extent2D extent) {
 		    Fmt("%.0f/s  (%llu total)", unresolved,
 		        static_cast<unsigned long long>(Total(shown, Counter::UnresolvedImportCalls))),
 		    unresolved > 0.0 ? MEDIUM : GOOD);
+		ImGui::EndTable();
+	}
+	if (BeginSection("CPU work / wait (ms/s)")) {
+		const auto& p = shown.cpu_probe;
+		if (p.valid) {
+			Row("CP commit working", Fmt("%.1f", p.cp_commit_ms_s));
+			Row("CP waiting for prep", Fmt("%.1f", p.cp_head_wait_ms_s));
+			Row("DrawPrep workers busy", Fmt("%.1f  (%.0f slots/s)", p.workers_busy_ms_s, p.worker_slots_s));
+			Row("DrawPrep workers spin", Fmt("%.1f", p.workers_spin_ms_s));
+			Row("DrawPrep workers parked", Fmt("%.1f", p.workers_park_ms_s));
+			Row("Sequencer spin", Fmt("%.1f", p.sequencer_spin_ms_s));
+			Row("Recorder work", Fmt("%.1f", p.recorder_work_ms_s));
+			Row("Recorder spin", Fmt("%.1f", p.recorder_spin_ms_s));
+			ImGui::TextDisabled("1000 ms/s = one fully occupied CPU core; overlapping threads are additive.");
+		} else {
+			ImGui::TextDisabled("Collecting CPU probe baseline...");
+		}
 		ImGui::EndTable();
 	}
 }
