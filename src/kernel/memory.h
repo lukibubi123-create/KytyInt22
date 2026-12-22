@@ -159,7 +159,9 @@ struct BackingWriteRange {
 };
 bool                   TryWriteBacking(uint64_t vaddr, const void* data, uint64_t size);
 bool                   TryWriteBackingBatch(std::span<const BackingWriteRange> ranges);
-void                   WriteBackingBatch(std::span<const BackingWriteRange> ranges);
+void                   NoteBackingWrite(uint64_t address, uint64_t size);
+void                   WriteBackingBatch(std::span<const BackingWriteRange> ranges,
+                                           bool note_guest_writes = true);
 bool                   TryReadBacking(uint64_t vaddr, void* data, uint64_t size);
 // The AMM engine's pending maps (libAmpr.cpp): whether a queued or running AMM map command still has
 // to map the address (the host fault handler waits for it, KYTY_FAULT_AMM_WAIT_MS).
