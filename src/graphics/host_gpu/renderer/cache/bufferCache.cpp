@@ -113,7 +113,7 @@ void BindingHotChanged(int64_t, int64_t) {
 		g_binding_hot_generation.store(generation + 1, std::memory_order_relaxed);
 	}
 }
-Live::Switch g_binding_hot_memo("KYTY_CP_BINDING_HOT_MEMO", Live::ParseDefaultOff,
+Live::Switch g_binding_hot_memo("KYTY_CP_BINDING_HOT_MEMO", Live::ParseDefaultOn,
                                BindingHotChanged);
 // 0 when unset, empty or "0"; 2 for "verify", 3 for "exit"; 1 otherwise.
 int64_t ParseOnVerifyExit(const char* value) {
