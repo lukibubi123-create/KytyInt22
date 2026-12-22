@@ -178,3 +178,13 @@ The serial `Engine::Commit()` path was inspected. Its remaining work includes re
 - DrawRun::StructureKey() consumes the cached per-stage fingerprint and retains a fallback that hashes the vectors directly when no cached fingerprint is available. The final hash composition changes from hashing each vector in sequence to chaining the per-stage fingerprints; equality/continuation predicates, resource validation, guest command order, and Vulkan state behavior are unchanged.
 - This is a combined experiment: no intermediate build is required. Validate the U71 DLL against U70 in the same demanding vista and fluid scenes, focusing on frame-time lows and stability rather than peak FPS.
 - [ ] Windows Actions build + Release publication and runtime comparison against U70 pending.
+
+## U72 – Optimized resource materialization by default
+
+- Based on the runtime-tested U71 combined checkpoint; U71 and U70 remain unchanged.
+- The initial SameSnapshot() idea was rejected after tracing its call sites: it is used by DrawPrep's serial-vs-parallel verification path, not by normal runtime preparation. Optimizing it would not target the ordinary hot path.
+- The actual materialization implementation already had two variants. The optimized variant reuses the destination specialization vector storage and uses a bounded hash index for deduplicating indirect-image child descriptors; the legacy variant performs linear child searches and rebuilds the specialization image vector.
+- U72 makes the existing optimized variant the default. Setting KYTY_RESOURCE_MATERIALIZATION=legacy (or any explicit value other than optimized) restores the prior implementation for A/B or compatibility checks.
+- Descriptor equality remains exact after hash lookup; collisions cannot merge distinct descriptors. No guest commands are reordered, no resource lifetimes or synchronization rules change, and no DrawRun key/equality semantics are modified.
+- This is a targeted experiment in the real resource-materialization path, which runs for graphics and compute shader preparation. The expected benefit is workload-dependent: indirect-image-heavy shaders benefit most; ordinary shaders may see only reduced vector setup overhead.
+- [ ] Windows Actions build + Release publication and runtime comparison against U71 pending.
