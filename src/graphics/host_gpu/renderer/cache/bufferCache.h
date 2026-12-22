@@ -1094,7 +1094,7 @@ private:
 	[[nodiscard]] SideIssueResult TryIssueSideReadback(uint64_t vaddr, uint64_t size,
 	                                                  std::shared_ptr<SideReadback>& issued);
 	// Returns true when this call published the readback (false: it was already done).
-	bool CompleteSideReadback(SideReadback& readback);
+	bool CompleteSideReadback(SideReadback& readback, bool master_tick_waited = false);
 	[[nodiscard]] bool OverlapsPendingSideReadback(uint64_t begin, uint64_t end) const;
 	// Every GPU-side write of cached buffer contents for a guest range (GPU thread).
 	void NoteBufferContentWrite(uint64_t vaddr, uint64_t size);
@@ -1139,8 +1139,8 @@ private:
 	std::atomic<size_t>               m_cp_value_watch_count {0};
 	// A reader needed a readback of [vaddr, vaddr + size): its pages become read-hot (GPU thread).
 	void NoteEagerRead(uint64_t vaddr, uint64_t size, bool gpu_thread_reader);
-	[[nodiscard]] EagerReadbackPages::IssueResult TryIssueEagerReadback(uint64_t page,
-	                                                                    uint64_t tick);
+	[[nodiscard]] EagerReadbackPages::IssueResult TryIssueEagerReadback(
+	    uint64_t page, uint64_t tick, std::vector<std::shared_ptr<SideReadback>>& completions);
 
 	struct BackingPublication {
 		uint64_t                token;
