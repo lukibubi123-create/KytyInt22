@@ -84,7 +84,8 @@ uint64_t HostBufferBytes() {
 
 Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsage usage,
                uint64_t cpu_address, vk::BufferUsageFlags flags, uint64_t size,
-               bool transfer_shared, bool host_cached, bool sparse_residency)
+               bool transfer_shared, bool host_cached, bool sparse_residency,
+               bool device_local_readback)
     : m_graphics(&graphics), m_scheduler(&scheduler), m_usage(usage), m_cpu_address(cpu_address),
       m_size(size) {
 	KYTY_PROFILER_FUNCTION();
@@ -141,6 +142,19 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 	allocation_info.preferredFlags = usage == MemoryUsage::DeviceLocal
 	                                     ? VkMemoryPropertyFlags {}
 	                                     : VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+	if (device_local_readback) {
+		// ReBAR-capable discrete GPUs may expose device-local memory that is also host-visible.
+		// Keep this strictly budgeted: if no such type/allocation is available, the caller gets
+		// the ordinary host-memory download buffer instead of evicting game resources.
+		allocation_info.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT |
+		                        VMA_ALLOCATION_CREATE_MAPPED_BIT |
+		                        VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT;
+		allocation_info.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
+		allocation_info.requiredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT |
+		                                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+		allocation_info.preferredFlags = VK_MEMORY_PROPERTY_HOST_CACHED_BIT |
+		                                 VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+	}
 	if (host_cached) {
 		allocation_info.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT | bda_flag |
 		                        VMA_ALLOCATION_CREATE_MAPPED_BIT |
@@ -188,6 +202,25 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 		    &native_buffer, &m_allocation, &allocation_result));
 	};
 	auto result = create();
+	bool device_local_readback_fallback = false;
+	if (result != vk::Result::eSuccess && device_local_readback) {
+		// Never reclaim/evict guest VRAM just to promote the fixed readback ring. Fall back
+		// immediately to the existing host-visible staging allocation.
+		allocation_info.usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
+		allocation_info.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+		allocation_info.preferredFlags = VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+		allocation_info.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT |
+		                        VMA_ALLOCATION_CREATE_MAPPED_BIT |
+		                        VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT;
+		result = create();
+		device_local_readback_fallback = result == vk::Result::eSuccess;
+		if (device_local_readback_fallback) {
+			static std::atomic<uint32_t> reported_fallbacks {0};
+			if (reported_fallbacks.fetch_add(1, std::memory_order_relaxed) < 4) {
+				Log::WriteToConsoleAndLog("Kyty readback: no budgeted HOST_VISIBLE | DEVICE_LOCAL allocation; using system-memory staging\n");
+			}
+		}
+	}
 	if (result != vk::Result::eSuccess) {
 		// Out of budget (VRAM full: a big texture pack, a smaller card). Not fatal: release what is
 		// only retained for reuse and retry, then retry past the budget. Windows (WDDM) then pages
@@ -236,6 +269,14 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 	}
 	EXIT_NOT_IMPLEMENTED(result != vk::Result::eSuccess);
 
+	if (device_local_readback && !device_local_readback_fallback) {
+		static std::atomic<uint32_t> placed {0};
+		if (placed.fetch_add(1, std::memory_order_relaxed) < 4) {
+			Log::WriteToConsoleAndLog(fmt::format(
+			    "Kyty readback: {} MiB staging allocation is HOST_VISIBLE | DEVICE_LOCAL (ReBAR-capable path)\n",
+			    size >> 20u));
+		}
+	}
 	if (in_host) {
 		static std::atomic<uint32_t> placed {0};
 		if (placed.fetch_add(1, std::memory_order_relaxed) < 16) {
