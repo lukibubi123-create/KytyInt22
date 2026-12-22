@@ -81,6 +81,10 @@ struct BindlessSamplerHeapUse {
 };
 
 struct ResourceSnapshot {
+	// Cached by DrawRun after resource materialization. Image/sampler descriptors are immutable
+	// while this snapshot is reused; user_data is the only field refreshed on a reuse hit.
+	uint64_t image_sampler_hash = 0;
+	bool     image_sampler_hash_valid = false;
 	std::vector<DescriptorValue> buffers;
 	std::vector<DescriptorValue> images;
 	std::vector<DescriptorValue> samplers;
