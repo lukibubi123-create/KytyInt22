@@ -3112,6 +3112,7 @@ BufferCache::SideIssueResult BufferCache::TryIssueSideReadback(
 		}
 	}
 	if (slot_index == SideReadbackState::SlotCount) {
+		RecordReadbackSlotExhaustion(false);
 		return other(Profiler::FrameEvent::ReadbackSideOtherSlot);
 	}
 	auto&      slot         = side.slots[slot_index];
@@ -3260,6 +3261,7 @@ BufferCache::SideIssueResult BufferCache::TryIssueSideReadback(
 	const auto value = ++side.next_value;
 	readback->value  = value;
 	slot.busy.store(true, std::memory_order_relaxed);
+	RecordReadbackSlotAcquired(false);
 
 	// On the separate side queue nothing but the timeline wait orders the copy after queue-0
 	// work, so it must also cover the newest unbounded (address) writer, whose bytes carry no
@@ -3463,12 +3465,14 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback) {
 		Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerPagesRetained,
 		                          unmark.retained_pages);
 		side.eager_busy[readback.slot].store(false, std::memory_order_release);
+		RecordReadbackSlotReleased(true);
 	} else {
 		Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackSidePagesUnmarked,
 		                          unmark.unmarked_pages);
 		Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackSidePagesRetained,
 		                          unmark.retained_pages);
 		side.slots[readback.slot].busy.store(false, std::memory_order_release);
+		RecordReadbackSlotReleased(false);
 	}
 	readback.done.store(true, std::memory_order_release);
 	{
@@ -3833,6 +3837,7 @@ EagerReadbackPages::IssueResult BufferCache::TryIssueEagerReadback(uint64_t page
 		}
 	}
 	if (slot == SideReadbackState::EagerSlotCount) {
+		RecordReadbackSlotExhaustion(true);
 		return Result::Retry;
 	}
 	const auto staging_base = uint64_t {slot} * TRACKER_PAGE_SIZE;
@@ -3896,6 +3901,7 @@ EagerReadbackPages::IssueResult BufferCache::TryIssueEagerReadback(uint64_t page
 	m_memory_tracker.MarkReadbackPending(page, TRACKER_PAGE_SIZE);
 	readback->publication = BeginBackingPublication(dirty, tick);
 	side.eager_busy[slot].store(true, std::memory_order_relaxed);
+	RecordReadbackSlotAcquired(true);
 	{
 		std::lock_guard lock(side.pending_mutex);
 		side.pending.push_back(readback);
