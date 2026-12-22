@@ -49,6 +49,7 @@
 #include <atomic>
 #include <chrono>
 #include <cinttypes>
+#include <deque>
 #include <cstdio>
 #include <filesystem>
 #include <cstdlib>
@@ -1004,12 +1005,16 @@ struct BufferCache::SideReadback {
 	uint64_t                producer    = 0;
 	// HangTrace clock at issue (eager rows report issue-to-publication time).
 	uint64_t                issue_ns    = 0;
+	// The chunk remains alive until this publication has copied its bytes to the backing.
+	std::shared_ptr<Buffer> staging;
+	uint64_t staging_base = 0;
 	// Staged at (address - begin) within the slot.
 	std::vector<GuestRange> ranges;
 };
 
 struct BufferCache::SideReadbackState {
 	static constexpr uint32_t SlotCount = 16;
+	static constexpr uint32_t MaxSlotCount = 64; // 256 MiB at the maximum 4 MiB window.
 	// One tracker page each; a slot is busy from its eager copy's issue to its publication.
 	static constexpr uint32_t EagerSlotCount = 64;
 	struct Slot {
@@ -1020,23 +1025,13 @@ struct BufferCache::SideReadbackState {
 
 	SideReadbackState(GraphicContext& context, CommandScheduler& scheduler, uint64_t window_size,
 	                  bool eager)
-	    : graphics(context), window(window_size) {
+	    : graphics(context), command_scheduler(scheduler), window(window_size) {
 		vk::CommandPoolCreateInfo pool_info {};
 		pool_info.queueFamilyIndex = graphics.queue_family;
 		pool_info.flags            = vk::CommandPoolCreateFlagBits::eTransient |
 		                  vk::CommandPoolCreateFlagBits::eResetCommandBuffer;
 		RequireVulkanSuccess(graphics.device.createCommandPool(&pool_info, nullptr, &pool),
 		                     "create side-readback command pool");
-		std::array<vk::CommandBuffer, SlotCount> buffers {};
-		vk::CommandBufferAllocateInfo            allocate {};
-		allocate.commandPool        = pool;
-		allocate.level              = vk::CommandBufferLevel::ePrimary;
-		allocate.commandBufferCount = SlotCount;
-		RequireVulkanSuccess(graphics.device.allocateCommandBuffers(&allocate, buffers.data()),
-		                     "allocate side-readback command buffers");
-		for (uint32_t index = 0; index < SlotCount; ++index) {
-			slots[index].command = buffers[index];
-		}
 		vk::SemaphoreTypeCreateInfo type_info {};
 		type_info.semaphoreType = vk::SemaphoreType::eTimeline;
 		type_info.initialValue  = 0;
@@ -1044,11 +1039,7 @@ struct BufferCache::SideReadbackState {
 		create_info.pNext = &type_info;
 		RequireVulkanSuccess(graphics.device.createSemaphore(&create_info, nullptr, &semaphore),
 		                     "create side-readback timeline semaphore");
-		staging = std::make_unique<Buffer>(graphics, scheduler, MemoryUsage::Download, 0,
-		                                   vk::BufferUsageFlagBits::eTransferDst,
-		                                   window * SlotCount, false, false, false, true);
-		EXIT_IF(staging->Mapped().empty());
-		SetVulkanObjectNameF(graphics.device, staging->Handle(), "Kyty.SideReadbackStaging");
+		EXIT_IF(!Grow());
 		if (eager) {
 			eager_staging = std::make_unique<Buffer>(graphics, scheduler, MemoryUsage::Download, 0,
 			                                         vk::BufferUsageFlagBits::eTransferDst,
@@ -1059,9 +1050,47 @@ struct BufferCache::SideReadbackState {
 		}
 	}
 
+	// Called only by the GPU thread when every currently provisioned side slot is occupied.
+	// Add one 64 MiB chunk atomically from the point of view of issue: no existing slot or
+	// in-flight publication is moved or replaced. Four chunks cap the pool at 256 MiB.
+	bool Grow() {
+		if (slots.size() >= MaxSlotCount) {
+			return false;
+		}
+		auto staging = std::make_shared<Buffer>(
+		    graphics, command_scheduler, MemoryUsage::Download, 0,
+		    vk::BufferUsageFlagBits::eTransferDst, window * SlotCount, false, false, false, true);
+		if (staging->Mapped().empty()) {
+			RecordReadbackSideSlotGrowth(false);
+			return false;
+		}
+		std::array<vk::CommandBuffer, SlotCount> buffers {};
+		vk::CommandBufferAllocateInfo allocate {};
+		allocate.commandPool = pool;
+		allocate.level = vk::CommandBufferLevel::ePrimary;
+		allocate.commandBufferCount = SlotCount;
+		const auto result = graphics.device.allocateCommandBuffers(&allocate, buffers.data());
+		if (result != vk::Result::eSuccess) {
+			RecordReadbackSideSlotGrowth(false);
+			return false;
+		}
+		const auto chunk = static_cast<uint32_t>(staging_chunks.size());
+		SetVulkanObjectNameF(graphics.device, staging->Handle(),
+		                     chunk == 0 ? "Kyty.SideReadbackStaging" :
+		                                  fmt::format("Kyty.SideReadbackStaging.{}", chunk));
+		staging_chunks.push_back(std::move(staging));
+		for (uint32_t index = 0; index < SlotCount; ++index) {
+			slots.emplace_back();
+			slots.back().command = buffers[index];
+		}
+		RecordReadbackSideSlotCapacity(slots.size());
+		RecordReadbackSideSlotGrowth(true);
+		return true;
+	}
+
 	~SideReadbackState() {
 		eager_staging.reset();
-		staging.reset();
+		staging_chunks.clear();
 		if (semaphore != nullptr) {
 			graphics.device.destroySemaphore(semaphore, nullptr);
 		}
@@ -1090,20 +1119,19 @@ struct BufferCache::SideReadbackState {
 		                     "wait for side readback");
 	}
 
-	GraphicContext&                            graphics;
-	const uint64_t                             window;
-	vk::CommandPool                            pool      = nullptr;
-	vk::Semaphore                              semaphore = nullptr;
-	// GPU thread only: the last signal value handed out.
-	uint64_t                                   next_value = 0;
-	std::array<Slot, SlotCount>                slots;
-	std::unique_ptr<Buffer>                    staging;
-	// Eager copies (null unless KYTY_READBACK_EAGER): EagerSlotCount tracker pages.
-	std::unique_ptr<Buffer>                    eager_staging;
+	GraphicContext& graphics;
+	CommandScheduler& command_scheduler;
+	const uint64_t window;
+	vk::CommandPool pool = nullptr;
+	vk::Semaphore semaphore = nullptr;
+	uint64_t next_value = 0; // GPU thread only.
+	std::deque<Slot> slots;
+	std::vector<std::shared_ptr<Buffer>> staging_chunks;
+	std::unique_ptr<Buffer> eager_staging;
 	std::array<std::atomic<bool>, EagerSlotCount> eager_busy {};
-	mutable std::mutex                         pending_mutex;
+	mutable std::mutex pending_mutex;
 	std::vector<std::shared_ptr<SideReadback>> pending;
-	std::atomic<size_t>                        pending_count {0};
+	std::atomic<size_t> pending_count {0};
 };
 
 // KYTY_BDA_PAGETABLE_SPARSE: memory for the sparse page table, in chunks of zeroed device memory
@@ -3104,24 +3132,33 @@ BufferCache::SideIssueResult BufferCache::TryIssueSideReadback(
 		return reason;
 	}
 
-	uint32_t slot_index = SideReadbackState::SlotCount;
-	for (uint32_t index = 0; index < SideReadbackState::SlotCount; ++index) {
-		if (!side.slots[index].busy.load(std::memory_order_acquire)) {
-			slot_index = index;
-			break;
+	uint32_t slot_index = static_cast<uint32_t>(side.slots.size());
+	auto find_free_slot = [&] {
+		for (uint32_t index = 0; index < side.slots.size(); ++index) {
+			if (!side.slots[index].busy.load(std::memory_order_acquire)) {
+				slot_index = index;
+				return true;
+			}
+		}
+		return false;
+	};
+	if (!find_free_slot()) {
+		RecordReadbackSlotExhaustion(false);
+		if (!side.Grow() || !find_free_slot()) {
+			return other(Profiler::FrameEvent::ReadbackSideOtherSlot);
 		}
 	}
-	if (slot_index == SideReadbackState::SlotCount) {
-		RecordReadbackSlotExhaustion(false);
-		return other(Profiler::FrameEvent::ReadbackSideOtherSlot);
-	}
-	auto&      slot         = side.slots[slot_index];
-	const auto staging_base = uint64_t {slot_index} * side.window;
+	auto& slot = side.slots[slot_index];
+	const auto chunk_index = slot_index / SideReadbackState::SlotCount;
+	const auto local_slot = slot_index % SideReadbackState::SlotCount;
+	const auto staging_base = uint64_t {local_slot} * side.window;
 
 	auto readback    = std::make_shared<SideReadback>();
 	readback->begin  = chosen->begin;
 	readback->end    = chosen->end;
 	readback->slot   = slot_index;
+	readback->staging = side.staging_chunks[chunk_index];
+	readback->staging_base = staging_base;
 	readback->ranges = dirty;
 	std::vector<vk::BufferCopy> copies;
 	copies.reserve(dirty.size());
@@ -3224,7 +3261,7 @@ BufferCache::SideIssueResult BufferCache::TryIssueSideReadback(
 		const auto regions =
 		    MergeLinearCopies(copies, static_cast<uint64_t>(g_readback_merge_gap.Get()));
 		RecordReadbackRegions(copies, regions);
-		command.copyBuffer(buffer.Handle(), side.staging->Handle(),
+		command.copyBuffer(buffer.Handle(), readback->staging->Handle(),
 		                   static_cast<uint32_t>(regions.size()), regions.data());
 	} else {
 		// KYTY_READBACK_SPAN: a barrier and a copy command per source buffer.
@@ -3239,14 +3276,14 @@ BufferCache::SideIssueResult BufferCache::TryIssueSideReadback(
 			const auto regions = MergeLinearCopies(
 			    group.copies, static_cast<uint64_t>(g_readback_merge_gap.Get()));
 			RecordReadbackRegions(group.copies, regions);
-			command.copyBuffer(group.source->Handle(), side.staging->Handle(),
+			command.copyBuffer(group.source->Handle(), readback->staging->Handle(),
 			                   static_cast<uint32_t>(regions.size()), regions.data());
 		}
 	}
 	vk::BufferMemoryBarrier after = before;
 	after.srcAccessMask           = vk::AccessFlagBits::eTransferWrite;
 	after.dstAccessMask           = vk::AccessFlagBits::eHostRead;
-	after.buffer                  = side.staging->Handle();
+	after.buffer                  = readback->staging->Handle();
 	after.offset                  = staging_base;
 	after.size                    = side.window;
 	command.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer, vk::PipelineStageFlagBits::eHost,
@@ -3439,8 +3476,8 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback) {
 		staging_base = uint64_t {readback.slot} * TRACKER_PAGE_SIZE;
 	} else {
 		side.Wait(readback.value);
-		staging      = side.staging.get();
-		staging_base = uint64_t {readback.slot} * side.window;
+		staging      = readback.staging.get();
+		staging_base = readback.staging_base;
 	}
 	staging->Invalidate(staging_base, readback.end - readback.begin);
 	const auto* staged = staging->Mapped().data() + staging_base;
