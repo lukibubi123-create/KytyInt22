@@ -1,8 +1,6 @@
 #ifndef KYTY_COMMON_PREPPHASES_H_
 #define KYTY_COMMON_PREPPHASES_H_
 
-#include "common/onceValue.h"
-
 #include <atomic>
 #include <cstdint>
 
@@ -48,7 +46,10 @@ enum class Sub : uint8_t {
 };
 
 namespace Detail {
-[[nodiscard]] bool ReadEnabled();
+[[nodiscard]] bool IsRecording() noexcept;
+[[nodiscard]] uint64_t CaptureGeneration() noexcept;
+void SetRecording(bool enabled) noexcept;
+[[nodiscard]] bool ToggleRecording() noexcept;
 
 struct ThreadState {
 	bool     active = false;
@@ -57,6 +58,7 @@ struct ThreadState {
 	uint64_t cpu_start_ns = 0;
 	uint64_t cpu_last_ns = 0;
 	uint64_t sub_cpu_start_ns = 0;
+	uint64_t generation = 0;
 	uint64_t slots  = 0;
 	uint64_t total  = 0;
 	uint64_t total_cpu_ns = 0;
@@ -74,8 +76,7 @@ void Flush(ThreadState& state);
 } // namespace Detail
 
 [[nodiscard]] inline bool Enabled() {
-	static std::atomic<int64_t> enabled_once {OnceUnset};
-	return static_cast<bool>(Once(enabled_once, [] { return Detail::ReadEnabled(); }));
+	return Detail::IsRecording();
 }
 
 [[nodiscard]] inline uint64_t Tsc() {
@@ -91,7 +92,12 @@ inline void Begin() {
 	if (!Enabled()) [[likely]] {
 		return;
 	}
-	auto& s  = Detail::t_state;
+	auto& s = Detail::t_state;
+	const auto generation = Detail::CaptureGeneration();
+	if (s.generation != generation) {
+		s = Detail::ThreadState {};
+		s.generation = generation;
+	}
 	s.active = true;
 	s.start  = Tsc();
 	s.last   = s.start;
@@ -121,11 +127,15 @@ inline void End(Phase phase) {
 	if (!s.active) [[likely]] {
 		return;
 	}
+	if (s.generation != Detail::CaptureGeneration()) {
+		s = Detail::ThreadState {};
+		return;
+	}
 	Mark(phase);
 	s.total += s.last - s.start;
 	if (s.cpu_last_ns >= s.cpu_start_ns) s.total_cpu_ns += s.cpu_last_ns - s.cpu_start_ns;
 	s.active = false;
-	if ((++s.slots & 127u) == 0u) {
+	if ((++s.slots & 15u) == 0u) {
 		Detail::Flush(s);
 	}
 }

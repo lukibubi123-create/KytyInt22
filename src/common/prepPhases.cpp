@@ -62,6 +62,8 @@ struct Shared {
 	std::atomic<uint64_t>                          interval_ns {0};
 	std::atomic<uint64_t>                          interval_tsc {0};
 	std::atomic<bool>                              printing {false};
+	std::atomic<bool>                              recording {false};
+	std::atomic<uint64_t>                          generation {1};
 };
 
 Shared& GetShared() {
@@ -75,7 +77,7 @@ uint64_t NowNs() {
 	                                 .count());
 }
 
-void MaybePrint(Shared& g) {
+void MaybePrint(Shared& g, bool force = false) {
 	const auto now_ns  = NowNs();
 	const auto now_tsc = Tsc();
 	auto       begin   = g.interval_ns.load(std::memory_order_relaxed);
@@ -86,7 +88,7 @@ void MaybePrint(Shared& g) {
 		}
 		return;
 	}
-	if (now_ns - begin < 10'000'000'000ull || g.printing.exchange(true)) {
+	if ((!force && now_ns - begin < 10'000'000'000ull) || g.printing.exchange(true)) {
 		return;
 	}
 	begin                = g.interval_ns.load(std::memory_order_relaxed);
@@ -97,6 +99,10 @@ void MaybePrint(Shared& g) {
 	                           static_cast<double>(std::max<uint64_t>(1, now_tsc - begin_tsc));
 	const auto   slots  = g.slots.exchange(0);
 	const auto   frames = g.frames.exchange(0);
+	if (slots == 0) {
+		g.printing.store(false);
+		return;
+	}
 	const double per    = us_per_tick / static_cast<double>(std::max<uint64_t>(1, slots));
 	static const char* const phase_names[PhaseCount] = {
 	    "reset", "vsprog", "psprog", "pslookup", "psmat", "psbind", "vslookup",
@@ -141,14 +147,48 @@ void MaybePrint(Shared& g) {
 } // namespace
 
 namespace Detail {
-bool ReadEnabled() {
-	const auto* value = std::getenv("KYTY_DRAW_PREP_PHASES");
-	return value != nullptr && value[0] != '\0' && std::strcmp(value, "0") != 0;
+bool IsRecording() noexcept {
+	return GetShared().recording.load(std::memory_order_acquire);
+}
+
+uint64_t CaptureGeneration() noexcept {
+	return GetShared().generation.load(std::memory_order_acquire);
+}
+
+void SetRecording(bool enabled) noexcept {
+	auto& g = GetShared();
+	if (enabled) {
+		if (g.recording.exchange(true, std::memory_order_acq_rel)) return;
+		g.generation.fetch_add(1, std::memory_order_acq_rel);
+		g.slots.store(0); g.total.store(0); g.total_cpu_ns.store(0);
+		g.reads.store(0); g.bytes.store(0); g.frames.store(0);
+		for (auto& value: g.phase) value.store(0);
+		for (auto& value: g.sub) value.store(0);
+		for (auto& value: g.phase_cpu_ns) value.store(0);
+		for (auto& value: g.sub_cpu_ns) value.store(0);
+		g.interval_ns.store(0); g.interval_tsc.store(0);
+		std::printf("PrepPhases recording START (F2 to stop)\\n");
+		std::fflush(stdout);
+	} else {
+		if (!g.recording.exchange(false, std::memory_order_acq_rel)) return;
+		g.generation.fetch_add(1, std::memory_order_acq_rel);
+		MaybePrint(g, true);
+		std::printf("PrepPhases recording STOP\\n");
+		std::fflush(stdout);
+	}
+}
+
+bool ToggleRecording() noexcept {
+	const bool enabled = !IsRecording();
+	SetRecording(enabled);
+	return enabled;
 }
 
 void Flush(ThreadState& state) {
 	auto& g = GetShared();
-	g.slots.fetch_add(128, std::memory_order_relaxed);
+	if (!g.recording.load(std::memory_order_acquire) ||
+	    state.generation != g.generation.load(std::memory_order_acquire)) return;
+	g.slots.fetch_add(16, std::memory_order_relaxed);
 	g.total.fetch_add(state.total, std::memory_order_relaxed);
 	g.total_cpu_ns.fetch_add(state.total_cpu_ns, std::memory_order_relaxed);
 	g.reads.fetch_add(state.reads, std::memory_order_relaxed);

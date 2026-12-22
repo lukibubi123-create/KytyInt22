@@ -15,6 +15,7 @@
 #include "graphics/host_gpu/renderer/renderContext.h"
 #include "graphics/host_gpu/vulkanCommon.h"
 #include "graphics/presentation/performanceOverlay.h"
+#include "common/prepPhases.h"
 #include "graphics/presentation/renderDoc.h"
 #include "graphics/presentation/systemOverlay.h"
 #include "graphics/presentation/window/hostInput.h"
@@ -589,6 +590,8 @@ void WindowContext::ProcessEvent(double time_s) {
 						}
 					} else if ((event->key.mod & SDL_KMOD_SHIFT) != 0) {
 						TogglePerformanceOverlayDetails();
+					} else if (PerformanceOverlayEnabled() && PerformanceOverlayDetailsEnabled()) {
+						Common::PrepPhases::ToggleRecording();
 					} else {
 						TogglePerformanceOverlay();
 					}

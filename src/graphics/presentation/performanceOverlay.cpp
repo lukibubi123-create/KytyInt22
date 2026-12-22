@@ -4,6 +4,7 @@
 #include "common/debugCounters.h"
 #include "common/emulatorConfig.h"
 #include "common/hostStats.h"
+#include "common/prepPhases.h"
 #include "graphics/host_gpu/graphicContext.h"
 #include "graphics/host_gpu/renderer/cache/streamBuffer.h"
 #include "imgui.h"
@@ -849,6 +850,10 @@ void TogglePerformanceOverlay() noexcept {
 	g_revision.fetch_add(1, std::memory_order_acq_rel);
 }
 
+bool PerformanceOverlayDetailsEnabled() noexcept {
+	return g_details.load(std::memory_order_acquire);
+}
+
 void TogglePerformanceOverlayDetails() noexcept {
 	if (g_fps_only.exchange(false, std::memory_order_acq_rel) && Common::DebugCounters::Enabled()) {
 		g_details.store(false, std::memory_order_release);
@@ -966,6 +971,11 @@ float DrawPerformanceOverlay(const GraphicContext& graphics, vk::Extent2D extent
 		DrawFrameGraph(shown.history, shown.history_count, (details ? 330.0f : 260.0f) * scale,
 		               46.0f * scale);
 		if (details) {
+			if (Common::PrepPhases::IsRecording()) {
+				ImGui::TextColored({0.95f, 0.28f, 0.22f, 1.0f}, "REC  PrepPhases recording  (F2 to stop)");
+			} else {
+				ImGui::TextDisabled("PrepPhases idle  (F2 to start recording)");
+			}
 			// Three columns keep the detailed panel within a 720p window.
 			if (ImGui::BeginTable("##details", 3, TABLE_FLAGS)) {
 				ImGui::TableNextRow();
@@ -984,7 +994,7 @@ float DrawPerformanceOverlay(const GraphicContext& graphics, vk::Extent2D extent
 		ImGui::TextDisabled(details ? "Cmd+Shift+P compact   Cmd+P hide"
 		                            : "Cmd+Shift+P details   Cmd+P hide");
 #else
-		ImGui::TextDisabled(details ? "Shift+F2 compact   F2 hide" : "Shift+F2 details   F2 hide");
+		ImGui::TextDisabled(details ? "F2 record/stop   Shift+F2 compact" : "Shift+F2 details   F2 hide");
 #endif
 	}
 	const float bottom = ImGui::GetWindowPos().y + ImGui::GetWindowSize().y;
