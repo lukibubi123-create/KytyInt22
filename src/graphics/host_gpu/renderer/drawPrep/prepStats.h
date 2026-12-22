@@ -115,6 +115,36 @@ struct Spins {
 
 inline Spins g_spin;
 
+// Overlay-only CP work probe. The hot draw path uses two TSC reads and a thread-local
+// accumulator; it publishes one relaxed atomic update per 32 commits.
+inline std::atomic<bool>     g_overlay_enabled {false};
+inline std::atomic<uint64_t> g_overlay_commit_tsc {0};
+inline std::atomic<uint64_t> g_overlay_commit_calls {0};
+inline std::atomic<uint64_t> g_overlay_head_wait_ns {0};
+
+struct CommitTimer {
+	uint64_t start = 0;
+	CommitTimer() noexcept {
+		if (g_overlay_enabled.load(std::memory_order_relaxed)) {
+			start = Tsc();
+		}
+	}
+	~CommitTimer() {
+		if (start == 0) return;
+		struct Local {
+			uint64_t ticks = 0;
+			uint64_t calls = 0;
+		};
+		static thread_local Local local;
+		local.ticks += Tsc() - start;
+		if (++local.calls >= 32) {
+			g_overlay_commit_tsc.fetch_add(local.ticks, std::memory_order_relaxed);
+			g_overlay_commit_calls.fetch_add(local.calls, std::memory_order_relaxed);
+			local = {};
+		}
+	}
+};
+
 } // namespace Libs::Graphics::DrawPrep::PrepStats
 
 #endif // EMULATOR_SRC_GRAPHICS_HOST_GPU_RENDERER_DRAWPREP_PREPSTATS_H_
