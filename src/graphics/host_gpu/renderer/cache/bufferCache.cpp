@@ -48,11 +48,14 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cinttypes>
 #include <cstdio>
 #include <filesystem>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
+#include <functional>
 #include <fmt/format.h>
 #include <memory>
 #include <list>
@@ -1043,6 +1046,11 @@ struct BufferCache::SideReadbackState {
 		if (eager) {
 			EXIT_IF(!GrowEager(true));
 		}
+		// Eager publications are independent once their common GPU tick has completed.
+		// Keep a small persistent pool rather than creating threads per submission.
+		for (uint32_t i = 0; i < PublicationWorkerCount; ++i) {
+			publication_workers.emplace_back([this] { PublicationWorker(); });
+		}
 	}
 
 	// Called only by the GPU thread when every currently provisioned side slot is occupied.
@@ -1098,6 +1106,16 @@ struct BufferCache::SideReadbackState {
 	}
 
 	~SideReadbackState() {
+		{
+			std::lock_guard lock(publication_mutex);
+			publication_stopping = true;
+		}
+		publication_ready.notify_all();
+		for (auto& worker: publication_workers) {
+			if (worker.joinable()) {
+				worker.join();
+			}
+		}
 		eager_staging_chunks.clear();
 		staging_chunks.clear();
 		if (semaphore != nullptr) {
@@ -1130,6 +1148,49 @@ struct BufferCache::SideReadbackState {
 		RecordReadbackGpuWait(static_cast<uint64_t>(
 		    std::chrono::duration_cast<std::chrono::nanoseconds>(
 		        std::chrono::steady_clock::now() - wait_begin).count()));
+	}
+
+	static constexpr uint32_t PublicationWorkerCount = 2;
+
+	void SubmitPublication(std::function<void()> job) {
+		{
+			std::lock_guard lock(publication_mutex);
+			publication_jobs.emplace_back(std::move(job));
+		}
+		publication_ready.notify_one();
+	}
+
+	void WaitPublications() {
+		std::unique_lock lock(publication_mutex);
+		publication_idle.wait(lock, [this] {
+			return publication_jobs.empty() && publication_active == 0;
+		});
+	}
+
+	void PublicationWorker() {
+		for (;;) {
+			std::function<void()> job;
+			{
+				std::unique_lock lock(publication_mutex);
+				publication_ready.wait(lock, [this] {
+					return publication_stopping || !publication_jobs.empty();
+				});
+				if (publication_stopping && publication_jobs.empty()) {
+					return;
+				}
+				job = std::move(publication_jobs.front());
+				publication_jobs.pop_front();
+				++publication_active;
+			}
+			job();
+			{
+				std::lock_guard lock(publication_mutex);
+				--publication_active;
+				if (publication_jobs.empty() && publication_active == 0) {
+					publication_idle.notify_all();
+				}
+			}
+		}
 	}
 
 	GraphicContext& graphics;
@@ -1179,6 +1240,13 @@ struct BufferCache::SideReadbackState {
 	mutable std::mutex pending_mutex;
 	std::list<std::shared_ptr<SideReadback>> pending;
 	std::atomic<size_t> pending_count {0};
+	std::mutex publication_mutex;
+	std::condition_variable publication_ready;
+	std::condition_variable publication_idle;
+	std::deque<std::function<void()>> publication_jobs;
+	std::vector<std::thread> publication_workers;
+	uint32_t publication_active = 0;
+	bool publication_stopping = false;
 };
 
 // KYTY_BDA_PAGETABLE_SPARSE: memory for the sparse page table, in chunks of zeroed device memory
@@ -3892,8 +3960,11 @@ void BufferCache::IssueEagerReadbacks() {
 		// priority operation so the runner waits that tick once, then publishes the whole batch.
 		m_scheduler.DeferPriorityOperation([this, completions = std::move(completions)] {
 			for (const auto& readback: completions) {
-				CompleteSideReadback(*readback, true);
+				m_side->SubmitPublication([this, readback] {
+					CompleteSideReadback(*readback, true);
+				});
 			}
+			m_side->WaitPublications();
 		});
 	}
 }
