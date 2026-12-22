@@ -16,8 +16,8 @@
 // preparation (DrawPrep::Engine::Workers::PrepareClaimed, on a DrawPrep worker or the command
 // processor stealing a slot) into consecutive phases, plus overlapping sub-buckets inside them
 // (the recorded guest reads, the SRT refresh and descriptor evaluation of the materialization).
-// When KYTY_DRAW_PREP_PHASES=1 and F3 recording is active, append one "PrepPhases 10s"\n// line per 10 s to chad_tschippidi.log. Timing is per thread (TSC), flushed every 128 slots.
-// Timing is per thread (TSC), flushed into shared counters every 128 slots.
+// When KYTY_DRAW_PREP_PHASES=1 and F3 recording is active, append one "PrepPhases 10s"
+// line per 10 s to chad_tschippidi.log. Timing is per thread (TSC), flushed every 128 slots.
 namespace Common::PrepPhases {
 
 enum class Phase : uint8_t {
