@@ -558,16 +558,21 @@ void DrawCompact(const Snapshot& shown) {
 		               std::max(1.0, static_cast<double>(readback.side_slots_capacity) * 0.75),
 		               std::max(2.0, static_cast<double>(readback.side_slots_capacity) * 0.9375)));
 		Row("Eager slots",
-		    Fmt("%llu / 64  (peak %llu)",
+		    Fmt("%llu / %llu  (peak %llu)",
 		        static_cast<unsigned long long>(readback.eager_slots_in_use),
+		        static_cast<unsigned long long>(readback.eager_slots_capacity),
 		        static_cast<unsigned long long>(readback.eager_slots_peak)),
-		    LevelColor(static_cast<double>(readback.eager_slots_in_use), 48, 60));
-		Row("Pool growth",
-		    Fmt("%llu chunks  (%llu failed)",
+		    LevelColor(static_cast<double>(readback.eager_slots_in_use),
+		               std::max(1.0, static_cast<double>(readback.eager_slots_capacity) * 0.75),
+		               std::max(2.0, static_cast<double>(readback.eager_slots_capacity) * 0.9375)));
+		Row("Pool growth (side/eager)",
+		    Fmt("%llu/%llu chunks  (%llu/%llu failed)",
 		        static_cast<unsigned long long>(readback.side_slot_growths),
-		        static_cast<unsigned long long>(readback.side_slot_growth_failures)),
-		    readback.side_slot_growth_failures != 0 ? BAD :
-		        (readback.side_slot_growths != 0 ? MEDIUM : GOOD));
+		        static_cast<unsigned long long>(readback.eager_slot_growths),
+		        static_cast<unsigned long long>(readback.side_slot_growth_failures),
+		        static_cast<unsigned long long>(readback.eager_slot_growth_failures)),
+		    (readback.side_slot_growth_failures + readback.eager_slot_growth_failures) != 0 ? BAD :
+		        ((readback.side_slot_growths + readback.eager_slot_growths) != 0 ? MEDIUM : GOOD));
 		Row("Slot overflow (total)",
 		    Fmt("side %llu  /  eager %llu",
 		        static_cast<unsigned long long>(readback.side_slot_exhaustions),
