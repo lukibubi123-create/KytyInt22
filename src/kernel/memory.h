@@ -5,6 +5,7 @@
 #include "common/common.h"
 #include "common/virtualMemory.h"
 
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -151,7 +152,14 @@ void                   SetFlexibleMemorySize(uint64_t size);
 // Upstream 259a40abf: an AMM unmap that accepts holes (an AMPR AMM unmap command), 16 KiB
 // aligned. Upstream's MapAutomaticMemory/automatic AllocateDirectMemory are not in this line.
 int UnmapAmmMemory(uint64_t vaddr, size_t size);
+struct BackingWriteRange {
+	uint64_t    address = 0;
+	const void* data    = nullptr;
+	uint64_t    size    = 0;
+};
 bool                   TryWriteBacking(uint64_t vaddr, const void* data, uint64_t size);
+bool                   TryWriteBackingBatch(std::span<const BackingWriteRange> ranges);
+void                   WriteBackingBatch(std::span<const BackingWriteRange> ranges);
 bool                   TryReadBacking(uint64_t vaddr, void* data, uint64_t size);
 // The AMM engine's pending maps (libAmpr.cpp): whether a queued or running AMM map command still has
 // to map the address (the host fault handler waits for it, KYTY_FAULT_AMM_WAIT_MS).
