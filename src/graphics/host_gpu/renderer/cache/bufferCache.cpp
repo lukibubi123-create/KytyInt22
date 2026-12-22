@@ -1012,7 +1012,6 @@ struct BufferCache::SideReadback {
 	std::vector<GuestRange> ranges;
 	std::list<std::shared_ptr<SideReadback>>::iterator pending_it;
 	bool backing_written = false; // guarded by mutex; backing bytes have been published.
-	bool backing_written = false; // guarded by mutex; backing bytes have been published.
 };
 
 struct BufferCache::SideReadbackState {
@@ -1050,8 +1049,10 @@ struct BufferCache::SideReadbackState {
 		}
 		// Eager publications are independent once their common GPU tick has completed.
 		// Keep a small persistent pool rather than creating threads per submission.
-		for (uint32_t i = 0; i < PublicationWorkerCount; ++i) {
-			publication_workers.emplace_back([this] { PublicationWorker(); });
+		if (eager) {
+			for (uint32_t i = 0; i < PublicationWorkerCount; ++i) {
+				publication_workers.emplace_back([this] { PublicationWorker(); });
+			}
 		}
 	}
 
@@ -3550,29 +3551,7 @@ bool BufferCache::PublishSideReadbackBacking(SideReadback& readback) {
 	for (const auto& range: readback.ranges) {
 		writes.push_back({range.address, staged + (range.address - readback.begin), range.size});
 	}
-	Libs::LibKernel::Memory::WriteBackingBatch(writes);
-	RecordReadbackPublishTime(static_cast<uint64_t>(
-	    std::chrono::duration_cast<std::chrono::nanoseconds>(
-	        std::chrono::steady_clock::now() - publish_begin).count()));
-	readback.backing_written = true;
-	return true;
-}
-
-bool BufferCache::PublishSideReadbackBacking(SideReadback& readback) {
-	std::scoped_lock lock(readback.mutex);
-	if (readback.done.load(std::memory_order_acquire) || readback.backing_written || !readback.eager) {
-		return false;
-	}
-	const auto publish_begin = std::chrono::steady_clock::now();
-	auto* staging = readback.staging.get();
-	staging->Invalidate(readback.staging_base, readback.end - readback.begin);
-	const auto* staged = staging->Mapped().data() + readback.staging_base;
-	std::vector<Libs::LibKernel::Memory::BackingWriteRange> writes;
-	writes.reserve(readback.ranges.size());
-	for (const auto& range: readback.ranges) {
-		writes.push_back({range.address, staged + (range.address - readback.begin), range.size});
-	}
-	Libs::LibKernel::Memory::WriteBackingBatch(writes);
+	Libs::LibKernel::Memory::WriteBackingBatch(writes, false);
 	RecordReadbackPublishTime(static_cast<uint64_t>(
 	    std::chrono::duration_cast<std::chrono::nanoseconds>(
 	        std::chrono::steady_clock::now() - publish_begin).count()));
@@ -4012,6 +3991,11 @@ void BufferCache::IssueEagerReadbacks() {
 			// The priority runner has waited for the common GPU tick. Publish disjoint backing
 			// ranges on persistent workers, then retire tracker/publication state in issue order.
 			for (const auto& readback: completions) {
+				// Run ordering hooks on the priority thread; worker threads only touch disjoint
+				// backing storage and do not enter command-recorder or GPU-thread-only paths.
+				for (const auto& range: readback->ranges) {
+					Libs::LibKernel::Memory::NoteBackingWrite(range.address, range.size);
+				}
 				m_side->SubmitPublication([this, readback] { PublishSideReadbackBacking(*readback); });
 			}
 			m_side->WaitPublications();
