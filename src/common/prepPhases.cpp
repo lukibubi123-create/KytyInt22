@@ -168,13 +168,13 @@ void SetRecording(bool enabled) noexcept {
 		for (auto& value: g.sub_cpu_ns) value.store(0);
 		g.interval_ns.store(0); g.interval_tsc.store(0);
 		g.recording.store(true, std::memory_order_release);
-		std::printf("PrepPhases recording START (F2 to stop)\\n");
+		std::printf("PrepPhases recording START (F2 to stop)\n");
 		std::fflush(stdout);
 	} else {
 		if (!g.recording.exchange(false, std::memory_order_acq_rel)) return;
 		g.generation.fetch_add(1, std::memory_order_acq_rel);
 		MaybePrint(g, true);
-		std::printf("PrepPhases recording STOP\\n");
+		std::printf("PrepPhases recording STOP\n");
 		std::fflush(stdout);
 	}
 }
