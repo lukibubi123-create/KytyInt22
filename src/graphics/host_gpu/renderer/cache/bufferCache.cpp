@@ -1011,6 +1011,7 @@ struct BufferCache::SideReadback {
 	// Staged at (address - begin) within the slot.
 	std::vector<GuestRange> ranges;
 	std::list<std::shared_ptr<SideReadback>>::iterator pending_it;
+	bool backing_written = false; // guarded by mutex; backing bytes have been published.
 };
 
 struct BufferCache::SideReadbackState {
@@ -3534,6 +3535,28 @@ static void DiagPrintPublication(const std::vector<GuestRange>& ranges, uint64_t
 	            eager ? "eager" : "side", bytes, text.c_str(), hex.c_str());
 }
 
+bool BufferCache::PublishSideReadbackBacking(SideReadback& readback) {
+	std::scoped_lock lock(readback.mutex);
+	if (readback.done.load(std::memory_order_acquire) || readback.backing_written || !readback.eager) {
+		return false;
+	}
+	const auto publish_begin = std::chrono::steady_clock::now();
+	auto* staging = readback.staging.get();
+	staging->Invalidate(readback.staging_base, readback.end - readback.begin);
+	const auto* staged = staging->Mapped().data() + readback.staging_base;
+	std::vector<Libs::LibKernel::Memory::BackingWriteRange> writes;
+	writes.reserve(readback.ranges.size());
+	for (const auto& range: readback.ranges) {
+		writes.push_back({range.address, staged + (range.address - readback.begin), range.size});
+	}
+	Libs::LibKernel::Memory::WriteBackingBatch(writes);
+	RecordReadbackPublishTime(static_cast<uint64_t>(
+	    std::chrono::duration_cast<std::chrono::nanoseconds>(
+	        std::chrono::steady_clock::now() - publish_begin).count()));
+	readback.backing_written = true;
+	return true;
+}
+
 bool BufferCache::CompleteSideReadback(SideReadback& readback, bool master_tick_waited) {
 	HangWatchdog::Scope wait("readback-publication", readback.begin, readback.value, readback.end,
 	                         0, readback.eager);
@@ -3602,19 +3625,22 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback, bool master_tick_
 		staging      = readback.staging.get();
 		staging_base = readback.staging_base;
 	}
-	const auto publish_begin = std::chrono::steady_clock::now();
-	staging->Invalidate(staging_base, readback.end - readback.begin);
-	const auto* staged = staging->Mapped().data() + staging_base;
-	std::vector<Libs::LibKernel::Memory::BackingWriteRange> backing_writes;
-	backing_writes.reserve(readback.ranges.size());
-	for (const auto& range: readback.ranges) {
-		backing_writes.push_back({range.address,
-		                          staged + (range.address - readback.begin), range.size});
+	if (!readback.backing_written) {
+		const auto publish_begin = std::chrono::steady_clock::now();
+		staging->Invalidate(staging_base, readback.end - readback.begin);
+		const auto* staged = staging->Mapped().data() + staging_base;
+		std::vector<Libs::LibKernel::Memory::BackingWriteRange> backing_writes;
+		backing_writes.reserve(readback.ranges.size());
+		for (const auto& range: readback.ranges) {
+			backing_writes.push_back({range.address,
+			                          staged + (range.address - readback.begin), range.size});
+		}
+		Libs::LibKernel::Memory::WriteBackingBatch(backing_writes);
+		RecordReadbackPublishTime(static_cast<uint64_t>(
+		    std::chrono::duration_cast<std::chrono::nanoseconds>(
+		        std::chrono::steady_clock::now() - publish_begin).count()));
+		readback.backing_written = true;
 	}
-	Libs::LibKernel::Memory::WriteBackingBatch(backing_writes);
-	RecordReadbackPublishTime(static_cast<uint64_t>(
-	    std::chrono::duration_cast<std::chrono::nanoseconds>(
-	        std::chrono::steady_clock::now() - publish_begin).count()));
 	if (ReadFaultDiag::Covers(readback.begin, readback.end - readback.begin)) {
 		DiagPrintPublication(readback.ranges, readback.begin, readback.eager, staged);
 	}
@@ -3959,12 +3985,15 @@ void BufferCache::IssueEagerReadbacks() {
 		// All copies above were appended to this recording and share its master tick. Queue one
 		// priority operation so the runner waits that tick once, then publishes the whole batch.
 		m_scheduler.DeferPriorityOperation([this, completions = std::move(completions)] {
+			// The priority runner has waited for the common GPU tick. Publish disjoint backing
+			// ranges on persistent workers, then retire tracker/publication state in issue order.
 			for (const auto& readback: completions) {
-				m_side->SubmitPublication([this, readback] {
-					CompleteSideReadback(*readback, true);
-				});
+				m_side->SubmitPublication([this, readback] { PublishSideReadbackBacking(*readback); });
 			}
 			m_side->WaitPublications();
+			for (const auto& readback: completions) {
+				CompleteSideReadback(*readback, true);
+			}
 		});
 	}
 }
