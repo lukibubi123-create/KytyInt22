@@ -1012,6 +1012,7 @@ struct BufferCache::SideReadback {
 	std::vector<GuestRange> ranges;
 	std::list<std::shared_ptr<SideReadback>>::iterator pending_it;
 	bool backing_written = false; // guarded by mutex; backing bytes have been published.
+	bool backing_written = false; // guarded by mutex; backing bytes have been published.
 };
 
 struct BufferCache::SideReadbackState {
@@ -3557,6 +3558,28 @@ bool BufferCache::PublishSideReadbackBacking(SideReadback& readback) {
 	return true;
 }
 
+bool BufferCache::PublishSideReadbackBacking(SideReadback& readback) {
+	std::scoped_lock lock(readback.mutex);
+	if (readback.done.load(std::memory_order_acquire) || readback.backing_written || !readback.eager) {
+		return false;
+	}
+	const auto publish_begin = std::chrono::steady_clock::now();
+	auto* staging = readback.staging.get();
+	staging->Invalidate(readback.staging_base, readback.end - readback.begin);
+	const auto* staged = staging->Mapped().data() + readback.staging_base;
+	std::vector<Libs::LibKernel::Memory::BackingWriteRange> writes;
+	writes.reserve(readback.ranges.size());
+	for (const auto& range: readback.ranges) {
+		writes.push_back({range.address, staged + (range.address - readback.begin), range.size});
+	}
+	Libs::LibKernel::Memory::WriteBackingBatch(writes);
+	RecordReadbackPublishTime(static_cast<uint64_t>(
+	    std::chrono::duration_cast<std::chrono::nanoseconds>(
+	        std::chrono::steady_clock::now() - publish_begin).count()));
+	readback.backing_written = true;
+	return true;
+}
+
 bool BufferCache::CompleteSideReadback(SideReadback& readback, bool master_tick_waited) {
 	HangWatchdog::Scope wait("readback-publication", readback.begin, readback.value, readback.end,
 	                         0, readback.eager);
@@ -3626,6 +3649,7 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback, bool master_tick_
 		staging_base = readback.staging_base;
 	}
 	if (!readback.backing_written) {
+		if (!readback.backing_written) {
 		const auto publish_begin = std::chrono::steady_clock::now();
 		staging->Invalidate(staging_base, readback.end - readback.begin);
 		const auto* staged = staging->Mapped().data() + staging_base;
