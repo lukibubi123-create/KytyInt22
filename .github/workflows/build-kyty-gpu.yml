@@ -14,6 +14,7 @@ on:
       - perf/eager-readback-host-memory-u69
       - perf/rebar-upload-ring-u70
       - perf/parallel-eager-publication-u74
+      - perf/parallel-eager-publication-u74
   workflow_dispatch:
 
 permissions:
