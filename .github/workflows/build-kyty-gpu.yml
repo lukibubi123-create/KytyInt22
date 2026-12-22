@@ -14,6 +14,7 @@ on:
       - perf/eager-readback-host-memory-u69
       - perf/rebar-upload-ring-u70
       - perf/overlay-cpu-probe-u75
+      - perf/gpu-thread-work-wait-u76
   workflow_dispatch:
 
 permissions:
