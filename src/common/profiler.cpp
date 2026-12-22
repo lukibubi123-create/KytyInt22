@@ -729,6 +729,7 @@ struct FrameWaitTotals {
 	std::atomic<uint64_t> nanoseconds {0};
 };
 std::array<FrameWaitTotals, kFrameWaitCount> g_frame_waits {};
+std::array<FrameWaitTotals, kFrameWaitCount> g_frame_wait_overlay_totals {};
 constexpr std::array<const char*, kFrameWaitCount> kFrameWaitCallNames {
     "FrameWait.ReadMemory.Calls.Cumulative",
     "FrameWait.ShaderReadiness.Calls.Cumulative",
@@ -1137,6 +1138,8 @@ void RemoveBlock(Profiler::ScopedBlock* block) {
 
 namespace Profiler {
 
+std::atomic<bool> g_frame_wait_overlay {false};
+
 namespace Detail {
 
 std::atomic<int8_t>      g_frames_only {-1};
@@ -1326,29 +1329,46 @@ uint64_t CurrentConnectionId() {
 
 void ScopedFrameWait::Begin() {
 	const auto sink = Detail::g_event_sink.load(std::memory_order_relaxed);
-	if (sink == Detail::CounterSink::Shared &&
+	m_overlay = g_frame_wait_overlay.load(std::memory_order_relaxed);
+	m_sink = sink;
+	if (m_sink == Detail::CounterSink::Shared &&
 	    (!AggregateEnabled() || !tracy::ProfilerAvailable() || !TracyIsConnected)) {
+		m_sink = Detail::CounterSink::Off;
+	}
+	if (m_sink == Detail::CounterSink::Off && !m_overlay) {
 		return;
 	}
 #ifdef TRACY_ON_DEMAND
-	m_connection = CurrentConnectionId();
+	if (m_sink != Detail::CounterSink::Off) {
+		m_connection = CurrentConnectionId();
+	}
 #endif
-	m_sink     = sink;
 	m_start_ns = FrameWaitClockNs();
 }
 
 void ScopedFrameWait::Finish() {
-	if (m_sink == Detail::CounterSink::Shared && (!tracy::ProfilerAvailable() || !TracyIsConnected)) {
+	if (m_start_ns == 0) {
 		return;
 	}
+	bool profiler_valid = true;
+	if (m_sink == Detail::CounterSink::Shared && (!tracy::ProfilerAvailable() || !TracyIsConnected)) {
+		profiler_valid = false;
+	}
 #ifdef TRACY_ON_DEMAND
-	// Scopes spanning an on-demand connection change are omitted.
-	if (m_connection != CurrentConnectionId()) {
-		return;
+	if (m_sink == Detail::CounterSink::Shared && m_connection != CurrentConnectionId()) {
+		profiler_valid = false;
 	}
 #endif
 	const auto elapsed = FrameWaitClockNs() - m_start_ns;
 	const auto index   = static_cast<size_t>(m_kind);
+	if (m_overlay) {
+		auto& overlay = g_frame_wait_overlay_totals[index];
+		overlay.nanoseconds.fetch_add(elapsed, std::memory_order_relaxed);
+		overlay.calls.fetch_add(1, std::memory_order_relaxed);
+	}
+	if (!profiler_valid || m_sink == Detail::CounterSink::Off) {
+		return;
+	}
 	if (m_sink == Detail::CounterSink::Thread) {
 		auto& counters = Detail::CurrentThreadCounters();
 		Detail::Add(counters.wait_ns[index], elapsed);
@@ -1358,6 +1378,16 @@ void ScopedFrameWait::Finish() {
 	auto& totals = g_frame_waits[index];
 	totals.nanoseconds.fetch_add(elapsed, std::memory_order_relaxed);
 	totals.calls.fetch_add(1, std::memory_order_relaxed);
+}
+
+void SetFrameWaitOverlayEnabled(bool enabled) noexcept {
+	g_frame_wait_overlay.store(enabled, std::memory_order_release);
+}
+
+FrameWaitSample GetFrameWaitOverlaySample(FrameWait kind) noexcept {
+	const auto& totals = g_frame_wait_overlay_totals[static_cast<size_t>(kind)];
+	return {totals.calls.load(std::memory_order_relaxed),
+	        totals.nanoseconds.load(std::memory_order_relaxed)};
 }
 
 uint64_t FrameEventTotal(FrameEvent kind) {
@@ -1373,6 +1403,11 @@ uint64_t FrameEventTotal(FrameEvent kind) {
 void AddFrameWait(FrameWait kind, uint64_t calls, uint64_t nanoseconds) {
 	const auto sink  = Detail::g_event_sink.load(std::memory_order_relaxed);
 	const auto index = static_cast<size_t>(kind);
+	if (g_frame_wait_overlay.load(std::memory_order_relaxed)) {
+		auto& overlay = g_frame_wait_overlay_totals[index];
+		overlay.nanoseconds.fetch_add(nanoseconds, std::memory_order_relaxed);
+		overlay.calls.fetch_add(calls, std::memory_order_relaxed);
+	}
 	if (sink == Detail::CounterSink::Thread) {
 		auto& counters = Detail::CurrentThreadCounters();
 		Detail::Add(counters.wait_ns[index], nanoseconds);
