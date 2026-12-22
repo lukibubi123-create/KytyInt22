@@ -3489,7 +3489,11 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback) {
 		// The copy ends the recording of master tick `value`, behind all of its commands. A GPU
 		// thread (CP) reader waiting here waits for that recording, never the current one.
 		Profiler::ScopedGpuWaitReason wait_reason(Profiler::FrameWait::GpuWaitSideCopy);
+		const auto wait_begin = std::chrono::steady_clock::now();
 		m_scheduler.GetMasterSemaphore().Wait(readback.value);
+		RecordReadbackGpuWait(static_cast<uint64_t>(
+		    std::chrono::duration_cast<std::chrono::nanoseconds>(
+		        std::chrono::steady_clock::now() - wait_begin).count()));
 		staging      = side.eager_staging.get();
 		staging_base = uint64_t {readback.slot} * TRACKER_PAGE_SIZE;
 	} else {
