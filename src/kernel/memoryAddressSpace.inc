@@ -520,6 +520,43 @@ public:
 		return true;
 	}
 
+	// Publish multiple disjoint GPU-dirty ranges under one backing-store lock. Validate every
+	// mapped fragment before copying any bytes, preserving TryWriteBacking's all-or-nothing
+	// validation and sparse-gap behavior.
+	bool TryWriteBackingBatch(std::span<const BackingWriteRange> ranges) {
+		if (ranges.empty()) {
+			return true;
+		}
+		std::lock_guard lock(m_mutex);
+		for (const auto& range: ranges) {
+			if (range.data == nullptr || range.size == 0 || UINT64_MAX - range.address < range.size) {
+				return false;
+			}
+			bool range_ok = true;
+			ForEachSparseRange(
+			    m_maps, range.address, range.size,
+			    [&](const auto& entry, uint64_t start, uint64_t bytes) {
+				    range_ok = range_ok &&
+				               RangeOk(entry.backing_offset + start - entry.vaddr, bytes);
+			    },
+			    [](uint64_t, uint64_t) {});
+			if (!range_ok) {
+				return false;
+			}
+		}
+		for (const auto& range: ranges) {
+			const auto* source = static_cast<const uint8_t*>(range.data);
+			ForEachSparseRange(
+			    m_maps, range.address, range.size,
+			    [&](const auto& entry, uint64_t start, uint64_t bytes) {
+				    std::memcpy(m_backing_base + (entry.backing_offset + start - entry.vaddr),
+				                source + (start - range.address), static_cast<size_t>(bytes));
+			    },
+			    [](uint64_t, uint64_t) {});
+		}
+		return true;
+	}
+
 	bool TryReadBacking(uint64_t vaddr, void* data, uint64_t size) {
 		if (!IsAvailable() || data == nullptr || size == 0 || UINT64_MAX - vaddr < size) {
 			return false;
@@ -1416,6 +1453,26 @@ public:
 		std::shared_lock lock(m_mutex);
 		return !OverlapsPrivateUnlocked(vaddr, size) &&
 		       m_backing->TryWriteBacking(vaddr, data, size);
+	}
+
+	// Batch counterpart: hold the address-space mapping lock once and reject the batch if any
+	// range is outside owned guest memory or overlaps a private mapping.
+	bool TryWriteBackingBatch(std::span<const BackingWriteRange> ranges) {
+		if (ranges.empty()) {
+			return true;
+		}
+		std::shared_lock lock(m_mutex);
+		for (const auto& range: ranges) {
+			if (range.size == 0 || UINT64_MAX - range.address < range.size ||
+			    !std::any_of(m_owned.begin(), m_owned.end(), [&](const auto& owned) {
+					return range.address >= owned.first &&
+					       range.address + range.size <= owned.first + owned.second;
+			    }) ||
+			    OverlapsPrivateUnlocked(range.address, range.size)) {
+				return false;
+			}
+		}
+		return m_backing->TryWriteBackingBatch(ranges);
 	}
 
 	bool TryReadBacking(uint64_t vaddr, void* data, uint64_t size) {
