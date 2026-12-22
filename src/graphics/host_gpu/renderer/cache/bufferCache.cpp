@@ -88,12 +88,6 @@ Live::Switch g_shader_write_retick("KYTY_SHADER_WRITE_RETICK", Live::ParseDefaul
 constexpr uint64_t MiB           = 1024 * 1024;
 constexpr uint64_t GdsBufferSize = 64 * 1024;
 
-bool SmallUploadRingEnabled() {
-	// Startup only: keep large requests correct through temporary upload buffers.
-	const auto* flag = std::getenv("KYTY_RAM_SMALL_UPLOAD_RING");
-	return flag != nullptr && std::strcmp(flag, "1") == 0;
-}
-
 uint64_t UploadRingSize() {
 	// The U70 experiment caps BAR-backed upload staging at 128 MiB; large uploads
 	// continue to use temporary buffers when a single request exceeds the ring.
