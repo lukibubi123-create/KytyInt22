@@ -39,6 +39,24 @@ inline constexpr vk::BufferUsageFlags AllFlags =
 // memory.
 [[nodiscard]] uint64_t HostBufferBytes();
 
+// Readback staging placement and slot pressure, sampled by the standard performance overlay.
+struct ReadbackPoolStats {
+	uint64_t capacity_bytes = 0;
+	uint64_t device_local_bytes = 0;
+	uint64_t host_fallback_bytes = 0;
+	uint64_t side_slots_in_use = 0;
+	uint64_t side_slots_peak = 0;
+	uint64_t eager_slots_in_use = 0;
+	uint64_t eager_slots_peak = 0;
+	uint64_t side_slot_exhaustions = 0;
+	uint64_t eager_slot_exhaustions = 0;
+};
+
+[[nodiscard]] ReadbackPoolStats GetReadbackPoolStats() noexcept;
+void RecordReadbackSlotAcquired(bool eager) noexcept;
+void RecordReadbackSlotReleased(bool eager) noexcept;
+void RecordReadbackSlotExhaustion(bool eager) noexcept;
+
 // Buffer over imported host memory (KYTY_INPLACE, InplaceHeap).
 struct ImportHostTag {};
 
