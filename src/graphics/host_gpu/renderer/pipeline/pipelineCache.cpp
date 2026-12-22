@@ -3823,7 +3823,9 @@ struct PipelineCache::ProgramCache {
 		                                                prep.resources, prep.specialization)) {
 			return false;
 		}
-		DrawRun::CacheResourceDescriptors(prep.resources);
+		if (DrawRun::Enabled()) {
+			DrawRun::CacheResourceDescriptors(prep.resources);
+		}
 		return true;
 	}
 
@@ -3888,7 +3890,9 @@ struct PipelineCache::ProgramCache {
 		if (ShaderRecompiler::IR::MaterializeResources(source.resource_plan, observed_runtime,
 		                                               evaluation, state.current.resources,
 		                                               state.current.specialization)) {
-			DrawRun::CacheResourceDescriptors(state.current.resources);
+			if (DrawRun::Enabled()) {
+				DrawRun::CacheResourceDescriptors(state.current.resources);
+			}
 			state.current.prepared_reads.Finish(true);
 			return publish();
 		}
