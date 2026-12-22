@@ -1046,13 +1046,13 @@ struct BufferCache::SideReadbackState {
 		                     "create side-readback timeline semaphore");
 		staging = std::make_unique<Buffer>(graphics, scheduler, MemoryUsage::Download, 0,
 		                                   vk::BufferUsageFlagBits::eTransferDst,
-		                                   window * SlotCount);
+		                                   window * SlotCount, false, false, false, true);
 		EXIT_IF(staging->Mapped().empty());
 		SetVulkanObjectNameF(graphics.device, staging->Handle(), "Kyty.SideReadbackStaging");
 		if (eager) {
 			eager_staging = std::make_unique<Buffer>(graphics, scheduler, MemoryUsage::Download, 0,
 			                                         vk::BufferUsageFlagBits::eTransferDst,
-			                                         TRACKER_PAGE_SIZE * EagerSlotCount);
+			                                         TRACKER_PAGE_SIZE * EagerSlotCount, false, false, false, true);
 			EXIT_IF(eager_staging->Mapped().empty());
 			SetVulkanObjectNameF(graphics.device, eager_staging->Handle(),
 			                     "Kyty.EagerReadbackStaging");
