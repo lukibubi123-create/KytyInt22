@@ -45,7 +45,10 @@ struct ReadbackPoolStats {
 	uint64_t device_local_bytes = 0;
 	uint64_t host_fallback_bytes = 0;
 	uint64_t side_slots_in_use = 0;
+	uint64_t side_slots_capacity = 0;
 	uint64_t side_slots_peak = 0;
+	uint64_t side_slot_growths = 0;
+	uint64_t side_slot_growth_failures = 0;
 	uint64_t eager_slots_in_use = 0;
 	uint64_t eager_slots_peak = 0;
 	uint64_t side_slot_exhaustions = 0;
@@ -56,6 +59,8 @@ struct ReadbackPoolStats {
 void RecordReadbackSlotAcquired(bool eager) noexcept;
 void RecordReadbackSlotReleased(bool eager) noexcept;
 void RecordReadbackSlotExhaustion(bool eager) noexcept;
+void RecordReadbackSideSlotCapacity(uint64_t capacity) noexcept;
+void RecordReadbackSideSlotGrowth(bool success) noexcept;
 
 // Buffer over imported host memory (KYTY_INPLACE, InplaceHeap).
 struct ImportHostTag {};
