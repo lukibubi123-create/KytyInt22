@@ -327,7 +327,7 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 		if (device_local_upload_fallback) {
 			static std::atomic<uint32_t> reported_upload_fallbacks {0};
 			if (reported_upload_fallbacks.fetch_add(1, std::memory_order_relaxed) < 4) {
-				Log::WriteToConsoleAndLog("Kyty upload: no budgeted HOST_VISIBLE | DEVICE_LOCAL allocation; using system-memory staging\\n");
+				Log::WriteToConsoleAndLog("Kyty upload: no budgeted HOST_VISIBLE | DEVICE_LOCAL allocation; using system-memory staging\n");
 			}
 		}
 	}
@@ -422,7 +422,7 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 			                               ? graphics.physical_device_memory_properties.memoryHeaps[heap_index].size
 			                               : 0;
 			Log::WriteToConsoleAndLog(fmt::format(
-			    "Kyty upload: {} MiB staging is HOST_VISIBLE | DEVICE_LOCAL (memory type {}, heap {}, heap size {} MiB)\\n",
+			    "Kyty upload: {} MiB staging is HOST_VISIBLE | DEVICE_LOCAL (memory type {}, heap {}, heap size {} MiB)\n",
 			    size >> 20u, memory_type, heap_index, heap_size >> 20u));
 		}
 	}
