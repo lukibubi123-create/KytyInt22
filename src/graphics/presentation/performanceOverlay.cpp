@@ -563,6 +563,14 @@ void DrawCompact(const Snapshot& shown) {
 		        static_cast<unsigned long long>(readback.side_slot_exhaustions),
 		        static_cast<unsigned long long>(readback.eager_slot_exhaustions)),
 		    (readback.side_slot_exhaustions + readback.eager_slot_exhaustions) != 0 ? MEDIUM : GOOD);
+		Row("Copied (total)",
+		    Bytes(readback.side_bytes_copied + readback.eager_bytes_copied) +
+		        "  (side " + Bytes(readback.side_bytes_copied) +
+		        ", eager " + Bytes(readback.eager_bytes_copied) + ")");
+		Row("Wait / publish",
+		    Fmt("%.1f / %.1f ms total",
+		        static_cast<double>(readback.gpu_wait_ns) / 1000000.0,
+		        static_cast<double>(readback.publish_ns) / 1000000.0));
 	}
 	Row("Emulator RAM", Bytes(host.process_memory));
 	if (host.system_memory_used && host.system_memory_total) {
