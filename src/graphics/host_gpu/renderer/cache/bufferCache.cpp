@@ -1164,8 +1164,7 @@ struct BufferCache::SideReadbackState {
 			return false;
 		}
 		const auto chunk = static_cast<uint32_t>(eager_staging_chunks.size());
-		SetVulkanObjectNameF(graphics.device, staging->Handle(),
-		                     fmt::format("Kyty.EagerReadbackStaging.{}", chunk));
+		SetVulkanObjectNameF(graphics.device, staging->Handle(), "Kyty.EagerReadbackStaging.{}", chunk);
 		eager_staging_chunks.push_back(std::move(staging));
 		eager_slot_count += EagerChunkSlots;
 		RecordReadbackEagerSlotCapacity(eager_slot_count);
