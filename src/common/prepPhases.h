@@ -104,7 +104,7 @@ inline void Begin() {
 	s.active = true;
 	s.start  = Tsc();
 	s.last   = s.start;
-	s.cpu_start_ns = ThreadCpuTimeNs();
+	s.cpu_start_ns = Detail::ThreadCpuTimeNs();
 	s.cpu_last_ns = s.cpu_start_ns;
 }
 
@@ -117,7 +117,7 @@ inline void Mark(Phase phase) {
 	const auto now = Tsc();
 	s.phase[static_cast<size_t>(phase)] += now - s.last;
 	s.last = now;
-	const auto cpu_now = ThreadCpuTimeNs();
+	const auto cpu_now = Detail::ThreadCpuTimeNs();
 	if (cpu_now >= s.cpu_last_ns) {
 		s.phase_cpu_ns[static_cast<size_t>(phase)] += cpu_now - s.cpu_last_ns;
 	}
@@ -147,14 +147,14 @@ inline void End(Phase phase) {
 [[nodiscard]] inline uint64_t SubStart() {
 	auto& s = Detail::t_state;
 	if (!s.active) return 0;
-	s.sub_cpu_start_ns = ThreadCpuTimeNs();
+	s.sub_cpu_start_ns = Detail::ThreadCpuTimeNs();
 	return Tsc();
 }
 inline void SubAdd(Sub sub, uint64_t start) {
 	if (start != 0) {
 		auto& s = Detail::t_state;
 		s.sub[static_cast<size_t>(sub)] += Tsc() - start;
-		const auto cpu_now = ThreadCpuTimeNs();
+		const auto cpu_now = Detail::ThreadCpuTimeNs();
 		if (cpu_now >= s.sub_cpu_start_ns) {
 			s.sub_cpu_ns[static_cast<size_t>(sub)] += cpu_now - s.sub_cpu_start_ns;
 		}

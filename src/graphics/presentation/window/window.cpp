@@ -590,11 +590,14 @@ void WindowContext::ProcessEvent(double time_s) {
 						}
 					} else if ((event->key.mod & SDL_KMOD_SHIFT) != 0) {
 						TogglePerformanceOverlayDetails();
-					} else if (PerformanceOverlayEnabled() && PerformanceOverlayDetailsEnabled()) {
-						Common::PrepPhases::ToggleRecording();
 					} else {
 						TogglePerformanceOverlay();
 					}
+				}
+				return;
+			case SDLK_F3:
+				if (pressed && PerformanceOverlayEnabled() && PerformanceOverlayDetailsEnabled()) {
+					Common::PrepPhases::ToggleRecording();
 				}
 				return;
 			default: break;

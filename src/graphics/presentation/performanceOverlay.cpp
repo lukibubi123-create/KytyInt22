@@ -972,9 +972,9 @@ float DrawPerformanceOverlay(const GraphicContext& graphics, vk::Extent2D extent
 		               46.0f * scale);
 		if (details) {
 			if (Common::PrepPhases::IsRecording()) {
-				ImGui::TextColored({0.95f, 0.28f, 0.22f, 1.0f}, "REC  PrepPhases recording  (F2 to stop)");
+				ImGui::TextColored({0.95f, 0.28f, 0.22f, 1.0f}, "REC  PrepPhases recording  (F3 to stop)");
 			} else {
-				ImGui::TextDisabled("PrepPhases idle  (F2 to start recording)");
+				ImGui::TextDisabled("PrepPhases idle  (F3 to start recording)");
 			}
 			// Three columns keep the detailed panel within a 720p window.
 			if (ImGui::BeginTable("##details", 3, TABLE_FLAGS)) {
@@ -994,7 +994,7 @@ float DrawPerformanceOverlay(const GraphicContext& graphics, vk::Extent2D extent
 		ImGui::TextDisabled(details ? "Cmd+Shift+P compact   Cmd+P hide"
 		                            : "Cmd+Shift+P details   Cmd+P hide");
 #else
-		ImGui::TextDisabled(details ? "F2 record/stop   Shift+F2 compact" : "Shift+F2 details   F2 hide");
+		ImGui::TextDisabled(details ? "F3 record/stop   Shift+F2 compact" : "Shift+F2 details   F2 hide");
 #endif
 	}
 	const float bottom = ImGui::GetWindowPos().y + ImGui::GetWindowSize().y;
