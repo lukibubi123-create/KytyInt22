@@ -182,7 +182,8 @@ uint64_t HostBufferBytes() {
 Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsage usage,
                uint64_t cpu_address, vk::BufferUsageFlags flags, uint64_t size,
                bool transfer_shared, bool host_cached, bool sparse_residency,
-               bool device_local_readback, bool readback_staging)
+               bool device_local_readback, bool readback_staging,
+               bool device_local_upload)
     : m_graphics(&graphics), m_scheduler(&scheduler), m_usage(usage), m_cpu_address(cpu_address),
       m_size(size) {
 	KYTY_PROFILER_FUNCTION();
@@ -239,6 +240,17 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 	allocation_info.preferredFlags = usage == MemoryUsage::DeviceLocal
 	                                     ? VkMemoryPropertyFlags {}
 	                                     : VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+	if (device_local_upload) {
+		// CPU-written upload staging may benefit from a host-visible device-local BAR heap.
+		// Keep the request budgeted and sequential-write optimized; host RAM is the fallback.
+		allocation_info.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT |
+		                        VMA_ALLOCATION_CREATE_MAPPED_BIT |
+		                        VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT;
+		allocation_info.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
+		allocation_info.requiredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT |
+		                                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+		allocation_info.preferredFlags = VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+	}
 	if (device_local_readback) {
 		// ReBAR-capable discrete GPUs may expose device-local memory that is also host-visible.
 		// Keep this strictly budgeted: if no such type/allocation is available, the caller gets
@@ -300,6 +312,31 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 	};
 	auto result = create();
 	bool device_local_readback_fallback = false;
+	bool device_local_upload_fallback = false;
+	if (result != vk::Result::eSuccess && device_local_upload) {
+		// Never reclaim/evict guest VRAM just to promote the upload ring. Fall back to the
+		// original mapped, host-visible sequential-write staging allocation.
+		allocation_info.usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
+		allocation_info.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+		allocation_info.preferredFlags = VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+		allocation_info.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT |
+		                        VMA_ALLOCATION_CREATE_MAPPED_BIT |
+		                        VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT;
+		result = create();
+		device_local_upload_fallback = result == vk::Result::eSuccess;
+		if (device_local_upload_fallback) {
+			static std::atomic<uint32_t> reported_upload_fallbacks {0};
+			if (reported_upload_fallbacks.fetch_add(1, std::memory_order_relaxed) < 4) {
+				Log::WriteToConsoleAndLog("Kyty upload: no budgeted HOST_VISIBLE | DEVICE_LOCAL allocation; using system-memory staging\\n");
+			}
+		}
+	}
+	if (result != vk::Result::eSuccess && device_local_upload) {
+		allocation_info.flags &= ~static_cast<VmaAllocationCreateFlags>(
+		    VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT);
+		result = create();
+		device_local_upload_fallback = result == vk::Result::eSuccess;
+	}
 	if (result != vk::Result::eSuccess && device_local_readback) {
 		// Never reclaim/evict guest VRAM just to promote the fixed readback ring. Fall back
 		// immediately to the existing host-visible staging allocation.
@@ -326,7 +363,7 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 		result = create();
 		device_local_readback_fallback = result == vk::Result::eSuccess;
 	}
-	if (result != vk::Result::eSuccess && !device_local_readback) {
+	if (result != vk::Result::eSuccess && !device_local_readback && !device_local_upload) {
 		// Out of budget (VRAM full: a big texture pack, a smaller card). Not fatal: release what is
 		// only retained for reuse and retry, then retry past the budget. Windows (WDDM) then pages
 		// the allocation to system memory, slower but running; only a refusal of that stops here.
@@ -374,6 +411,21 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 	}
 	EXIT_NOT_IMPLEMENTED(result != vk::Result::eSuccess);
 
+	if (device_local_upload && !device_local_upload_fallback) {
+		static std::atomic<uint32_t> placed_uploads {0};
+		if (placed_uploads.fetch_add(1, std::memory_order_relaxed) < 4) {
+			const uint32_t memory_type = allocation_result.memoryType;
+			const uint32_t heap_index = memory_type < graphics.physical_device_memory_properties.memoryTypeCount
+			                                ? graphics.physical_device_memory_properties.memoryTypes[memory_type].heapIndex
+			                                : VK_MAX_MEMORY_HEAPS;
+			const uint64_t heap_size = heap_index < graphics.physical_device_memory_properties.memoryHeapCount
+			                               ? graphics.physical_device_memory_properties.memoryHeaps[heap_index].size
+			                               : 0;
+			Log::WriteToConsoleAndLog(fmt::format(
+			    "Kyty upload: {} MiB staging is HOST_VISIBLE | DEVICE_LOCAL (memory type {}, heap {}, heap size {} MiB)\\n",
+			    size >> 20u, memory_type, heap_index, heap_size >> 20u));
+		}
+	}
 	if (device_local_readback && !device_local_readback_fallback) {
 		static std::atomic<uint32_t> placed {0};
 		if (placed.fetch_add(1, std::memory_order_relaxed) < 4) {
@@ -749,9 +801,9 @@ void Buffer::Fill(uint64_t offset, uint64_t size, uint32_t value, bool batch) {
 
 StreamBuffer::StreamBuffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsage usage,
                            uint64_t size, bool transfer_shared, vk::BufferUsageFlags extra_flags,
-                           bool host_cached)
+                           bool host_cached, bool device_local_upload)
     : Buffer(graphics, scheduler, usage, 0, AllFlags | extra_flags, size, transfer_shared,
-             host_cached),
+             host_cached, false, false, false, device_local_upload),
       m_current_watches(WATCHES_INITIAL_RESERVE), m_previous_watches(WATCHES_INITIAL_RESERVE) {}
 
 bool StreamBuffer::NormalizeReservation(bool coherent, uint64_t atom, uint64_t& size,
