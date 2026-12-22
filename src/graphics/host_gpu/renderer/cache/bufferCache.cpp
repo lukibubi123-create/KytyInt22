@@ -55,6 +55,7 @@
 #include <cstring>
 #include <fmt/format.h>
 #include <memory>
+#include <list>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -1009,6 +1010,7 @@ struct BufferCache::SideReadback {
 	uint64_t staging_base = 0;
 	// Staged at (address - begin) within the slot.
 	std::vector<GuestRange> ranges;
+	std::list<std::shared_ptr<SideReadback>>::iterator pending_it;
 };
 
 struct BufferCache::SideReadbackState {
@@ -1178,7 +1180,7 @@ struct BufferCache::SideReadbackState {
 	std::array<std::atomic<bool>, MaxEagerSlotCount> eager_busy {};
 	uint32_t eager_slot_count = 0; // GPU-thread only; busy flags are shared with completion threads.
 	mutable std::mutex pending_mutex;
-	std::vector<std::shared_ptr<SideReadback>> pending;
+	std::list<std::shared_ptr<SideReadback>> pending;
 	std::atomic<size_t> pending_count {0};
 };
 
@@ -3466,7 +3468,7 @@ static void DiagPrintPublication(const std::vector<GuestRange>& ranges, uint64_t
 	            eager ? "eager" : "side", bytes, text.c_str(), hex.c_str());
 }
 
-bool BufferCache::CompleteSideReadback(SideReadback& readback) {
+bool BufferCache::CompleteSideReadback(SideReadback& readback, bool master_tick_waited) {
 	HangWatchdog::Scope wait("readback-publication", readback.begin, readback.value, readback.end,
 	                         0, readback.eager);
 	HangWatchdog::DebugDelay("readback", readback.begin);
@@ -3517,14 +3519,16 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback) {
 	Buffer*  staging      = nullptr;
 	uint64_t staging_base = 0;
 	if (readback.eager) {
-		// The copy ends the recording of master tick `value`, behind all of its commands. A GPU
-		// thread (CP) reader waiting here waits for that recording, never the current one.
-		Profiler::ScopedGpuWaitReason wait_reason(Profiler::FrameWait::GpuWaitSideCopy);
-		const auto wait_begin = std::chrono::steady_clock::now();
-		m_scheduler.GetMasterSemaphore().Wait(readback.value);
-		RecordReadbackGpuWait(static_cast<uint64_t>(
-		    std::chrono::duration_cast<std::chrono::nanoseconds>(
-		        std::chrono::steady_clock::now() - wait_begin).count()));
+		// The priority runner has already waited for this tick when completing a batch. Direct
+		// readers still wait here; both paths publish only after the same master timeline point.
+		if (!master_tick_waited) {
+			Profiler::ScopedGpuWaitReason wait_reason(Profiler::FrameWait::GpuWaitSideCopy);
+			const auto wait_begin = std::chrono::steady_clock::now();
+			m_scheduler.GetMasterSemaphore().Wait(readback.value);
+			RecordReadbackGpuWait(static_cast<uint64_t>(
+			    std::chrono::duration_cast<std::chrono::nanoseconds>(
+			        std::chrono::steady_clock::now() - wait_begin).count()));
+		}
 		staging      = readback.staging.get();
 		staging_base = readback.staging_base;
 	} else {
@@ -3571,11 +3575,8 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback) {
 	readback.done.store(true, std::memory_order_release);
 	{
 		std::lock_guard pending_lock(side.pending_mutex);
-		const auto      found =
-		    std::find_if(side.pending.begin(), side.pending.end(),
-		                 [&readback](const auto& entry) { return entry.get() == &readback; });
-		EXIT_IF(found == side.pending.end());
-		side.pending.erase(found);
+		EXIT_IF(readback.pending_it == side.pending.end());
+		side.pending.erase(readback.pending_it);
 		side.pending_count.store(side.pending.size(), std::memory_order_release);
 	}
 	if (readback.eager && HangTrace::Enabled()) {
@@ -3877,16 +3878,27 @@ void BufferCache::IssueEagerReadbacks() {
 		return;
 	}
 	const auto tick = m_scheduler.CurrentTick();
-	m_eager.IssueCandidates(frame, [this, tick](uint64_t page) {
-		const auto result = TryIssueEagerReadback(page, tick);
+	std::vector<std::shared_ptr<SideReadback>> completions;
+	m_eager.IssueCandidates(frame, [this, tick, &completions](uint64_t page) {
+		const auto result = TryIssueEagerReadback(page, tick, completions);
 		if (result == EagerReadbackPages::IssueResult::Retry) {
 			Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerRetries);
 		}
 		return result;
 	});
+	if (!completions.empty()) {
+		// All copies above were appended to this recording and share its master tick. Queue one
+		// priority operation so the runner waits that tick once, then publishes the whole batch.
+		m_scheduler.DeferPriorityOperation([this, completions = std::move(completions)] {
+			for (const auto& readback: completions) {
+				CompleteSideReadback(*readback, true);
+			}
+		});
+	}
 }
 
-EagerReadbackPages::IssueResult BufferCache::TryIssueEagerReadback(uint64_t page, uint64_t tick) {
+EagerReadbackPages::IssueResult BufferCache::TryIssueEagerReadback(
+    uint64_t page, uint64_t tick, std::vector<std::shared_ptr<SideReadback>>& completions) {
 	using Result = EagerReadbackPages::IssueResult;
 	auto&      side = *m_side;
 	const auto end  = page + TRACKER_PAGE_SIZE;
@@ -4010,15 +4022,14 @@ EagerReadbackPages::IssueResult BufferCache::TryIssueEagerReadback(uint64_t page
 	{
 		std::lock_guard lock(side.pending_mutex);
 		side.pending.push_back(readback);
+		readback->pending_it = std::prev(side.pending.end());
 		side.pending_count.store(side.pending.size(), std::memory_order_release);
 	}
 	// Diagnostic only: allow a guest reader to acquire this publication before the CP flushes
 	// its producer tick, opening the issue-to-submit race window without changing ordering.
 	HangWatchdog::DebugDelay("eager-issue", page);
-	// Queued for this recording's tick: the completion runner publishes it once the recording
-	// has finished, unless a reader (guest fault, CP read) completed it first.
-	m_scheduler.DeferPriorityOperation(
-	    [this, readback = std::move(readback)] { CompleteSideReadback(*readback); });
+	// Collected by IssueEagerReadbacks and published in one priority callback for this tick.
+	completions.push_back(std::move(readback));
 	Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerCopies);
 	Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerCopyBytes, bytes);
 	RecordReadbackBytesCopied(true, bytes);
