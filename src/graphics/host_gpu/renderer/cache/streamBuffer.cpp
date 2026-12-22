@@ -282,7 +282,15 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 			}
 		}
 	}
-	if (result != vk::Result::eSuccess) {
+	if (result != vk::Result::eSuccess && device_local_readback) {
+		// Last resort for an additional readback chunk: allow a host-visible system allocation
+		// beyond the host budget, but never evict guest images or retained game resources for it.
+		allocation_info.flags &= ~static_cast<VmaAllocationCreateFlags>(
+		    VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT);
+		result = create();
+		device_local_readback_fallback = result == vk::Result::eSuccess;
+	}
+	if (result != vk::Result::eSuccess && !device_local_readback) {
 		// Out of budget (VRAM full: a big texture pack, a smaller card). Not fatal: release what is
 		// only retained for reuse and retry, then retry past the budget. Windows (WDDM) then pages
 		// the allocation to system memory, slower but running; only a refusal of that stops here.
