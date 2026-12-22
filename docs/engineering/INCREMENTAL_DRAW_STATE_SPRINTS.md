@@ -167,3 +167,14 @@ The serial `Engine::Commit()` path was inspected. Its remaining work includes re
 - Only the shared upload staging ring changes placement. The 64 MiB stream ring, upload-DMA ring, guest buffers, images, render targets, and all readback pools are unchanged.
 - Startup logging reports the actual Vulkan memory type and heap for successful device-local placement, or the host-memory fallback.
 - [ ] Windows Actions build + Release publication and runtime comparison against U69 pending.
+
+
+## U71 – Value-aware context revisions and resource descriptor fingerprints
+
+- Based on the runtime-tested U70 BAR upload-ring checkpoint; U70 remains unchanged.
+- All 101 HW::Context setters that previously invalidated the structure-key cache unconditionally now compare the exact object representation of the destination value(s) with the incoming value(s). The context revision advances only when the bytes that would participate in the raw context hash actually change. Multi-field setters perform one combined check and advance the revision at most once. Reset() remains an unconditional invalidation.
+- Comparisons use memcmp only for trivially copyable register value types. This intentionally matches the raw-byte hashing model (including float bit patterns); padding differences may still cause a conservative invalidation, never a skipped update when the hashed representation changes.
+- ResourceSnapshot now carries a cached image/sampler descriptor fingerprint. The fingerprint is computed once after successful resource materialization and is copied with the snapshot through the existing resource-reuse cache. Reuse hits refresh only user_data, so the immutable image/sampler vectors keep their matching fingerprint. Failed materialization clears the validity bit before modifying the snapshot.
+- DrawRun::StructureKey() consumes the cached per-stage fingerprint and retains a fallback that hashes the vectors directly when no cached fingerprint is available. The final hash composition changes from hashing each vector in sequence to chaining the per-stage fingerprints; equality/continuation predicates, resource validation, guest command order, and Vulkan state behavior are unchanged.
+- This is a combined experiment: no intermediate build is required. Validate the U71 DLL against U70 in the same demanding vista and fluid scenes, focusing on frame-time lows and stability rather than peak FPS.
+- [ ] Windows Actions build + Release publication and runtime comparison against U70 pending.
