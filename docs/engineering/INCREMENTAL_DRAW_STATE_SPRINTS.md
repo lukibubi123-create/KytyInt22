@@ -126,3 +126,16 @@ The serial `Engine::Commit()` path was inspected. Its remaining work includes re
 - The separate U63 change remains in the parent branch. U64 is a clean follow-up branch so both releases can be compared independently.
 - [ ] Windows Actions build + Release publication pending.
 - [ ] Runtime comparison against U63 pending; prioritize the heavy vista and frame-time lows, and watch for any new visual artifacts.
+
+
+## U67 – ReBAR-capable readback staging (experimental)
+
+- Based on the immutable U64 command-recording checkpoint.
+- The existing 64 MiB side-readback ring and optional 4 MiB eager-readback ring now first request a mapped Vulkan allocation requiring both `HOST_VISIBLE` and `DEVICE_LOCAL`, preferring `HOST_CACHED | HOST_COHERENT`. On a suitable discrete GPU this can expose VRAM to CPU reads through the driver's BAR mapping.
+- This reuses the existing staging capacities; it does not add a second pool or increase the requested pool sizes.
+- The attempt is strictly budgeted. If the required memory type/allocation is unavailable or over budget, it immediately retries the existing `AUTO_PREFER_HOST` staging path. It does not evict images, release retained game resources, or retry beyond the memory budget just to promote the readback pool.
+- Existing copy commands, timeline semaphore publication, host invalidation for non-coherent allocations, and readback range tracking remain unchanged.
+- Startup log distinguishes successful `HOST_VISIBLE | DEVICE_LOCAL` placement from fallback to ordinary host staging. The property flags confirm Vulkan's memory type, but do not alone prove physical placement/performance on every driver.
+- Uploads, guest buffers, textures, render targets, and the general allocator are unchanged.
+- [ ] Windows Actions build + Release publication pending.
+- [ ] Runtime stability and VRAM-budget behavior pending; compare frame pacing and memory pressure against U64.
