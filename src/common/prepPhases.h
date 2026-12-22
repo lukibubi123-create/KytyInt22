@@ -54,16 +54,23 @@ struct ThreadState {
 	bool     active = false;
 	uint64_t start  = 0;
 	uint64_t last   = 0;
+	uint64_t cpu_start_ns = 0;
+	uint64_t cpu_last_ns = 0;
+	uint64_t sub_cpu_start_ns = 0;
 	uint64_t slots  = 0;
 	uint64_t total  = 0;
+	uint64_t total_cpu_ns = 0;
 	uint64_t reads  = 0;
 	uint64_t bytes  = 0;
 	uint64_t phase[static_cast<size_t>(Phase::Count)] {};
 	uint64_t sub[static_cast<size_t>(Sub::Count)] {};
+	uint64_t phase_cpu_ns[static_cast<size_t>(Phase::Count)] {};
+	uint64_t sub_cpu_ns[static_cast<size_t>(Sub::Count)] {};
 };
 inline thread_local ThreadState t_state;
 
 void Flush(ThreadState& state);
+[[nodiscard]] uint64_t ThreadCpuTimeNs() noexcept;
 } // namespace Detail
 
 [[nodiscard]] inline bool Enabled() {
@@ -88,6 +95,8 @@ inline void Begin() {
 	s.active = true;
 	s.start  = Tsc();
 	s.last   = s.start;
+	s.cpu_start_ns = ThreadCpuTimeNs();
+	s.cpu_last_ns = s.cpu_start_ns;
 }
 
 // The time since the previous mark (or Begin) belongs to `phase`.
@@ -99,6 +108,11 @@ inline void Mark(Phase phase) {
 	const auto now = Tsc();
 	s.phase[static_cast<size_t>(phase)] += now - s.last;
 	s.last = now;
+	const auto cpu_now = ThreadCpuTimeNs();
+	if (cpu_now >= s.cpu_last_ns) {
+		s.phase_cpu_ns[static_cast<size_t>(phase)] += cpu_now - s.cpu_last_ns;
+	}
+	s.cpu_last_ns = cpu_now;
 }
 
 // Ends the slot: the time since the last mark belongs to `phase`.
@@ -109,6 +123,7 @@ inline void End(Phase phase) {
 	}
 	Mark(phase);
 	s.total += s.last - s.start;
+	if (s.cpu_last_ns >= s.cpu_start_ns) s.total_cpu_ns += s.cpu_last_ns - s.cpu_start_ns;
 	s.active = false;
 	if ((++s.slots & 127u) == 0u) {
 		Detail::Flush(s);
@@ -117,11 +132,19 @@ inline void End(Phase phase) {
 
 // Overlapping sub-bucket timing: SubStart() is 0 outside a timed slot.
 [[nodiscard]] inline uint64_t SubStart() {
-	return Detail::t_state.active ? Tsc() : 0;
+	auto& s = Detail::t_state;
+	if (!s.active) return 0;
+	s.sub_cpu_start_ns = ThreadCpuTimeNs();
+	return Tsc();
 }
 inline void SubAdd(Sub sub, uint64_t start) {
 	if (start != 0) {
-		Detail::t_state.sub[static_cast<size_t>(sub)] += Tsc() - start;
+		auto& s = Detail::t_state;
+		s.sub[static_cast<size_t>(sub)] += Tsc() - start;
+		const auto cpu_now = ThreadCpuTimeNs();
+		if (cpu_now >= s.sub_cpu_start_ns) {
+			s.sub_cpu_ns[static_cast<size_t>(sub)] += cpu_now - s.sub_cpu_start_ns;
+		}
 	}
 }
 inline void NoteRead(uint64_t size) {
