@@ -2797,7 +2797,7 @@ static void CountPacket(Pm4Execution& execution, const uint32_t* packet, uint32_
 }
 
 bool CommandProcessor::ProcessPacket(Pm4Execution& execution) {
-	CpuProbe::Scope cpu_probe(CpuProbe::Phase::Packet, IsGpuThread());
+	CpuProbe::Scope cpu_probe(CpuProbe::Phase::Packet, GuestGpu::IsGpuThread());
 	// A reference front (KYTY_CP_SEQ_VERIFY) only parses: no services, sync epochs, draw-prep
 	// window or flush batching, and none of the parse's counters. The sequencer (thread mode)
 	// parses too: the resolver runs services and flush batching between ops, and the sync epoch
@@ -5747,7 +5747,7 @@ static CpGaps::Cat OpGapCat(CpSeq::OpKind kind) {
 
 CpSeq::Result CommandProcessor::ExecuteOp(CpSeq::OpKind kind, const void* payload,
                                           const void* data) {
-	CpuProbe::Scope cpu_probe(CpuProbe::Phase::Op, IsGpuThread());
+	CpuProbe::Scope cpu_probe(CpuProbe::Phase::Op, GuestGpu::IsGpuThread());
 	using CpSeq::OpKind;
 	std::optional<CpOpTimer> op_timer;
 	const CpGaps::Scope      gap(OpGapCat(kind));
