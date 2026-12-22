@@ -56,6 +56,7 @@
 #include <fmt/format.h>
 #include <memory>
 #include <list>
+#include <iterator>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -3423,6 +3424,7 @@ BufferCache::SideIssueResult BufferCache::TryIssueSideReadback(
 	{
 		std::lock_guard lock(side.pending_mutex);
 		side.pending.push_back(readback);
+		readback->pending_it = std::prev(side.pending.end());
 		side.pending_count.store(side.pending.size(), std::memory_order_release);
 	}
 	Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackSideCopies);
@@ -3637,7 +3639,7 @@ void BufferCache::CompleteAllSideReadbacks() {
 	std::vector<std::shared_ptr<SideReadback>> all;
 	{
 		std::lock_guard lock(m_side->pending_mutex);
-		all = m_side->pending;
+		all.assign(m_side->pending.begin(), m_side->pending.end());
 	}
 	for (const auto& entry: all) {
 		CompleteSideReadback(*entry);
