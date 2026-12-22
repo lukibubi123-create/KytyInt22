@@ -9,6 +9,7 @@ on:
       - perf/commit-path-optimization-u62
       - perf/renderer-state-dedup-u63
       - perf/command-recording-batch-u64
+      - perf/rebar-readback-pool-u67
   workflow_dispatch:
 
 permissions:
