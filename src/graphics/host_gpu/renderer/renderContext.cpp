@@ -251,7 +251,7 @@ static bool FaultWatchedOutsideEnabled() {
 }
 
 bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) noexcept {
-	CpuProbe::Scope cpu_probe(CpuProbe::Phase::Fault);
+	CpuProbe::Scope cpu_probe(CpuProbe::Phase::Fault, GuestGpu::IsGpuThread());
 	// The host reports the faulting byte, not the instruction's access width. Both caches
 	// resolve its page; guessing a width can cross the end of a valid guest mapping.
 	constexpr uint64_t fault_size = 1;
@@ -484,7 +484,7 @@ bool RenderContext::TryStoreInPlace(uint64_t pc, uint64_t fault_vaddr, uint64_t 
 }
 
 bool RenderContext::WaitWriteBacks(uint64_t vaddr, uint64_t size) {
-	CpuProbe::Scope cpu_probe(CpuProbe::Phase::WritebackWait);
+	CpuProbe::Scope cpu_probe(CpuProbe::Phase::WritebackWait, GuestGpu::IsGpuThread());
 	const auto tick = m_texture_cache.WriteBackTick(vaddr, size);
 	if (tick == 0) {
 		return false;
