@@ -1630,14 +1630,18 @@ bool TryWriteBackingBatch(std::span<const BackingWriteRange> ranges) {
 	       g_guest_address_space->TryWriteBackingBatch(ranges);
 }
 
-void WriteBackingBatch(std::span<const BackingWriteRange> ranges) {
+void NoteBackingWrite(uint64_t address, uint64_t size) {
+	Graphics::StreamCopyDefer::NoteGuestWrite(address, size);
+}
+
+void WriteBackingBatch(std::span<const BackingWriteRange> ranges, bool note_guest_writes) {
 	if (ranges.empty()) {
 		return;
 	}
-	// Preserve the per-range deferred-copy ordering hooks, then acquire the address-space and
-	// backing-store locks only once for the actual publication.
-	for (const auto& range: ranges) {
-		Graphics::StreamCopyDefer::NoteGuestWrite(range.address, range.size);
+	if (note_guest_writes) {
+		for (const auto& range: ranges) {
+			NoteBackingWrite(range.address, range.size);
+		}
 	}
 	if (TryWriteBackingBatch(ranges)) {
 		return;
