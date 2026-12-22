@@ -7,6 +7,7 @@
 #include "common/assert.h"
 #include "graphics/guest_gpu/hardwareContext.h"
 #include "graphics/host_gpu/renderer/drawPrep/drawPrep.h"
+#include "graphics/shader/recompiler/ir/ResourceSnapshot.h"
 
 #include <algorithm>
 #include <array>
@@ -182,6 +183,13 @@ void CacheContextKey(const HW::Context& context) {
 	});
 }
 
+void CacheResourceDescriptors(ShaderRecompiler::IR::ResourceSnapshot& resources) {
+	uint64_t hash = HashValues(0x51ed27c3ull, resources.images);
+	hash          = HashValues(hash, resources.samplers);
+	resources.image_sampler_hash       = hash;
+	resources.image_sampler_hash_valid = true;
+}
+
 uint64_t StructureKey(const HW::Context& context, const HW::UserConfig& user_config,
                       const DrawPrep::PreparedDraw& prepared, uint64_t* targets_key,
                       uint64_t* swap_key, uint64_t* texture_free_key) {
@@ -221,11 +229,19 @@ uint64_t StructureKey(const HW::Context& context, const HW::UserConfig& user_con
 	const uint32_t flags = (prepared.pixel_active ? 1u : 0u) |
 	                       (prepared.programs.VertexStageCount() == 1 ? 2u : 0u);
 	// The words: hashed once, then chained into the key with and without the vertex program.
-	uint64_t words = HashValues(0x51ed27c3ull, prepared.vertex_prep.resources.images);
-	words          = HashValues(words, prepared.vertex_prep.resources.samplers);
+	const auto descriptor_hash = [](const ShaderRecompiler::IR::ResourceSnapshot& resources) {
+		if (resources.image_sampler_hash_valid) {
+			return resources.image_sampler_hash;
+		}
+		uint64_t value = HashValues(0x51ed27c3ull, resources.images);
+		return HashValues(value, resources.samplers);
+	};
+	uint64_t words = descriptor_hash(prepared.vertex_prep.resources);
 	if (prepared.pixel_active) {
-		words = HashValues(words, prepared.pixel_prep.resources.images);
-		words = HashValues(words, prepared.pixel_prep.resources.samplers);
+		words = HashBytes(words, &prepared.pixel_prep.resources.image_sampler_hash_valid,
+		                  sizeof(prepared.pixel_prep.resources.image_sampler_hash_valid));
+		words = HashBytes(words, &descriptor_hash(prepared.pixel_prep.resources),
+		                  sizeof(uint64_t));
 	}
 	if (swap_key != nullptr) {
 		*swap_key = TexDelta::ChainKey(hash, {nullptr, programs[1]}, flags, words);
