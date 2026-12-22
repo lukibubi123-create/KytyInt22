@@ -1075,9 +1075,7 @@ struct BufferCache::SideReadbackState {
 			return false;
 		}
 		const auto chunk = static_cast<uint32_t>(staging_chunks.size());
-		SetVulkanObjectNameF(graphics.device, staging->Handle(),
-		                     chunk == 0 ? "Kyty.SideReadbackStaging" :
-		                                  fmt::format("Kyty.SideReadbackStaging.{}", chunk));
+		SetVulkanObjectNameF(graphics.device, staging->Handle(), "Kyty.SideReadbackStaging");
 		staging_chunks.push_back(std::move(staging));
 		for (uint32_t index = 0; index < SlotCount; ++index) {
 			slots.emplace_back();
