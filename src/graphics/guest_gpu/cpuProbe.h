@@ -17,8 +17,8 @@ inline std::array<std::atomic<uint64_t>, PhaseCount> ticks {};
 
 class Scope {
 public:
-	explicit Scope(Phase phase) noexcept: m_phase(static_cast<size_t>(phase)) {
-		if (enabled.load(std::memory_order_relaxed)) {
+	explicit Scope(Phase phase, bool thread_filter = true) noexcept: m_phase(static_cast<size_t>(phase)) {
+		if (thread_filter && enabled.load(std::memory_order_relaxed)) {
 			m_start = DrawPrep::PrepStats::Tsc();
 		}
 	}
