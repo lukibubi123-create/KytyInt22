@@ -10,6 +10,7 @@ on:
       - perf/renderer-state-dedup-u63
       - perf/command-recording-batch-u64
       - perf/rebar-readback-pool-u67
+      - perf/readback-completion-batching-u68
   workflow_dispatch:
 
 permissions:
