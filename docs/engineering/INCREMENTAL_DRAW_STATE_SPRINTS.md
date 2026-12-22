@@ -148,3 +148,12 @@ The serial `Engine::Commit()` path was inspected. Its remaining work includes re
 - Pending publications now use an ordered `std::list` with a stored iterator per readback. Removing a completed publication is O(1), while issue order remains intact for `CompleteSideReadbacks()` and `CompleteAllSideReadbacks()`.
 - Exact dirty byte ranges, staging invalidation, backing writes, publication tokens, tracker ownership transitions, and slot release semantics are unchanged. No readback bytes are merged or reordered.
 - [ ] Windows Actions build + Release publication and runtime comparison against U67 pending.
+
+
+## U69 – Eager readback pool in host memory
+
+- Based on U68; U67 and U68 remain unchanged comparison checkpoints.
+- The Eager staging chunks now request host-visible, host-cached system memory through the existing `MemoryUsage::Download` / `host_cached` allocation path. The Side readback pool remains on the U67 HOST_VISIBLE | DEVICE_LOCAL preference.
+- This isolates Eager placement as the A/B variable while retaining U68 completion batching, dynamic growth, the shared 256 MiB budget, exact copy ranges, semaphore publication, and the F2 pool telemetry.
+- The readback telemetry explicitly tracks staging allocations independently from the device-local placement preference, so host-backed Eager capacity remains visible in the overlay.
+- [ ] Windows Actions build + Release publication and runtime comparison against U68 pending.
