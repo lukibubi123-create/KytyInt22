@@ -13,6 +13,7 @@ on:
       - perf/readback-completion-batching-u68
       - perf/eager-readback-host-memory-u69
       - perf/rebar-upload-ring-u70
+      - perf/value-aware-context-resource-hash-u71
   workflow_dispatch:
 
 permissions:
