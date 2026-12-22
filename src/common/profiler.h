@@ -1383,6 +1383,8 @@ enum class FrameWait : uint32_t {
 	Count,
 };
 
+extern std::atomic<bool> g_frame_wait_overlay;
+
 namespace Detail {
 
 // Where the aggregate counters go (CountFrameEvent, ScopedFrameWait, AddFrameWait):
@@ -1482,8 +1484,8 @@ inline void CountFrameWork(FrameWork kind) {
 class ScopedFrameWait {
 public:
 	explicit ScopedFrameWait(FrameWait kind): m_kind(kind) {
-		if (Detail::g_event_sink.load(std::memory_order_relaxed) != Detail::CounterSink::Off)
-		    [[unlikely]] {
+		if (Detail::g_event_sink.load(std::memory_order_relaxed) != Detail::CounterSink::Off ||
+		    g_frame_wait_overlay.load(std::memory_order_relaxed)) [[unlikely]] {
 			Begin();
 		}
 	}
@@ -1506,7 +1508,16 @@ private:
 	uint64_t            m_connection = 0;
 	// Where the scope is counted (Off: not counted).
 	Detail::CounterSink m_sink = Detail::CounterSink::Off;
+	bool                m_overlay = false;
 };
+
+// Live overlay collection reuses the existing FrameWait scopes without requiring Tracy.
+struct FrameWaitSample {
+	uint64_t calls = 0;
+	uint64_t nanoseconds = 0;
+};
+void SetFrameWaitOverlayEnabled(bool enabled) noexcept;
+[[nodiscard]] FrameWaitSample GetFrameWaitOverlaySample(FrameWait kind) noexcept;
 
 // Adds externally measured totals (the GPU timeline entries above) with the same gating as
 // ScopedFrameWait: aggregate diagnostics enabled and a connected profiler.
