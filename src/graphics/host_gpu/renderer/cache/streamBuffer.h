@@ -59,7 +59,8 @@ public:
 	// uses, the others read as zero (KYTY_BDA_PAGETABLE_SPARSE, BufferCache).
 	Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsage usage,
 	       uint64_t cpu_address, vk::BufferUsageFlags flags, uint64_t size,
-	       bool transfer_shared = false, bool host_cached = false, bool sparse_residency = false);
+	       bool transfer_shared = false, bool host_cached = false, bool sparse_residency = false,
+	       bool device_local_readback = false);
 	~Buffer();
 	KYTY_CLASS_NO_COPY(Buffer);
 
