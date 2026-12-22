@@ -1096,7 +1096,6 @@ private:
 	// Returns true when this call published the readback (false: it was already done).
 	bool CompleteSideReadback(SideReadback& readback, bool master_tick_waited = false);
 	bool PublishSideReadbackBacking(SideReadback& readback);
-	bool PublishSideReadbackBacking(SideReadback& readback);
 	[[nodiscard]] bool OverlapsPendingSideReadback(uint64_t begin, uint64_t end) const;
 	// Every GPU-side write of cached buffer contents for a guest range (GPU thread).
 	void NoteBufferContentWrite(uint64_t vaddr, uint64_t size);
