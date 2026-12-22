@@ -2415,7 +2415,7 @@ bool MaterializeResources(const ResourcePlan& program, const SrtRuntime& runtime
 		// for indirect-image child deduplication. Keep the previous linear implementation as
 		// an explicit compatibility fallback ("legacy").
 		const auto* setting = std::getenv("KYTY_RESOURCE_MATERIALIZATION");
-		return setting == nullptr || std::strcmp(setting, "legacy") != 0;
+		return setting == nullptr || std::strcmp(setting, "optimized") == 0;
 	}();
 	bool       trace_used = false;
 	const bool ok =
