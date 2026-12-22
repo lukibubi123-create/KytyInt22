@@ -49,7 +49,6 @@
 #include <atomic>
 #include <chrono>
 #include <cinttypes>
-#include <deque>
 #include <cstdio>
 #include <filesystem>
 #include <cstdlib>
@@ -1061,7 +1060,7 @@ struct BufferCache::SideReadbackState {
 	}
 
 	bool Grow(bool initial = false) {
-		if (slots.size() >= MaxSlotCount()) {
+		if (slot_count >= MaxSlotCount()) {
 			if (!initial) {
 				RecordReadbackSideSlotGrowth(false);
 			}
@@ -1091,10 +1090,10 @@ struct BufferCache::SideReadbackState {
 		SetVulkanObjectNameF(graphics.device, staging->Handle(), "Kyty.SideReadbackStaging");
 		staging_chunks.push_back(std::move(staging));
 		for (uint32_t index = 0; index < SlotCount; ++index) {
-			slots.emplace_back();
-			slots.back().command = buffers[index];
+			slots[slot_count + index].command = buffers[index];
 		}
-		RecordReadbackSideSlotCapacity(slots.size());
+		slot_count += SlotCount;
+		RecordReadbackSideSlotCapacity(slot_count);
 		if (!initial) {
 			RecordReadbackSideSlotGrowth(true);
 		}
@@ -1142,7 +1141,8 @@ struct BufferCache::SideReadbackState {
 	vk::CommandPool pool = nullptr;
 	vk::Semaphore semaphore = nullptr;
 	uint64_t next_value = 0; // GPU thread only.
-	std::deque<Slot> slots;
+	std::array<Slot, MaxSlotCountLimit> slots {};
+	uint32_t slot_count = 0; // GPU-thread only; the fixed slot array is safe for completion threads.
 	std::vector<std::shared_ptr<Buffer>> staging_chunks;
 	std::unique_ptr<Buffer> eager_staging;
 	std::array<std::atomic<bool>, EagerSlotCount> eager_busy {};
@@ -3149,9 +3149,9 @@ BufferCache::SideIssueResult BufferCache::TryIssueSideReadback(
 		return reason;
 	}
 
-	uint32_t slot_index = static_cast<uint32_t>(side.slots.size());
+	uint32_t slot_index = side.slot_count;
 	auto find_free_slot = [&] {
-		for (uint32_t index = 0; index < side.slots.size(); ++index) {
+		for (uint32_t index = 0; index < side.slot_count; ++index) {
 			if (!side.slots[index].busy.load(std::memory_order_acquire)) {
 				slot_index = index;
 				return true;
