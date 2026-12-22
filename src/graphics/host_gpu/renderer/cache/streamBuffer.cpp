@@ -39,6 +39,10 @@ std::atomic<uint64_t> g_readback_eager_slots_in_use {0};
 std::atomic<uint64_t> g_readback_eager_slots_peak {0};
 std::atomic<uint64_t> g_readback_side_slot_exhaustions {0};
 std::atomic<uint64_t> g_readback_eager_slot_exhaustions {0};
+std::atomic<uint64_t> g_readback_side_bytes_copied {0};
+std::atomic<uint64_t> g_readback_eager_bytes_copied {0};
+std::atomic<uint64_t> g_readback_gpu_wait_ns {0};
+std::atomic<uint64_t> g_readback_publish_ns {0};
 
 void UpdatePeak(std::atomic<uint64_t>& peak, uint64_t value) noexcept {
 	auto current = peak.load(std::memory_order_relaxed);
@@ -107,7 +111,11 @@ ReadbackPoolStats GetReadbackPoolStats() noexcept {
 	    g_readback_eager_slots_in_use.load(std::memory_order_relaxed),
 	    g_readback_eager_slots_peak.load(std::memory_order_relaxed),
 	    g_readback_side_slot_exhaustions.load(std::memory_order_relaxed),
-	    g_readback_eager_slot_exhaustions.load(std::memory_order_relaxed)};
+	    g_readback_eager_slot_exhaustions.load(std::memory_order_relaxed),
+	    g_readback_side_bytes_copied.load(std::memory_order_relaxed),
+	    g_readback_eager_bytes_copied.load(std::memory_order_relaxed),
+	    g_readback_gpu_wait_ns.load(std::memory_order_relaxed),
+	    g_readback_publish_ns.load(std::memory_order_relaxed)};
 }
 
 void RecordReadbackSlotAcquired(bool eager) noexcept {
@@ -133,6 +141,19 @@ void RecordReadbackSideSlotCapacity(uint64_t capacity) noexcept {
 void RecordReadbackSideSlotGrowth(bool success) noexcept {
 	(success ? g_readback_side_slot_growths : g_readback_side_slot_growth_failures)
 	    .fetch_add(1, std::memory_order_relaxed);
+}
+
+void RecordReadbackBytesCopied(bool eager, uint64_t bytes) noexcept {
+	(eager ? g_readback_eager_bytes_copied : g_readback_side_bytes_copied)
+	    .fetch_add(bytes, std::memory_order_relaxed);
+}
+
+void RecordReadbackGpuWait(uint64_t nanoseconds) noexcept {
+	g_readback_gpu_wait_ns.fetch_add(nanoseconds, std::memory_order_relaxed);
+}
+
+void RecordReadbackPublishTime(uint64_t nanoseconds) noexcept {
+	g_readback_publish_ns.fetch_add(nanoseconds, std::memory_order_relaxed);
 }
 
 uint64_t HostBufferBytes() {
