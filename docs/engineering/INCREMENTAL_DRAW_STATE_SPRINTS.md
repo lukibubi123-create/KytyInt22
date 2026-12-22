@@ -139,3 +139,12 @@ The serial `Engine::Commit()` path was inspected. Its remaining work includes re
 - Uploads, guest buffers, textures, render targets, and the general allocator are unchanged.
 - [ ] Windows Actions build + Release publication pending.
 - [ ] Runtime stability and VRAM-budget behavior pending; compare frame pacing and memory pressure against U64.
+
+
+## U68 – Eager readback completion batching
+
+- Based on the U67 experimental readback-pool branch; U67 remains unchanged as the comparison checkpoint.
+- Eager readbacks issued while building one recording are collected and completed by one priority callback. The priority worker already waits for that recording's master timeline tick, so the batch publishes each item without repeating the same per-item master-semaphore wait. Direct guest/CP readers retain the original wait path; per-readback locking and the `done` check still arbitrate races with the batch callback.
+- Pending publications now use an ordered `std::list` with a stored iterator per readback. Removing a completed publication is O(1), while issue order remains intact for `CompleteSideReadbacks()` and `CompleteAllSideReadbacks()`.
+- Exact dirty byte ranges, staging invalidation, backing writes, publication tokens, tracker ownership transitions, and slot release semantics are unchanged. No readback bytes are merged or reordered.
+- [ ] Windows Actions build + Release publication and runtime comparison against U67 pending.
