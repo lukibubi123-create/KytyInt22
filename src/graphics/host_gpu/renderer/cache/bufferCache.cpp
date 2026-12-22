@@ -1159,7 +1159,7 @@ struct BufferCache::SideReadbackState {
 		auto staging = std::make_shared<Buffer>(
 		    graphics, command_scheduler, MemoryUsage::Download, 0,
 		    vk::BufferUsageFlagBits::eTransferDst,
-		    TRACKER_PAGE_SIZE * EagerChunkSlots, false, false, false, true);
+		    TRACKER_PAGE_SIZE * EagerChunkSlots, false, true, false, false, true);
 		if (staging->Mapped().empty()) {
 			if (!initial) {
 				RecordReadbackEagerSlotGrowth(false);
