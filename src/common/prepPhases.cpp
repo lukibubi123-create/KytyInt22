@@ -4,6 +4,10 @@
 #include <chrono>
 #include <cinttypes>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <cstdlib>
+#include <cstring>
 #include <string>
 #include <algorithm>
 #include <mutex>
@@ -113,6 +117,11 @@ void MaybePrint(Shared& g) {
 } // namespace
 
 namespace Detail {
+bool ReadEnabled() {
+	const auto* value = std::getenv("KYTY_DRAW_PREP_PHASES");
+	return value != nullptr && value[0] != '\0' && std::strcmp(value, "0") != 0;
+}
+
 void Flush(ThreadState& state) {
 	auto& g = GetShared();
 	g.slots.fetch_add(128, std::memory_order_relaxed);
