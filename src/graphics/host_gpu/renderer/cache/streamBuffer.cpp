@@ -27,6 +27,23 @@ namespace {
 constexpr size_t WATCHES_INITIAL_RESERVE = 0x4000;
 constexpr size_t WATCHES_RESERVE_CHUNK   = 0x1000;
 
+std::atomic<uint64_t> g_readback_capacity_bytes {0};
+std::atomic<uint64_t> g_readback_device_local_bytes {0};
+std::atomic<uint64_t> g_readback_host_fallback_bytes {0};
+std::atomic<uint64_t> g_readback_side_slots_in_use {0};
+std::atomic<uint64_t> g_readback_side_slots_peak {0};
+std::atomic<uint64_t> g_readback_eager_slots_in_use {0};
+std::atomic<uint64_t> g_readback_eager_slots_peak {0};
+std::atomic<uint64_t> g_readback_side_slot_exhaustions {0};
+std::atomic<uint64_t> g_readback_eager_slot_exhaustions {0};
+
+void UpdatePeak(std::atomic<uint64_t>& peak, uint64_t value) noexcept {
+	auto current = peak.load(std::memory_order_relaxed);
+	while (current < value &&
+	       !peak.compare_exchange_weak(current, value, std::memory_order_relaxed)) {
+	}
+}
+
 [[nodiscard]] VmaAllocationCreateFlags AllocationFlags(MemoryUsage usage) {
 	switch (usage) {
 		case MemoryUsage::Upload:
@@ -73,6 +90,35 @@ constexpr size_t WATCHES_RESERVE_CHUNK   = 0x1000;
 }
 
 } // namespace
+
+ReadbackPoolStats GetReadbackPoolStats() noexcept {
+	return {
+	    g_readback_capacity_bytes.load(std::memory_order_relaxed),
+	    g_readback_device_local_bytes.load(std::memory_order_relaxed),
+	    g_readback_host_fallback_bytes.load(std::memory_order_relaxed),
+	    g_readback_side_slots_in_use.load(std::memory_order_relaxed),
+	    g_readback_side_slots_peak.load(std::memory_order_relaxed),
+	    g_readback_eager_slots_in_use.load(std::memory_order_relaxed),
+	    g_readback_eager_slots_peak.load(std::memory_order_relaxed),
+	    g_readback_side_slot_exhaustions.load(std::memory_order_relaxed),
+	    g_readback_eager_slot_exhaustions.load(std::memory_order_relaxed)};
+}
+
+void RecordReadbackSlotAcquired(bool eager) noexcept {
+	auto& in_use = eager ? g_readback_eager_slots_in_use : g_readback_side_slots_in_use;
+	auto& peak   = eager ? g_readback_eager_slots_peak : g_readback_side_slots_peak;
+	UpdatePeak(peak, in_use.fetch_add(1, std::memory_order_relaxed) + 1);
+}
+
+void RecordReadbackSlotReleased(bool eager) noexcept {
+	(eager ? g_readback_eager_slots_in_use : g_readback_side_slots_in_use)
+	    .fetch_sub(1, std::memory_order_relaxed);
+}
+
+void RecordReadbackSlotExhaustion(bool eager) noexcept {
+	(eager ? g_readback_eager_slot_exhaustions : g_readback_side_slot_exhaustions)
+	    .fetch_add(1, std::memory_order_relaxed);
+}
 
 uint64_t HostBufferBytes() {
 	static const uint64_t bytes = []() -> uint64_t {
@@ -302,6 +348,14 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 
 	VkMemoryPropertyFlags properties = 0;
 	vmaGetAllocationMemoryProperties(graphics.allocator, m_allocation, &properties);
+	if (device_local_readback) {
+		g_readback_capacity_bytes.fetch_add(size, std::memory_order_relaxed);
+		if ((properties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0) {
+			g_readback_device_local_bytes.fetch_add(size, std::memory_order_relaxed);
+		} else {
+			g_readback_host_fallback_bytes.fetch_add(size, std::memory_order_relaxed);
+		}
+	}
 	m_coherent = (properties & VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) != 0;
 	if (allocation_result.pMappedData != nullptr) {
 		m_mapped = {static_cast<uint8_t*>(allocation_result.pMappedData),
