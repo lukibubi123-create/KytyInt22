@@ -2505,6 +2505,7 @@ Engine::Slot& Engine::ReadyHead() {
 			}
 		}
 		// One call per held head; its time is only the idle spin (steals are DrawPrepSteal).
+		PrepStats::g_overlay_head_wait_ns.fetch_add(stats.spin_ns, std::memory_order_relaxed);
 		Profiler::AddFrameWait(Profiler::FrameWait::DrawPrepCommitWait, 1, stats.spin_ns);
 		// Actual idle CP wait on a shader miss, capped by the compiler call duration. Steals
 		// are accounted separately above. Whole-route flip intervals remain the hitch metric.
@@ -3003,6 +3004,7 @@ void PrintDrawPrepSummary() {
 } // namespace
 
 void Engine::Commit(Slot& slot) {
+	PrepStats::CommitTimer overlay_commit_timer;
 	Profiler::ScopedFrameWait commit_time(Profiler::FrameWait::DrawPrepCommit);
 	const CpGaps::DrawCommitScope gap;
 	if (!CommitStats::IndirectOnly()) {
