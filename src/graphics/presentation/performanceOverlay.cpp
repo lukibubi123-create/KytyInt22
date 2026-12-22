@@ -972,9 +972,8 @@ float DrawPerformanceOverlay(const GraphicContext& graphics, vk::Extent2D extent
 		               46.0f * scale);
 		if (details) {
 			if (Common::PrepPhases::IsRecording()) {
-				ImGui::TextColored({0.95f, 0.28f, 0.22f, 1.0f}, "REC  PrepPhases recording  (F3 to stop)");
-			} else {
-				ImGui::TextDisabled("PrepPhases idle  (F3 to start recording)");
+				ImGui::TextColored({0.95f, 0.28f, 0.22f, 1.0f},
+				                   "REC to \"Logs/hybrid-run.out.log\"");
 			}
 			// Three columns keep the detailed panel within a 720p window.
 			if (ImGui::BeginTable("##details", 3, TABLE_FLAGS)) {
