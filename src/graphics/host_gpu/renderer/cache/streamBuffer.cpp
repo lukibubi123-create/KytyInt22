@@ -182,7 +182,7 @@ uint64_t HostBufferBytes() {
 Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsage usage,
                uint64_t cpu_address, vk::BufferUsageFlags flags, uint64_t size,
                bool transfer_shared, bool host_cached, bool sparse_residency,
-               bool device_local_readback)
+               bool device_local_readback, bool readback_staging)
     : m_graphics(&graphics), m_scheduler(&scheduler), m_usage(usage), m_cpu_address(cpu_address),
       m_size(size) {
 	KYTY_PROFILER_FUNCTION();
@@ -407,7 +407,7 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 
 	VkMemoryPropertyFlags properties = 0;
 	vmaGetAllocationMemoryProperties(graphics.allocator, m_allocation, &properties);
-	if (device_local_readback) {
+	if (readback_staging) {
 		g_readback_capacity_bytes.fetch_add(size, std::memory_order_relaxed);
 		if ((properties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0) {
 			g_readback_device_local_bytes.fetch_add(size, std::memory_order_relaxed);
