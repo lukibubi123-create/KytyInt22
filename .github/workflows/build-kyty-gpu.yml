@@ -15,6 +15,7 @@ on:
       - perf/rebar-upload-ring-u70
       - perf/overlay-cpu-probe-u75
       - perf/gpu-thread-work-wait-u76
+      # U76 live GPU-thread phase profiling
   workflow_dispatch:
 
 permissions:
