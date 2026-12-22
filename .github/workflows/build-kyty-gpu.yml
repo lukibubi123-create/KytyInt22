@@ -15,6 +15,7 @@ on:
       - perf/rebar-upload-ring-u70
       - perf/value-aware-context-resource-hash-u71
       - perf/resource-materialization-fast-path-u72
+      - perf/binding-hot-memo-u73
   workflow_dispatch:
 
 permissions:
