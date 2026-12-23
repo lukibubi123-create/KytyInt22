@@ -886,6 +886,13 @@ static void WindowCreate(WindowContext& context) {
 	LOGF("WindowCreate(): width = %d, height = %d\n", width, height);
 
 	uint32_t window_flags = WindowContext::InitialWindowFlags(Config::FullscreenEnabled());
+	// AstroHybrid's pipeline-list prewarm launches the game executable only to collect and
+	// compile pipelines. Keep its Kyty Vulkan window hidden; the launcher starts the visible
+	// gameplay process after prewarming has completed.
+	if (const char* prepare = std::getenv("KYTY_PIPELINE_LIST_PREPARE");
+	    prepare != nullptr && std::strcmp(prepare, "1") == 0) {
+		window_flags |= static_cast<uint32_t>(SDL_WINDOW_HIDDEN);
+	}
 #if defined(__APPLE__)
 	// SDL loads Vulkan while creating a Vulkan window, so select the bundled
 	// MoltenVK loader before calling SDL_CreateWindow. Keep an explicit user
