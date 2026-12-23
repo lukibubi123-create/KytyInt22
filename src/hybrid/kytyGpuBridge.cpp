@@ -236,10 +236,13 @@ void ApplyPadOutput(int handle, uint32_t& seen, KytyGpuPadOutput& applied) {
 	if (g_host.fetch_pad_output(g_host.user, 0, &seen, &out) <= 0) {
 		return;
 	}
-	const uint8_t motor_large = std::max(out.vibration_large, out.audio_vibration_large);
-	const uint8_t motor_small = std::max(out.vibration_small, out.audio_vibration_small);
-	if (motor_large != std::max(applied.vibration_large, applied.audio_vibration_large) ||
-	    motor_small != std::max(applied.vibration_small, applied.audio_vibration_small) || applied.sequence == 0) {
+	// Audio-driven controller rumble is intentionally disabled: Astro Bot can keep this
+	// channel active independently of its vibration-strength setting, causing continuous rumble.
+	out.audio_vibration_large = 0;
+	out.audio_vibration_small = 0;
+	const uint8_t motor_large = out.vibration_large;
+	const uint8_t motor_small = out.vibration_small;
+	if (motor_large != applied.vibration_large || motor_small != applied.vibration_small || applied.sequence == 0) {
 		const uint8_t vibration[2] = {motor_large, motor_small};
 		(void)Controller::PadSetVibration(handle, reinterpret_cast<const Controller::PadVibrationParam*>(vibration));
 	}
