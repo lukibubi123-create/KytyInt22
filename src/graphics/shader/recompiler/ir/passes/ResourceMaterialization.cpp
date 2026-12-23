@@ -4,6 +4,7 @@
 
 #include "common/assert.h"
 #include "common/liveSwitch.h"
+#include "common/matStats.h"
 #include "common/profiler.h"
 #include "common/rendererBatch.h"
 #include "graphics/guest_gpu/gpu_format.h"
@@ -2410,6 +2411,19 @@ bool MaterializeResources(const ResourcePlan& program, const SrtRuntime& runtime
 	KYTY_PROFILER_DETAIL_FUNCTION();
 	Profiler::ScopedFrameWait frame_wait(Profiler::FrameWait::ResourceMaterialization);
 	NullTraceSetShader(program.shader_hash);
+	struct MatTimer {
+		const ResourcePlan& plan;
+		uint64_t            start = Common::MatStats::Enabled() ? Common::MatStats::NowNs() : 0;
+		~MatTimer() {
+			if (start == 0) return;
+			const auto ns       = Common::MatStats::NowNs() - start;
+			const bool indirect = std::ranges::any_of(plan.info.images, [&](const auto& image) {
+				const auto* source = Source(plan, image.source);
+				return source != nullptr && source->indirect_descriptor.has_value();
+			});
+			Common::MatStats::Add(ns, indirect);
+		}
+	} mat_timer {program};
 	static const bool optimized = [] {
 		const auto* setting = std::getenv("KYTY_RESOURCE_MATERIALIZATION");
 		return setting != nullptr && std::strcmp(setting, "optimized") == 0;

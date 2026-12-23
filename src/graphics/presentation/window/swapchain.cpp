@@ -1,4 +1,5 @@
 #include "common/assert.h"
+#include "common/matStats.h"
 #include "common/common.h"
 #include "common/hangWatchdog.h"
 #include "common/debugCounters.h"
@@ -1295,6 +1296,7 @@ Swapchain::Status Swapchain::Present() {
 		m_window.graphic_ctx.submission_queue.DrainReadyForPresentLocked();
 		HangWatchdog::Scope present_scope("vkQueuePresentKHR", queue, m_image_index);
 		result = m_window.graphic_ctx.queue.presentKHR(&present);
+		Common::MatStats::Present();
 	}
 	LowLatency::EndPresent(static_cast<VkSwapchainKHR>(m_handle), latency_id);
 	switch (result) {

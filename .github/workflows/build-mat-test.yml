@@ -1,0 +1,151 @@
+name: Materialization test (PGO vs. no PGO)
+
+on:
+  push:
+    branches:
+      - perf/pgo-mat-counters
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: kyty_gpu.dll (${{ matrix.variant }})
+    runs-on: windows-2022
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [pgo, nopgo]
+    env:
+      GLSLANG_VERSION: "16.7.0"
+      GLSLANG_SHA256: "33ac52645145fe2f31f4d7bd451d9b5b8843a38d43efb8945aab49cc9fe28ae1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Visual Studio environment
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache glslang
+        id: glslang_cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}\glslang-${{ env.GLSLANG_VERSION }}
+          key: glslang-windows-x64-${{ env.GLSLANG_VERSION }}-${{ env.GLSLANG_SHA256 }}
+
+      - name: Install prebuilt glslang
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "glslang-$env:GLSLANG_VERSION"
+          $exe = Get-ChildItem -Path $root -Filter glslangValidator.exe -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (!$exe) {
+            New-Item -ItemType Directory -Path $root -Force | Out-Null
+            $archive = Join-Path $env:RUNNER_TEMP "glslang-$env:GLSLANG_VERSION-windows-x86_64-release.zip"
+            $url = "https://github.com/KhronosGroup/glslang/releases/download/$env:GLSLANG_VERSION/glslang-$env:GLSLANG_VERSION-windows-x86_64-release.zip"
+            Invoke-WebRequest -Uri $url -OutFile $archive
+            $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $env:GLSLANG_SHA256) {
+              throw "glslang checksum mismatch: $actual"
+            }
+            Expand-Archive -Path $archive -DestinationPath $root -Force
+          }
+          $exe = Get-ChildItem -Path $root -Filter glslangValidator.exe -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          if (!$exe) {
+            # Khronos' versioned Windows release ZIP ships glslang.exe, not
+            # glslangValidator.exe. They are the same CLI tool; provide the
+            # conventional validator name expected by CMake and this workflow.
+            $exe = Get-ChildItem -Path $root -Filter glslang.exe -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if ($exe) {
+              $validator = Join-Path $exe.Directory.FullName "glslangValidator.exe"
+              Copy-Item -LiteralPath $exe.FullName -Destination $validator -Force
+              $exe = Get-Item -LiteralPath $validator
+            }
+          }
+          if (!$exe) { throw "Neither glslangValidator.exe nor glslang.exe found in the prebuilt archive" }
+          $exe.Directory.FullName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & $exe.FullName --version
+
+      - name: Install Qt 6.10.3
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.10.3"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          cache: true
+
+      - name: Install LLVM 22.1.3
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'LLVM-22.1.3-win64.exe'
+          Invoke-WebRequest -Uri 'https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.3/LLVM-22.1.3-win64.exe' `
+            -OutFile $installer
+          $process = Start-Process -FilePath $installer -ArgumentList '/S', '/D=C:\LLVM-22.1.3' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "LLVM installer exited with $($process.ExitCode)" }
+          $version = & 'C:\LLVM-22.1.3\bin\clang-cl.exe' --version | Select-Object -First 1
+          Write-Host $version
+          if ($version -notmatch 'clang version 22\.1\.3\b') { throw "Unexpected clang-cl: $version" }
+          foreach ($tool in 'lld-link.exe', 'llvm-lib.exe') {
+            if (-not (Test-Path -LiteralPath "C:\LLVM-22.1.3\bin\$tool")) { throw "$tool missing" }
+          }
+
+      - name: Map the source to the PGO path
+        shell: cmd
+        run: |
+          mklink /J C:\kyty-src19 "%GITHUB_WORKSPACE%"
+          git config --global --add safe.directory C:/kyty-src19
+
+      - name: Configure
+        shell: cmd
+        run: |
+          set LLVM=C:/LLVM-22.1.3/bin
+          set PGO=
+          if "${{ matrix.variant }}"=="pgo" set PGO=-DKYTY_PGO_USE=C:/kyty-src19/tools/pgo/u59-int22-1.profdata
+          cmake -S C:\kyty-src19 -B _Build/windows ^
+            -G Ninja ^
+            -DCMAKE_BUILD_TYPE=Release ^
+            -DBUILD_TESTING=OFF ^
+            -DKYTY_EMULATOR_IPO=ON ^
+            -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON ^
+            -DKYTY_CP_DIAGNOSTICS=OFF ^
+            -DKYTY_BUILD_ORIGIN=Fork ^
+            -DKYTY_BUILD_REPOSITORY=%GITHUB_REPOSITORY% ^
+            -DCMAKE_C_COMPILER=%LLVM%/clang-cl.exe ^
+            -DCMAKE_CXX_COMPILER=%LLVM%/clang-cl.exe ^
+            -DCMAKE_LINKER=%LLVM%/lld-link.exe ^
+            -DCMAKE_AR=%LLVM%/llvm-lib.exe ^
+            -DCMAKE_PREFIX_PATH="%Qt6_DIR%" %PGO%
+
+      - name: Build kyty_emulator
+        shell: cmd
+        run: cmake --build _Build/windows --target kyty_emulator --parallel
+
+      - name: Build kyty_gpu.dll
+        shell: pwsh
+        env:
+          KYTY_LLVM_BIN: C:\LLVM-22.1.3\bin
+        run: |
+          python tools/hybrid/build_kyty_gpu.py _Build/windows _Build/hybrid
+          Get-Item _Build/hybrid/kyty_gpu.dll
+
+      - name: Upload DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: kyty_gpu-${{ matrix.variant }}
+          path: |
+            _Build/hybrid/kyty_gpu.dll
+            _Build/hybrid/kyty_gpu.pdb
+            _Build/hybrid/libwinpthread-1.dll
