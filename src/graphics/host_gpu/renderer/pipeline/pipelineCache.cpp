@@ -8266,7 +8266,7 @@ void PipelineCache::InitializePipelineList() {
 	const bool  unset   = setting == nullptr || *setting == '\0';
 	const bool  off     = !unset && std::strcmp(setting, "0") == 0;
 	if (off && !prepare) return;
-	const auto title_id = PipelineCacheTitleId();
+	const auto title_id = PipelineCacheFileTitleId();
 	if (title_id.empty()) return;
 	const auto begin = CompileClockNs();
 	std::string game_version;
@@ -8733,7 +8733,7 @@ PipelineCache::PipelineCache(GraphicContext& graphics)
 		                     : std::string());
 	}
 	if (EnvU64("KYTY_PIPELINE_STATS", 0) != 0) m_stats_reporter = std::make_unique<StatsReporter>(*this);
-	if (EnvU64("KYTY_PIPELINE_LIST_PREPARE", 0) != 0 && !PipelineCacheTitleId().empty()) RunListPrepare();
+	if (EnvU64("KYTY_PIPELINE_LIST_PREPARE", 0) != 0 && !PipelineCacheFileTitleId().empty()) RunListPrepare();
 }
 
 PipelineCache::~PipelineCache() {
