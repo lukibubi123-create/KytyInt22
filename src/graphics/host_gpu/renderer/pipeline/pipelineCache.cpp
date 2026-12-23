@@ -8642,15 +8642,26 @@ PipelineCache::PipelineCache(GraphicContext& graphics)
 	    graphics.mixed_attachment_samples == GraphicContext::MixedAttachmentSamples::Nv &&
 	    !EqaaPerSampleShading();
 	InitializeDriverCache();
-	InitializePipelineList();
+	// KYTY_SKIP_STARTUP_PREWARM (default on): skip pipeline-list loading, shader-journal replay,
+	// and pipeline-journal replay for a clean cold-start performance comparison. The normal
+	// on-demand shader and pipeline compilation paths remain unchanged. Set to 0 to restore them.
+	const bool prepare_run = EnvU64("KYTY_PIPELINE_LIST_PREPARE", 0) != 0;
+	const bool skip_startup_prewarm = !prepare_run && EnvU64("KYTY_SKIP_STARTUP_PREWARM", 1) != 0;
+	if (skip_startup_prewarm) {
+		PipelineCacheLog("Startup shader/pipeline prewarm: skipped (KYTY_SKIP_STARTUP_PREWARM=1)");
+	} else {
+		InitializePipelineList();
+	}
 	InitializeKnownPipelines();
 	if (m_driver_cache != nullptr && DriverCacheSaveSettings::Get().enabled) {
 		m_saver = std::make_unique<DriverCacheSaver>(*this);
 	}
 	InitializeMadExactFilter();
 	InitializeProgramDiskCache();
-	InitializeShaderPrecompile();
-	InitializePipelineJournal();
+	if (!skip_startup_prewarm) {
+		InitializeShaderPrecompile();
+		InitializePipelineJournal();
+	}
 	if (GraphicsPipelineLibrary::Enabled(m_graphics)) {
 		m_library = std::make_unique<LibraryState>(*this);
 		PipelineCacheLog("Graphics pipeline libraries: enabled (fast link, {})",
@@ -8733,7 +8744,10 @@ PipelineCache::PipelineCache(GraphicContext& graphics)
 		                     : std::string());
 	}
 	if (EnvU64("KYTY_PIPELINE_STATS", 0) != 0) m_stats_reporter = std::make_unique<StatsReporter>(*this);
-	if (EnvU64("KYTY_PIPELINE_LIST_PREPARE", 0) != 0 && !PipelineCacheTitleId().empty()) RunListPrepare();
+	if (!skip_startup_prewarm && EnvU64("KYTY_PIPELINE_LIST_PREPARE", 0) != 0 &&
+	    !PipelineCacheTitleId().empty()) {
+		RunListPrepare();
+	}
 }
 
 PipelineCache::~PipelineCache() {
