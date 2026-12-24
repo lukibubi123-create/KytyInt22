@@ -524,6 +524,11 @@ public:
 		SettleEncode();
 		m_shadow.InvalidatePushConstants();
 	}
+	// A foreign recorder (NGX) may change pipeline, descriptor, vertex and push-constant state.
+	void ForgetBoundState() const {
+		SettleEncode();
+		m_shadow.Begin();
+	}
 
 	// The encode's view (drawEncode.h): the shadow the state commands above update, the switches
 	// its comparisons depend on, and the ring the encoder writes (null while recording natively).
@@ -1528,6 +1533,8 @@ private:
 	                                                        uint32_t render_target_slice_offset);
 	void                      BindImage(ImageId id, bool storage);
 	void                      BindRenderTarget(ImageId id);
+	void NoteDlssTargets(std::span<const RenderColorInfo> colors, ImageId depth);
+	[[nodiscard]] bool TryDlssUpscale(CommandBuffer& buffer, PreparedBindings& pixel, ImageId output);
 	void                      ResetBindings();
 	// `site` names the caller's stage and table kind; it only selects the entry checked first.
 	// *fresh (optional): set when the returned range was allocated by this call (no earlier upload
