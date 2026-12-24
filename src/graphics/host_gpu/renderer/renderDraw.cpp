@@ -243,6 +243,20 @@ std::pair<int32_t, uint32_t> ResolveDrawOffsets(uint32_t index_offset,
 	return {vertex_offset, instance_offset};
 }
 
+static bool IsAbsurdDraw(uint32_t count, uint32_t instance_count, const char* kind) {
+	constexpr uint64_t kMaxVertexInvocations = 1ull << 30;
+	const uint64_t invocations = static_cast<uint64_t>(count) * instance_count;
+	if (invocations < kMaxVertexInvocations) [[likely]] {
+		return false;
+	}
+	static std::atomic<uint32_t> logged {0};
+	if (logged.fetch_add(1, std::memory_order_relaxed) < 8) {
+		std::fprintf(stderr, "Kyty draw guard: dropped absurd %s (%u x %u = %llu invocations)\\n",
+		             kind, count, instance_count, static_cast<unsigned long long>(invocations));
+	}
+	return true;
+}
+
 static std::atomic<uint32_t> g_draw_state_log_count   = 0;
 static std::atomic<uint32_t> g_draw_input_log_count   = 0;
 static std::atomic<uint32_t> g_mrt_state_log_count    = 0;
@@ -9196,8 +9210,9 @@ void RenderExecutor::DrawIndex(uint64_t submit_id, CommandBuffer& buffer,
 	// KYTY_DRAW_RUN: only a draw that records through the eligible path seeds the next continuation.
 	BeginDrawRun();
 	CommitStats::StepMark(CommitStats::Step::BeginRun);
-	if (args.index_count == 0 || args.instance_count == 0) {
-		PassCensus::Drop('d', 0, "skipped: zero indices or instances");
+	if (args.index_count == 0 || args.instance_count == 0 ||
+	    IsAbsurdDraw(args.index_count, args.instance_count, "DrawIndex")) {
+		PassCensus::Drop('d', 0, "skipped: zero indices, instances, or absurd draw");
 		return;
 	}
 	// KYTY_CONT_KERNEL (above ExecutePreparedDraw).
@@ -9417,8 +9432,9 @@ void RenderExecutor::DrawAuto(uint64_t submit_id, CommandBuffer& buffer, const D
 	// KYTY_DRAW_RUN: only a draw that records through the eligible path seeds the next continuation.
 	BeginDrawRun();
 	CommitStats::StepMark(CommitStats::Step::BeginRun);
-	if (args.vertex_count == 0 || args.instance_count == 0) {
-		PassCensus::Drop('d', 0, "skipped: zero vertices or instances");
+	if (args.vertex_count == 0 || args.instance_count == 0 ||
+	    IsAbsurdDraw(args.vertex_count, args.instance_count, "DrawIndexAuto")) {
+		PassCensus::Drop('d', 0, "skipped: zero vertices, instances, or absurd draw");
 		return;
 	}
 

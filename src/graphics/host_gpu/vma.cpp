@@ -107,6 +107,41 @@ bool MemoryAllocationFailure(vk::Result result) {
 	       result == vk::Result::eErrorFragmentedPool;
 }
 
+static int64_t VramSteadyNowNs() {
+	return std::chrono::duration_cast<std::chrono::nanoseconds>(
+	           std::chrono::steady_clock::now().time_since_epoch())
+	    .count();
+}
+
+static std::atomic<int64_t>  g_vram_image_cooldown_until_ns {0};
+static std::atomic<uint64_t> g_vram_image_cooldown_min_bytes {UINT64_MAX};
+
+static bool InVramImageCooldown(uint64_t bytes) {
+	if (!ImageSystemMemoryFallbackEnabled()) {
+		return false;
+	}
+	const int64_t until = g_vram_image_cooldown_until_ns.load(std::memory_order_relaxed);
+	if (until == 0 || VramSteadyNowNs() >= until) {
+		return false;
+	}
+	return bytes >= g_vram_image_cooldown_min_bytes.load(std::memory_order_relaxed);
+}
+
+static void RecordVramImageCooldown(uint64_t bytes) {
+	constexpr int64_t kCooldownNs = 250ll * 1000ll * 1000ll;
+	const int64_t now = VramSteadyNowNs();
+	const int64_t prev_until = g_vram_image_cooldown_until_ns.load(std::memory_order_relaxed);
+	if (now >= prev_until) {
+		g_vram_image_cooldown_min_bytes.store(bytes, std::memory_order_relaxed);
+	} else {
+		uint64_t current = g_vram_image_cooldown_min_bytes.load(std::memory_order_relaxed);
+		while (bytes < current && !g_vram_image_cooldown_min_bytes.compare_exchange_weak(
+		                              current, bytes, std::memory_order_relaxed)) {
+		}
+	}
+	g_vram_image_cooldown_until_ns.store(now + kCooldownNs, std::memory_order_relaxed);
+}
+
 static int64_t DebugFailCount(const char* name) {
 	const auto* value = std::getenv(name);
 	return value != nullptr ? std::strtoll(value, nullptr, 10) : 0;
@@ -649,6 +684,10 @@ bool GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_le
 	requirements.memoryTypeBits = state.memory_type_bits;
 	VmaAllocationCreateInfo create {};
 	create.requiredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+	if (InVramImageCooldown(bytes)) {
+		create.requiredFlags = 0;
+		create.preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+	}
 	// Respect the reported heap budget before growing sparse image allocations.
 	if (CanReportMemoryUsage() && ImageSystemMemoryFallbackEnabled()) {
 		create.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT;
@@ -683,6 +722,7 @@ bool GraphicContext::BindSparseImageLevels(VulkanImage& image, uint32_t first_le
 			}
 		}
 		if (MemoryAllocationFailure(result) && ImageSystemMemoryFallbackEnabled()) {
+			RecordVramImageCooldown(bytes);
 			create.requiredFlags = 0;
 			create.preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 			result = allocate();
@@ -1062,8 +1102,16 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
 	}
 	const bool pool_hit = image.image != nullptr;
 	if (image.image == nullptr) {
+		const uint64_t est_image_bytes =
+		    static_cast<uint64_t>(image_info.extent.width) * image_info.extent.height *
+		    std::max<uint32_t>(1u, image_info.extent.depth) *
+		    std::max<uint32_t>(1u, image_info.arrayLayers) * 4ull;
 		VmaAllocationCreateInfo alloc_info {};
 		alloc_info.requiredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+		if (InVramImageCooldown(est_image_bytes)) {
+			alloc_info.requiredFlags = 0;
+			alloc_info.preferredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+		}
 		// Try to stay within the reported heap budget before allowing OS paging.
 		if (CanReportMemoryUsage() && ImageSystemMemoryFallbackEnabled()) {
 			alloc_info.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT;
@@ -1096,10 +1144,7 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
 		}
 		if (MemoryAllocationFailure(result) && relieve_memory_pressure) {
 			const uint64_t approx_bytes = std::max<uint64_t>(
-			    64ull * 1024ull * 1024ull,
-			    static_cast<uint64_t>(image_info.extent.width) * image_info.extent.height *
-			        std::max<uint32_t>(1u, image_info.extent.depth) *
-			        std::max<uint32_t>(1u, image_info.arrayLayers) * 4ull);
+			    64ull * 1024ull * 1024ull, est_image_bytes);
 			if (relieve_memory_pressure(approx_bytes) != 0) {
 				ReleaseRetainedMemory();
 				FlushImageGraveyard();
@@ -1112,6 +1157,7 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
 			result = allocate();
 		}
 		if (MemoryAllocationFailure(result) && ImageSystemMemoryFallbackEnabled()) {
+			RecordVramImageCooldown(est_image_bytes);
 			// From chenxiao07/KytyPS5 86910c0d2: out of video memory, the image goes to any memory
 			// type the driver allows for it (NVIDIA: system memory for optimal images). Slower to
 			// sample, but the game goes on instead of ending at "failed to create image".
