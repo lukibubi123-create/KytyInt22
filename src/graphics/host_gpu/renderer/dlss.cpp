@@ -68,11 +68,17 @@ Api               g_api {};
 VkDevice          g_device       = nullptr;
 Parameter*        g_capabilities = nullptr;
 Parameter*        g_parameters   = nullptr;
-Feature*          g_game_feature = nullptr;
-uint32_t          g_game_in_width = 0, g_game_in_height = 0;
-uint32_t          g_game_out_width = 0, g_game_out_height = 0;
-int               g_game_quality = -1;
-bool              g_game_depth_inverted = false;
+struct GameFeatureEntry {
+	Feature* feature = nullptr;
+	uint32_t input_width = 0, input_height = 0;
+	uint32_t output_width = 0, output_height = 0;
+	int quality = -1;
+	bool depth_inverted = false;
+	uint32_t last_frame = 0;
+};
+// Astro Bot may invoke this shader for multiple output surfaces in one frame. Keep each NGX
+// feature alive: evicting/recreating a different size can release a feature still in flight.
+std::array<GameFeatureEntry, 8> g_game_features {};
 
 bool Succeeded(Result result) {
 	return (static_cast<uint32_t>(result) & 0xfff00000u) != 0xbad00000u;
@@ -325,12 +331,14 @@ void Init(const GraphicContext& graphics, PFN_vkGetInstanceProcAddr get_instance
 }
 
 void Shutdown() {
-	if (g_game_feature != nullptr && g_api.release != nullptr) {
-		g_api.release(g_game_feature);
-		g_game_feature = nullptr;
+	if (g_api.release != nullptr) {
+		for (auto& entry: g_game_features) {
+			if (entry.feature != nullptr) {
+				g_api.release(entry.feature);
+				entry = {};
+			}
+		}
 	}
-	g_game_in_width = g_game_in_height = g_game_out_width = g_game_out_height = 0;
-	g_game_quality = -1;
 	if (g_parameters != nullptr) {
 		g_api.destroy(g_parameters);
 		g_parameters = nullptr;
@@ -384,19 +392,25 @@ void ReleaseFeature(Feature* feature) {
 
 bool EvaluateGame(vk::CommandBuffer command, uint32_t input_width, uint32_t input_height,
                   uint32_t output_width, uint32_t output_height, int quality, bool depth_inverted,
-                  const VulkanResource& color, const VulkanResource& depth,
+                  uint32_t frame, const VulkanResource& color, const VulkanResource& depth,
                   const VulkanResource& motion, const VulkanResource& output, float jitter_x,
-                  float jitter_y, float motion_scale_x, float motion_scale_y, bool reset) {
+                  float jitter_y, float motion_scale_x, float motion_scale_y) {
 	if (g_device == nullptr || g_parameters == nullptr) {
 		return false;
 	}
-	if (g_game_feature == nullptr || g_game_in_width != input_width ||
-	    g_game_in_height != input_height || g_game_out_width != output_width ||
-	    g_game_out_height != output_height || g_game_quality != quality ||
-	    g_game_depth_inverted != depth_inverted) {
-		if (g_game_feature != nullptr) {
-			g_api.release(g_game_feature);
-			g_game_feature = nullptr;
+	const auto matches = [&](const GameFeatureEntry& entry) {
+		return entry.feature != nullptr && entry.input_width == input_width &&
+		       entry.input_height == input_height && entry.output_width == output_width &&
+		       entry.output_height == output_height && entry.quality == quality &&
+		       entry.depth_inverted == depth_inverted;
+	};
+	auto it = std::find_if(g_game_features.begin(), g_game_features.end(), matches);
+	if (it == g_game_features.end()) {
+		it = std::find_if(g_game_features.begin(), g_game_features.end(),
+		                  [](const auto& entry) { return entry.feature == nullptr; });
+		if (it == g_game_features.end()) {
+			Warn("more than eight Astro Bot DLSS size/quality combinations; refusing to evict a feature");
+			return false;
 		}
 		int mode = 2;
 		switch (quality) {
@@ -417,23 +431,26 @@ bool EvaluateGame(vk::CommandBuffer command, uint32_t input_width, uint32_t inpu
 		g_parameters->Set("DLSS.Feature.Create.Flags", flags);
 		g_parameters->Set("DLSS.Enable.Output.Subrects", 0);
 		const auto result = g_api.create(g_device, static_cast<VkCommandBuffer>(command),
-		                                 SUPER_SAMPLING, g_parameters, &g_game_feature);
-		if (!Succeeded(result) || g_game_feature == nullptr) {
+		                                 SUPER_SAMPLING, g_parameters, &it->feature);
+		if (!Succeeded(result) || it->feature == nullptr) {
 			Warn(fmt::format("creating Astro Bot DLSS feature failed (0x{:08x})",
 			                 static_cast<uint32_t>(result)));
-			g_game_feature = nullptr;
+			it->feature = nullptr;
 			return false;
 		}
-		g_game_in_width = input_width;
-		g_game_in_height = input_height;
-		g_game_out_width = output_width;
-		g_game_out_height = output_height;
-		g_game_quality = quality;
-		g_game_depth_inverted = depth_inverted;
+		it->input_width = input_width;
+		it->input_height = input_height;
+		it->output_width = output_width;
+		it->output_height = output_height;
+		it->quality = quality;
+		it->depth_inverted = depth_inverted;
+		it->last_frame = 0;
 		Log::WriteToConsoleAndLog(fmt::format(
-		    "DLSS: Astro Bot temporal pass hooked, {}x{} -> {}x{} (quality {})\n",
-		    input_width, input_height, output_width, output_height, quality));
+		    "DLSS: Astro Bot feature cached, {}x{} -> {}x{} (quality {}, slot {})\\n",
+		    input_width, input_height, output_width, output_height, quality,
+		    static_cast<size_t>(it - g_game_features.begin())));
 	}
+	const bool reset = it->last_frame != 0 && frame != it->last_frame + 1u;
 	g_parameters->Set("Color", const_cast<VulkanResource*>(&color));
 	g_parameters->Set("Depth", const_cast<VulkanResource*>(&depth));
 	g_parameters->Set("MotionVectors", const_cast<VulkanResource*>(&motion));
@@ -451,13 +468,14 @@ bool EvaluateGame(vk::CommandBuffer command, uint32_t input_width, uint32_t inpu
 	g_parameters->Set("DLSS.Input.Depth.Subrect.Base.Y", 0u);
 	g_parameters->Set("DLSS.Input.MV.Subrect.Base.X", 0u);
 	g_parameters->Set("DLSS.Input.MV.Subrect.Base.Y", 0u);
-	const auto result = g_api.evaluate(static_cast<VkCommandBuffer>(command), g_game_feature,
+	const auto result = g_api.evaluate(static_cast<VkCommandBuffer>(command), it->feature,
 	                                   g_parameters, nullptr);
 	if (!Succeeded(result)) {
 		Warn(fmt::format("Astro Bot DLSS evaluation failed (0x{:08x})",
 		                 static_cast<uint32_t>(result)));
 		return false;
 	}
+	it->last_frame = frame;
 	return true;
 }
 
