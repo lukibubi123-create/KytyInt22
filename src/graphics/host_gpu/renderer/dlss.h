@@ -117,10 +117,11 @@ void Load();
 // Evaluates the game's temporal upscale pass with DLSS SR; resources are image-view wrappers.
 [[nodiscard]] bool EvaluateGame(vk::CommandBuffer command, uint32_t input_width, uint32_t input_height,
                                 uint32_t output_width, uint32_t output_height, int quality,
-                                bool depth_inverted, const VulkanResource& color,
-                                const VulkanResource& depth, const VulkanResource& motion,
-                                const VulkanResource& output, float jitter_x, float jitter_y,
-                                float motion_scale_x, float motion_scale_y, bool reset);
+                                bool depth_inverted, uint32_t frame,
+                                const VulkanResource& color, const VulkanResource& depth,
+                                const VulkanResource& motion, const VulkanResource& output,
+                                float jitter_x, float jitter_y, float motion_scale_x,
+                                float motion_scale_y);
 // Adds the instance or device extensions DLSS needs that `available` has.
 void AppendExtensions(std::vector<const char*>&                   out,
                       const std::vector<vk::ExtensionProperties>& available, bool device);
