@@ -24,6 +24,9 @@
 #include "graphics/guest_gpu/tile.h"
 #include "graphics/host_gpu/graphicContext.h"
 #include "graphics/host_gpu/renderer/cache/streamBuffer.h"
+#include "graphics/host_gpu/renderer/cache/textureCache.h"
+#include "graphics/host_gpu/renderer/commandScheduler.h"
+#include "graphics/host_gpu/renderer/image/image.h"
 #include "graphics/host_gpu/renderer/colorRenderTarget.h"
 #include "graphics/host_gpu/renderer/cpCommit.h"
 #include "graphics/host_gpu/renderer/debug.h"
@@ -6872,6 +6875,165 @@ static bool ListResetEnabled() {
 	static constinit Common::StaticOnce<std::remove_cvref_t<decltype(enabled_init())>> enabled_once;
 	const bool& enabled = enabled_once.Get(enabled_init);
 	return enabled;
+}
+
+
+namespace {
+struct DlssTargetPair {
+	ImageId color;
+	ImageId depth;
+};
+struct DlssHookState {
+	uint64_t pass_hash = 0x2936e5eca99d75e7ull;
+	float jitter_sign = 1.0f;
+	bool depth_inverted = true;
+	int quality = 0;
+	std::array<DlssTargetPair, 16> depth_pairs {};
+	uint32_t depth_next = 0;
+	uint32_t last_frame = 0;
+};
+DlssHookState& DlssHook() {
+	static DlssHookState state = [] {
+		DlssHookState s;
+		if (const char* v = std::getenv("ASTROHYBRID_DLSS_PASS")) s.pass_hash = std::strtoull(v, nullptr, 16);
+		if (const char* v = std::getenv("ASTROHYBRID_DLSS_JITTER_SIGN")) s.jitter_sign = std::strtof(v, nullptr) < 0 ? -1.0f : 1.0f;
+		if (const char* v = std::getenv("ASTROHYBRID_DLSS_DEPTH_INVERTED")) s.depth_inverted = std::strcmp(v, "0") != 0;
+		if (const char* v = std::getenv("ASTROHYBRID_DLSS_QUALITY")) {
+			s.quality = std::strcmp(v, "balanced") == 0 ? 1 :
+			            std::strcmp(v, "performance") == 0 ? 2 :
+			            std::strcmp(v, "dlaa") == 0 ? 3 : 0;
+		}
+		return s;
+	}();
+	return state;
+}
+} // namespace
+
+void RenderExecutor::NoteDlssTargets(std::span<const RenderColorInfo> colors, ImageId depth) {
+	if (!depth) return;
+	auto& state = DlssHook();
+	for (const auto& color: colors) {
+		if (!color.image_id) continue;
+		auto it = std::find_if(state.depth_pairs.begin(), state.depth_pairs.end(),
+		                       [&](const auto& pair) { return pair.color == color.image_id; });
+		if (it != state.depth_pairs.end()) {
+			it->depth = depth;
+		} else {
+			state.depth_pairs[state.depth_next] = {color.image_id, depth};
+			state.depth_next = (state.depth_next + 1u) % state.depth_pairs.size();
+		}
+	}
+}
+
+bool RenderExecutor::TryDlssUpscale(CommandBuffer& buffer, PreparedBindings& pixel, ImageId output_id) {
+	if (pixel.runtime == nullptr || !*pixel.runtime ||
+	    pixel.runtime->program->shader_hash != DlssHook().pass_hash) return false;
+	auto& state = DlssHook();
+	if (pixel.images.size() < 2 || !output_id || pixel.buffer_sources.empty() ||
+	    pixel.buffer_sources[0].address == 0 || pixel.buffer_sources[0].size < 56) return false;
+
+	const auto* constants = reinterpret_cast<const uint32_t*>(pixel.buffer_sources[0].address);
+	float jitter_uv[2] {};
+	std::memcpy(jitter_uv, constants, sizeof(jitter_uv));
+	const uint32_t output_width = constants[4], output_height = constants[5];
+	const uint32_t input_width = constants[6], input_height = constants[7];
+	const uint32_t frame = constants[11];
+	if (constants[13] == 0 || input_width == 0 || input_height == 0 ||
+	    output_width == 0 || output_height == 0) return false;
+
+	auto& cache = m_context.GetTextureCache();
+	const ImageId motion_id = pixel.images[0].image_id;
+	const ImageId color_id = pixel.images[1].image_id;
+	ImageId depth_id {};
+	for (const auto& pair: state.depth_pairs) {
+		if (pair.color == motion_id) { depth_id = pair.depth; break; }
+	}
+	auto* motion_ptr = cache.TryGetImage(motion_id);
+	auto* color_ptr = cache.TryGetImage(color_id);
+	auto* depth_ptr = cache.TryGetImage(depth_id);
+	auto* output_ptr = cache.TryGetImage(output_id);
+	if (motion_ptr == nullptr || color_ptr == nullptr || depth_ptr == nullptr || output_ptr == nullptr)
+		return false;
+	auto& motion = *motion_ptr;
+	auto& color = *color_ptr;
+	auto& depth = *depth_ptr;
+	auto& output = *output_ptr;
+	const auto same_size = [](const Image& image, uint32_t width, uint32_t height) {
+		return image.info.extent.width == width && image.info.extent.height == height &&
+		       image.backing.image != nullptr && image.info.samples == 1;
+	};
+	if (!same_size(motion, input_width, input_height) ||
+	    !same_size(color, input_width, input_height) ||
+	    !same_size(depth, input_width, input_height) ||
+	    !same_size(output, output_width, output_height) || !depth.info.IsDepth() ||
+	    !(output.backing.usage & vk::ImageUsageFlagBits::eStorage)) return false;
+
+	auto& graphics = m_context.GetGraphics();
+	buffer.EndRendering();
+	const auto command = buffer.Handle();
+	std::array<vk::ImageView, 4> views {};
+	const auto make_view = [&](const Image& image, vk::ImageAspectFlags aspect) {
+		vk::ImageViewCreateInfo info {};
+		info.image = image.backing.image;
+		info.viewType = vk::ImageViewType::e2D;
+		info.format = image.backing.format;
+		info.subresourceRange = vk::ImageSubresourceRange {aspect, 0, 1, 0, 1};
+		vk::ImageView view {};
+		if (graphics.device.createImageView(&info, nullptr, &view) != vk::Result::eSuccess)
+			return vk::ImageView {};
+		return view;
+	};
+	views[0] = make_view(color, vk::ImageAspectFlagBits::eColor);
+	views[1] = make_view(motion, vk::ImageAspectFlagBits::eColor);
+	views[2] = make_view(depth, vk::ImageAspectFlagBits::eDepth);
+	views[3] = make_view(output, vk::ImageAspectFlagBits::eColor);
+	if (std::ranges::any_of(views, [](vk::ImageView view) { return !view; })) {
+		for (auto view: views) if (view) graphics.device.destroyImageView(view);
+		buffer.ForgetBoundState();
+		return false;
+	}
+	const auto make_resource = [](const Image& image, vk::ImageView view,
+	                              vk::ImageAspectFlags aspect, bool write) {
+		VulkanResource resource {};
+		resource.type = 0;
+		resource.resource.image_view.image_view = view;
+		resource.resource.image_view.image = image.backing.image;
+		resource.resource.image_view.subresource_range = VkImageSubresourceRange {
+		    static_cast<VkImageAspectFlags>(aspect), 0, 1, 0, 1};
+		resource.resource.image_view.format = static_cast<VkFormat>(image.backing.format);
+		resource.resource.image_view.width = image.info.extent.width;
+		resource.resource.image_view.height = image.info.extent.height;
+		resource.read_write = write;
+		return resource;
+	};
+	auto color_resource = make_resource(color, views[0], vk::ImageAspectFlagBits::eColor, false);
+	auto motion_resource = make_resource(motion, views[1], vk::ImageAspectFlagBits::eColor, false);
+	auto depth_resource = make_resource(depth, views[2], vk::ImageAspectFlagBits::eDepth, false);
+	auto output_resource = make_resource(output, views[3], vk::ImageAspectFlagBits::eColor, true);
+
+	motion.Transit(vk::ImageLayout::eShaderReadOnlyOptimal, vk::AccessFlagBits2::eShaderSampledRead, {}, command);
+	color.Transit(vk::ImageLayout::eShaderReadOnlyOptimal, vk::AccessFlagBits2::eShaderSampledRead, {}, command);
+	depth.Transit(vk::ImageLayout::eShaderReadOnlyOptimal, vk::AccessFlagBits2::eShaderSampledRead, {}, command);
+	output.Transit(vk::ImageLayout::eGeneral,
+	               vk::AccessFlagBits2::eShaderStorageRead | vk::AccessFlagBits2::eShaderStorageWrite, {},
+	               command);
+
+	const float jitter_x = state.jitter_sign * jitter_uv[0] * static_cast<float>(input_width);
+	const float jitter_y = state.jitter_sign * jitter_uv[1] * static_cast<float>(input_height);
+	const bool reset = state.last_frame != 0 && frame != state.last_frame + 1u;
+	const bool evaluated = Dlss::EvaluateGame(
+	    command, input_width, input_height, output_width, output_height, state.quality,
+	    state.depth_inverted, color_resource, depth_resource, motion_resource, output_resource,
+	    jitter_x, jitter_y, -static_cast<float>(input_width), -static_cast<float>(input_height), reset);
+	buffer.ForgetBoundState();
+	m_context.GetCommandScheduler().DeferOperation([device = graphics.device, views] {
+		for (const auto view: views) if (view) device.destroyImageView(view);
+	});
+	if (!evaluated) return false;
+	state.last_frame = frame;
+	output.NoteContentWrite();
+	cache.CommitGpuWrite(output);
+	return true;
 }
 
 void RenderExecutor::ExecutePreparedDraw(uint64_t submit_id, CommandBuffer& buffer,
