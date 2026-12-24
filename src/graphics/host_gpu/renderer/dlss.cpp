@@ -446,7 +446,7 @@ bool EvaluateGame(vk::CommandBuffer command, uint32_t input_width, uint32_t inpu
 		it->depth_inverted = depth_inverted;
 		it->last_frame = 0;
 		Log::WriteToConsoleAndLog(fmt::format(
-		    "DLSS: Astro Bot feature cached, {}x{} -> {}x{} (quality {}, slot {})\\n",
+		    "DLSS: Astro Bot feature cached, {}x{} -> {}x{} (quality {}, slot {})\n",
 		    input_width, input_height, output_width, output_height, quality,
 		    static_cast<size_t>(it - g_game_features.begin())));
 	}
