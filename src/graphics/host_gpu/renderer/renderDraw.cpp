@@ -6890,7 +6890,6 @@ struct DlssHookState {
 	int quality = 0;
 	std::array<DlssTargetPair, 16> depth_pairs {};
 	uint32_t depth_next = 0;
-	uint32_t last_frame = 0;
 };
 DlssHookState& DlssHook() {
 	static DlssHookState state = [] {
@@ -7015,14 +7014,12 @@ bool RenderExecutor::TryDlssUpscale(CommandBuffer& buffer, PreparedBindings& pix
 
 	const float jitter_x = state.jitter_sign * jitter_uv[0] * static_cast<float>(input_width);
 	const float jitter_y = state.jitter_sign * jitter_uv[1] * static_cast<float>(input_height);
-	const bool reset = state.last_frame != 0 && frame != state.last_frame + 1u;
 	const bool evaluated = Dlss::EvaluateGame(
 	    command, input_width, input_height, output_width, output_height, state.quality,
-	    state.depth_inverted, color_resource, depth_resource, motion_resource, output_resource,
-	    jitter_x, jitter_y, -static_cast<float>(input_width), -static_cast<float>(input_height), reset);
+	    state.depth_inverted, frame, color_resource, depth_resource, motion_resource, output_resource,
+	    jitter_x, jitter_y, -static_cast<float>(input_width), -static_cast<float>(input_height));
 	buffer.ForgetBoundState();
 	if (!evaluated) return false;
-	state.last_frame = frame;
 	output.NoteContentWrite();
 	cache.CommitGpuWrite(output);
 	return true;
