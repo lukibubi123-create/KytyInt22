@@ -1360,6 +1360,32 @@ static void StopHostPad(SDL_Gamepad* pad) {
 	SetHostPadLED(pad, 0, 0, 0);
 }
 
+
+/*
+ * The launcher supplies these values for host pads. Keep the DualSense on its
+ * dedicated haptics path; this scaling is for ordinary SDL gamepad rumble.
+ */
+static uint16_t HostRumble(int id, uint8_t motor) {
+	static const int scale = [] {
+		const char* value = std::getenv("ASTROHYBRID_RUMBLE_SCALE");
+		return value != nullptr ? std::clamp(std::atoi(value), 0, 200) : 100;
+	}();
+	static const int floor = [] {
+		const char* value = std::getenv("ASTROHYBRID_RUMBLE_SWITCH_FLOOR");
+		return value != nullptr ? std::clamp(std::atoi(value), 0, 255) : 0;
+	}();
+	if (motor == 0) {
+		return 0;
+	}
+	int value = motor * scale / 100;
+	const auto type = SDL_GetGamepadTypeForID(static_cast<SDL_JoystickID>(id));
+	if (floor > 0 && type >= SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO &&
+	    type <= SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR) {
+		value = std::max(value, floor);
+	}
+	return static_cast<uint16_t>(std::clamp(value, 0, 255) * 0x101);
+}
+
 void GameController::SetVibration(uint8_t large_motor, uint8_t small_motor) {
 	Common::LockGuard lock(m_mutex);
 	m_vibration       = {large_motor, small_motor};
@@ -1389,8 +1415,12 @@ void GameController::ApplyVibration() {
 		return;
 	}
 
-	const auto large = static_cast<uint16_t>(large_motor * 0x101U);
-	const auto small = static_cast<uint16_t>(small_motor * 0x101U);
+	const bool is_dualsense =
+	    SDL_GetGamepadTypeForID(static_cast<SDL_JoystickID>(m_active_id)) == SDL_GAMEPAD_TYPE_PS5;
+	const auto large = is_dualsense ? static_cast<uint16_t>(large_motor * 0x101U)
+	                                : HostRumble(m_active_id, large_motor);
+	const auto small = is_dualsense ? static_cast<uint16_t>(small_motor * 0x101U)
+	                                : HostRumble(m_active_id, small_motor);
 	if (!SDL_RumbleGamepad(pad, large, small, duration)) {
 		LOGF("\t rumble failed: %s\n", SDL_GetError());
 	}
@@ -1608,6 +1638,114 @@ static void RefreshPlayers() {
 	}
 }
 
+
+/*
+ * ASTROHYBRID_PAD_PREFER: unset = existing assignment order; "auto" = last
+ * connected/pressed pad becomes player 1; or prefer ps/xbox/switch/generic.
+ */
+enum class PadFamily { PlayStation, Xbox, Switch, Generic };
+
+static PadFamily FamilyOf(int id) {
+	switch (SDL_GetGamepadTypeForID(static_cast<SDL_JoystickID>(id))) {
+		case SDL_GAMEPAD_TYPE_PS3:
+		case SDL_GAMEPAD_TYPE_PS4:
+		case SDL_GAMEPAD_TYPE_PS5: return PadFamily::PlayStation;
+		case SDL_GAMEPAD_TYPE_XBOX360:
+		case SDL_GAMEPAD_TYPE_XBOXONE: return PadFamily::Xbox;
+		case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+		case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+		case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+		case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: return PadFamily::Switch;
+		default: return PadFamily::Generic;
+	}
+}
+
+static int PadPreference() {
+	static const int mode = [] {
+		const char* value = std::getenv("ASTROHYBRID_PAD_PREFER");
+		if (value == nullptr || value[0] == 0) {
+			return -1;
+		}
+		const std::string_view v(value);
+		if (v == "ps" || v == "ps5") return 1 + static_cast<int>(PadFamily::PlayStation);
+		if (v == "xbox") return 1 + static_cast<int>(PadFamily::Xbox);
+		if (v == "switch") return 1 + static_cast<int>(PadFamily::Switch);
+		if (v == "generic") return 1 + static_cast<int>(PadFamily::Generic);
+		return 0;
+	}();
+	return mode;
+}
+
+static const char* FamilyName(PadFamily family) {
+	switch (family) {
+		case PadFamily::PlayStation: return "PlayStation";
+		case PadFamily::Xbox: return "Xbox";
+		case PadFamily::Switch: return "Switch";
+		default: return "generic";
+	}
+}
+
+static void LogPad(int id) {
+	auto* pad = SDL_GetGamepadFromID(static_cast<SDL_JoystickID>(id));
+	if (pad == nullptr) return;
+	const auto props = SDL_GetGamepadProperties(pad);
+	std::fprintf(stderr,
+	             "[astrohybrid 0] controller %d: '%s' (%s, type %s, %04x:%04x), rumble %s, motion %s\\n", id,
+	             SDL_GetGamepadName(pad), FamilyName(FamilyOf(id)),
+	             SDL_GetGamepadStringForType(SDL_GetGamepadType(pad)), SDL_GetGamepadVendor(pad),
+	             SDL_GetGamepadProduct(pad),
+	             SDL_GetBooleanProperty(props, SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN, false) ? "yes" : "no",
+	             SDL_GamepadHasSensor(pad, SDL_SENSOR_GYRO) ? "yes" : "no (Back/View toggles right-stick tilt)");
+	std::fflush(stderr);
+}
+
+// Caller holds g_router_mutex.
+static bool MakePlayerOne(int id) {
+	if (g_keyboard_player == 1) return false;
+	auto self = std::find_if(g_pad_players.begin(), g_pad_players.end(),
+	                         [id](const auto& pad) { return pad.first == id; });
+	if (self == g_pad_players.end() || self->second == 0) return false;
+	auto owner = std::find_if(g_pad_players.begin(), g_pad_players.end(),
+	                          [](const auto& pad) { return pad.second == 0; });
+	if (owner != g_pad_players.end()) owner->second = self->second;
+	self->second = 0;
+	RefreshPlayers();
+	std::fprintf(stderr, "[astrohybrid 0] controller %d is player 1 now\\n", id);
+	std::fflush(stderr);
+	if (FamilyOf(id) != PadFamily::PlayStation) {
+		if (auto* pad = SDL_GetGamepadFromID(static_cast<SDL_JoystickID>(id))) {
+			(void)SDL_RumbleGamepad(pad, 0x6000, 0x6000, 150);
+		}
+	}
+	return true;
+}
+
+// Caller holds g_router_mutex.
+static bool PreferredPadConnected(PadFamily family) {
+	return std::any_of(g_pad_players.begin(), g_pad_players.end(),
+	                   [family](const auto& pad) { return FamilyOf(pad.first) == family; });
+}
+
+// Caller holds g_router_mutex. A pad was connected or pressed.
+static void FollowPad(int id, bool connected) {
+	const int mode = PadPreference();
+	if (mode < 0 || id == HOST_INPUT_CONTROLLER_ID) return;
+	if (mode == 0) {
+		(void)MakePlayerOne(id);
+		return;
+	}
+	const auto preferred = static_cast<PadFamily>(mode - 1);
+	if (FamilyOf(id) == preferred || (!connected && !PreferredPadConnected(preferred))) {
+		(void)MakePlayerOne(id);
+	}
+}
+
+void PadPressed(int id) {
+	if (PadPreference() < 0) return;
+	Common::LockGuard lock(g_router_mutex);
+	FollowPad(id, false);
+}
+
 void Connect(int id) {
 	// KYTY_HOST_INPUT_ONLY=1: real pads are ignored; the host keyboard/mouse input drives player 1.
 	if (HostInputOnly() && id != HOST_INPUT_CONTROLLER_ID) {
@@ -1620,6 +1758,10 @@ void Connect(int id) {
 	}
 	g_pad_players.emplace_back(id, -1);
 	RefreshPlayers();
+	if (PadPreference() >= 0) {
+		LogPad(id);
+		FollowPad(id, true);
+	}
 }
 
 void Disconnect(int id) {
