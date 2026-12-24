@@ -68,6 +68,11 @@ Api               g_api {};
 VkDevice          g_device       = nullptr;
 Parameter*        g_capabilities = nullptr;
 Parameter*        g_parameters   = nullptr;
+Feature*          g_game_feature = nullptr;
+uint32_t          g_game_in_width = 0, g_game_in_height = 0;
+uint32_t          g_game_out_width = 0, g_game_out_height = 0;
+int               g_game_quality = -1;
+bool              g_game_depth_inverted = false;
 
 bool Succeeded(Result result) {
 	return (static_cast<uint32_t>(result) & 0xfff00000u) != 0xbad00000u;
@@ -105,6 +110,11 @@ bool Bind(Function& function, const char* name) {
 }
 
 } // namespace
+
+bool Requested() {
+	const char* value = std::getenv("ASTROHYBRID_DLSS");
+	return value != nullptr && std::strcmp(value, "1") == 0;
+}
 
 bool Accepts(const Pssr::Request& request) {
 	ShaderTextureResource depth {}, motion {};
@@ -224,7 +234,7 @@ void SetEvaluation(Parameter& parameters, const Pssr::Request& request, Inputs& 
 }
 
 void Load() {
-	if (!Config::Ps5ProEnabled() || Config::GetDlssFolder().empty()) {
+	if (!Requested() && (!Config::Ps5ProEnabled() || Config::GetDlssFolder().empty())) {
 		return;
 	}
 	OpenCore();
@@ -271,11 +281,18 @@ void Init(const GraphicContext& graphics, PFN_vkGetInstanceProcAddr get_instance
 	if (g_module == nullptr) {
 		return;
 	}
-	// Static, since NGX may keep these pointers.
-	static const std::wstring      path = Config::GetDlssFolder().wstring();
+	// Static, since NGX may keep these pointers. ASTROHYBRID_DLSS_PATH overrides the
+	// Pro-mode model folder; an empty path lets NGX use its normal application search path.
+	static const std::filesystem::path game_path = [] {
+		if (const char* value = std::getenv("ASTROHYBRID_DLSS_PATH"); value != nullptr && value[0] != '\\0') {
+			return std::filesystem::path(value);
+		}
+		return Config::GetDlssFolder();
+	}();
+	static const std::wstring      path = game_path.wstring();
 	static const wchar_t* const    paths[] {path.c_str()};
 	static const FeatureCommonInfo info {.paths = paths, .path_count = 1};
-	const auto                     folder = Common::PathToString(Config::GetDlssFolder());
+	const auto                     folder = Common::PathToString(game_path);
 	if (const auto result = g_api.init(
 	        PROJECT_ID, ENGINE_CUSTOM, "1.0", paths[0], static_cast<VkInstance>(graphics.instance),
 	        static_cast<VkPhysicalDevice>(graphics.physical_device),
@@ -308,6 +325,12 @@ void Init(const GraphicContext& graphics, PFN_vkGetInstanceProcAddr get_instance
 }
 
 void Shutdown() {
+	if (g_game_feature != nullptr && g_api.release != nullptr) {
+		g_api.release(g_game_feature);
+		g_game_feature = nullptr;
+	}
+	g_game_in_width = g_game_in_height = g_game_out_width = g_game_out_height = 0;
+	g_game_quality = -1;
 	if (g_parameters != nullptr) {
 		g_api.destroy(g_parameters);
 		g_parameters = nullptr;
@@ -357,5 +380,87 @@ bool Evaluate(vk::CommandBuffer command, const Feature* feature, const Pssr::Req
 void ReleaseFeature(Feature* feature) {
 	g_api.release(feature);
 }
+
+
+bool EvaluateGame(vk::CommandBuffer command, uint32_t input_width, uint32_t input_height,
+                  uint32_t output_width, uint32_t output_height, int quality, bool depth_inverted,
+                  const VulkanResource& color, const VulkanResource& depth,
+                  const VulkanResource& motion, const VulkanResource& output, float jitter_x,
+                  float jitter_y, float motion_scale_x, float motion_scale_y, bool reset) {
+	if (g_device == nullptr || g_parameters == nullptr) {
+		return false;
+	}
+	if (g_game_feature == nullptr || g_game_in_width != input_width ||
+	    g_game_in_height != input_height || g_game_out_width != output_width ||
+	    g_game_out_height != output_height || g_game_quality != quality ||
+	    g_game_depth_inverted != depth_inverted) {
+		if (g_game_feature != nullptr) {
+			g_api.release(g_game_feature);
+			g_game_feature = nullptr;
+		}
+		int mode = 2;
+		switch (quality) {
+			case 1: mode = 1; break;
+			case 2: mode = 0; break;
+			case 3: mode = 5; break;
+			default: break;
+		}
+		int flags = IS_HDR | MV_LOW_RES | (1 << 2) | AUTO_EXPOSURE;
+		if (depth_inverted) flags |= DEPTH_INVERTED;
+		g_parameters->Set("CreationNodeMask", 1u);
+		g_parameters->Set("VisibilityNodeMask", 1u);
+		g_parameters->Set("Width", input_width);
+		g_parameters->Set("Height", input_height);
+		g_parameters->Set("OutWidth", output_width);
+		g_parameters->Set("OutHeight", output_height);
+		g_parameters->Set("PerfQualityValue", mode);
+		g_parameters->Set("DLSS.Feature.Create.Flags", flags);
+		g_parameters->Set("DLSS.Enable.Output.Subrects", 0);
+		const auto result = g_api.create(g_device, static_cast<VkCommandBuffer>(command),
+		                                 SUPER_SAMPLING, g_parameters, &g_game_feature);
+		if (!Succeeded(result) || g_game_feature == nullptr) {
+			Warn(fmt::format("creating Astro Bot DLSS feature failed (0x{:08x})",
+			                 static_cast<uint32_t>(result)));
+			g_game_feature = nullptr;
+			return false;
+		}
+		g_game_in_width = input_width;
+		g_game_in_height = input_height;
+		g_game_out_width = output_width;
+		g_game_out_height = output_height;
+		g_game_quality = quality;
+		g_game_depth_inverted = depth_inverted;
+		Log::WriteToConsoleAndLog(fmt::format(
+		    "DLSS: Astro Bot temporal pass hooked, {}x{} -> {}x{} (quality {})\n",
+		    input_width, input_height, output_width, output_height, quality));
+	}
+	g_parameters->Set("Color", const_cast<VulkanResource*>(&color));
+	g_parameters->Set("Depth", const_cast<VulkanResource*>(&depth));
+	g_parameters->Set("MotionVectors", const_cast<VulkanResource*>(&motion));
+	g_parameters->Set("Output", const_cast<VulkanResource*>(&output));
+	g_parameters->Set("Jitter.Offset.X", jitter_x);
+	g_parameters->Set("Jitter.Offset.Y", jitter_y);
+	g_parameters->Set("MV.Scale.X", motion_scale_x);
+	g_parameters->Set("MV.Scale.Y", motion_scale_y);
+	g_parameters->Set("Reset", reset ? 1 : 0);
+	g_parameters->Set("DLSS.Render.Subrect.Dimensions.Width", input_width);
+	g_parameters->Set("DLSS.Render.Subrect.Dimensions.Height", input_height);
+	g_parameters->Set("DLSS.Input.Color.Subrect.Base.X", 0u);
+	g_parameters->Set("DLSS.Input.Color.Subrect.Base.Y", 0u);
+	g_parameters->Set("DLSS.Input.Depth.Subrect.Base.X", 0u);
+	g_parameters->Set("DLSS.Input.Depth.Subrect.Base.Y", 0u);
+	g_parameters->Set("DLSS.Input.MV.Subrect.Base.X", 0u);
+	g_parameters->Set("DLSS.Input.MV.Subrect.Base.Y", 0u);
+	const auto result = g_api.evaluate(static_cast<VkCommandBuffer>(command), g_game_feature,
+	                                   g_parameters, nullptr);
+	if (!Succeeded(result)) {
+		Warn(fmt::format("Astro Bot DLSS evaluation failed (0x{:08x})",
+		                 static_cast<uint32_t>(result)));
+		return false;
+	}
+	return true;
+}
+
+
 
 } // namespace Libs::Graphics::Dlss
