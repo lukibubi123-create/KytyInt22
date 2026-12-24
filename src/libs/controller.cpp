@@ -1690,7 +1690,7 @@ static void LogPad(int id) {
 	if (pad == nullptr) return;
 	const auto props = SDL_GetGamepadProperties(pad);
 	std::fprintf(stderr,
-	             "[astrohybrid 0] controller %d: '%s' (%s, type %s, %04x:%04x), rumble %s, motion %s\\n", id,
+	             "[astrohybrid 0] controller %d: '%s' (%s, type %s, %04x:%04x), rumble %s, motion %s\n", id,
 	             SDL_GetGamepadName(pad), FamilyName(FamilyOf(id)),
 	             SDL_GetGamepadStringForType(SDL_GetGamepadType(pad)), SDL_GetGamepadVendor(pad),
 	             SDL_GetGamepadProduct(pad),
@@ -1710,7 +1710,7 @@ static bool MakePlayerOne(int id) {
 	if (owner != g_pad_players.end()) owner->second = self->second;
 	self->second = 0;
 	RefreshPlayers();
-	std::fprintf(stderr, "[astrohybrid 0] controller %d is player 1 now\\n", id);
+	std::fprintf(stderr, "[astrohybrid 0] controller %d is player 1 now\n", id);
 	std::fflush(stderr);
 	if (FamilyOf(id) != PadFamily::PlayStation) {
 		if (auto* pad = SDL_GetGamepadFromID(static_cast<SDL_JoystickID>(id))) {
