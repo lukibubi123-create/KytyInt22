@@ -1036,7 +1036,7 @@ Audio::Id Audio::AudioOutOpen(int type, uint32_t samples_num, uint32_t freq, For
 				            audio_out_port_type_name(type), samples_num,
 				            1000.0 * samples_num / freq, freq, port.channels_num);
 			}
-			if (type == AUDIO_OUT_PORT_TYPE_VIBRATION || type == AUDIO_OUT_PORT_TYPE_PADSPK) {
+			if (type == AUDIO_OUT_PORT_TYPE_PADSPK) {
 				port.haptics =
 				    Controller::DualSenseHaptics::Open(freq, type == AUDIO_OUT_PORT_TYPE_PADSPK);
 			}
@@ -1214,14 +1214,11 @@ uint32_t Audio::AudioOutOutputs(OutputParam* params, uint32_t num, bool blocking
 
 	for (uint32_t i = 0; i < num; i++) {
 		auto& port = m_out_ports[params[i].handle.GetId()];
-		// The DualSense speaker/vibration setting also scales a pad speaker port that falls back
+		// The DualSense speaker setting also scales a pad speaker port that falls back
 		// to the main output, so the speaker hotkey keeps working there.
-		const float gain =
-		    port.type == AUDIO_OUT_PORT_TYPE_PADSPK
-		        ? Controller::GetSettingScale(Controller::Setting::SpeakerVolume)
-		    : port.type == AUDIO_OUT_PORT_TYPE_VIBRATION
-		        ? Controller::GetSettingScale(Controller::Setting::VibrationIntensity)
-		        : 1.0f;
+		const float gain = port.type == AUDIO_OUT_PORT_TYPE_PADSPK
+		                       ? Controller::GetSettingScale(Controller::Setting::SpeakerVolume)
+		                       : 1.0f;
 
 		uint64_t controller_queued_us = 0;
 		bool controller_uses_bluetooth = false;
