@@ -251,7 +251,7 @@ static bool IsAbsurdDraw(uint32_t count, uint32_t instance_count, const char* ki
 	}
 	static std::atomic<uint32_t> logged {0};
 	if (logged.fetch_add(1, std::memory_order_relaxed) < 8) {
-		std::fprintf(stderr, "Kyty draw guard: dropped absurd %s (%u x %u = %llu invocations)\\n",
+		std::fprintf(stderr, "Kyty draw guard: dropped absurd %s (%u x %u = %llu invocations)\n",
 		             kind, count, instance_count, static_cast<unsigned long long>(invocations));
 	}
 	return true;
