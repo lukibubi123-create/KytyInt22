@@ -11554,17 +11554,14 @@ int TextureCache::VerifyGcFixRoundTrip(ImageId id) {
 	return differ == 0 ? 1 : 0;
 }
 
-bool TextureCache::IdleRetirable(const Image& image, uint64_t frame, uint64_t min_age) const {
-	// What the submission-age collector frees without a download: clean of GPU writes (the guest
-	// bytes or the buffer cache hold the contents, a later use recreates and refreshes it), and
-	// not a stencil association, a bound resource, a render target or a presentation surface.
-	// GPU-written images stay however long they go unused (chenxiao07/KytyPS5 45beec32a frees them
-	// after 600 flips): their native contents are the only copy of what the GPU rendered (guest
-	// memory holds older bytes; a tiled image has no download path, and KYTY_ALIAS_BYTES would only
-	// move the bytes into a cache buffer of the same size). An age says nothing about a later read:
-	// a probe or impostor rendered once and sampled minutes later would come back as stale guest
-	// bytes. Freeing them needs a download into guest memory first, not an age.
-	return image.registered && !image.depth_id && !image.IsGpuModified() && !image.bindless_pinned &&
+bool TextureCache::IdleRetirable(const Image& image, uint64_t frame, uint64_t min_age,
+                                 bool allow_stale_gpu) const {
+	// Normal collection only frees images whose contents can be reconstructed from guest memory.
+	// During emergency OOM relief, allow_stale_gpu permits eviction of very old GPU-written
+	// images: their native contents may be the only current copy, so this path is deliberately
+	// restricted to unbound, non-target images unused for at least 600 presented frames.
+	return image.registered && !image.depth_id &&
+	       (allow_stale_gpu || !image.IsGpuModified()) && !image.bindless_pinned &&
 	       !image.binding.is_bound && !image.binding.is_target && !image.usage.video_out &&
 	       frame - std::min(frame, image.frame_accessed_last) > min_age;
 }
@@ -11620,14 +11617,30 @@ uint64_t TextureCache::RelieveMemoryPressure(uint64_t bytes) {
 	if (!already_locked && !m_lock.try_lock()) {
 		return 0;
 	}
-	const auto freed = RetireUnusedImages(m_frame.load(std::memory_order_relaxed), 2, 4096, bytes);
+	const auto frame = m_frame.load(std::memory_order_relaxed);
+	uint64_t freed = RetireUnusedImages(frame, 2, 4096, bytes);
+	uint64_t stale_gpu_freed = 0;
+	if (freed < bytes) {
+		// Emergency OOM recovery only: clean images were insufficient. GPU-written contents
+		// can be the sole current copy, so require 600 unused frames and never evict pinned,
+		// bound, active-target, depth-associated or presentation images.
+		stale_gpu_freed = RetireUnusedImages(frame, 600, 256, bytes - freed, false, true);
+		freed += stale_gpu_freed;
+	}
 	if (!already_locked) {
 		m_lock.unlock();
 	}
 	if (freed != 0) {
 		static std::atomic<uint32_t> reported {0};
 		if (reported.fetch_add(1, std::memory_order_relaxed) < 16) {
-			std::printf("Kyty VRAM: evicted %" PRIu64 " MiB of unused images to make room\n", freed >> 20u);
+			if (stale_gpu_freed != 0) {
+				std::printf("Kyty VRAM: evicted %" PRIu64 " MiB of unused images (%" PRIu64
+				            " MiB stale GPU targets) to make room\n",
+				            freed >> 20u, stale_gpu_freed >> 20u);
+			} else {
+				std::printf("Kyty VRAM: evicted %" PRIu64 " MiB of unused images to make room\n",
+				            freed >> 20u);
+			}
 			std::fflush(stdout);
 		}
 	}
@@ -11648,7 +11661,7 @@ bool TextureCache::KeptIdlePool(const Image& image) const {
 }
 
 uint64_t TextureCache::RetireUnusedImages(uint64_t frame, uint64_t min_age, size_t max_count,
-                                          uint64_t enough, bool idle_pass) {
+                                          uint64_t enough, bool idle_pass, bool allow_stale_gpu) {
 	if (frame <= min_age) {
 		return 0;
 	}
@@ -11673,7 +11686,7 @@ uint64_t TextureCache::RetireUnusedImages(uint64_t frame, uint64_t min_age, size
 	// LRU head) are passed over, not counted as deletions.
 	m_lru_cache.ForEachItemBelow(limit_tick, [&](ImageId id) {
 		const auto* image = m_slot_images.try_get(id);
-		if (image != nullptr && IdleRetirable(*image, frame, min_age) &&
+		if (image != nullptr && IdleRetirable(*image, frame, min_age, allow_stale_gpu) &&
 		    !(idle_pass && KeptIdlePool(*image))) {
 			candidates[candidate_count++] = id;
 		}
@@ -11686,7 +11699,7 @@ uint64_t TextureCache::RetireUnusedImages(uint64_t frame, uint64_t min_age, size
 		}
 		// Freeing a depth image frees its stencil associations: check again.
 		const auto* image = m_slot_images.try_get(id);
-		if (image == nullptr || !IdleRetirable(*image, frame, min_age)) {
+		if (image == nullptr || !IdleRetirable(*image, frame, min_age, allow_stale_gpu)) {
 			continue;
 		}
 		freed += image->AccountedSize();
