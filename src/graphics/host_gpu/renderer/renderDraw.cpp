@@ -6994,7 +6994,7 @@ bool RenderExecutor::TryDlssUpscale(CommandBuffer& buffer, PreparedBindings& pix
 	}
 	const auto make_resource = [](const Image& image, vk::ImageView view,
 	                              vk::ImageAspectFlags aspect, bool write) {
-		VulkanResource resource {};
+		Dlss::VulkanResource resource {};
 		resource.type = 0;
 		resource.resource.image_view.image_view = view;
 		resource.resource.image_view.image = image.backing.image;
