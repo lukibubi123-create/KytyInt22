@@ -4,6 +4,7 @@
 #include "graphics/host_gpu/vulkanCommon.h"
 
 #include <cstdint>
+#include <vulkan/vulkan.h>
 #include <optional>
 #include <vector>
 
@@ -58,6 +59,25 @@ struct Resource {
 	uint8_t                 read_write;
 };
 
+// Minimal Vulkan NGX resource ABI (public NGX Vulkan interface layout); avoids a link-time SDK dependency.
+struct VulkanImageViewInfo {
+	VkImageView image_view;
+	VkImage image;
+	VkImageSubresourceRange subresource_range;
+	VkFormat format;
+	uint32_t width;
+	uint32_t height;
+};
+struct VulkanResource {
+	union {
+		VulkanImageViewInfo image_view;
+		struct { VkBuffer buffer; uint32_t size; } buffer;
+	} resource;
+	int32_t type = 0; // NVSDK_NGX_RESOURCE_VK_TYPE_VK_IMAGEVIEW
+	bool read_write = false;
+};
+static_assert(sizeof(VulkanResource) == 64);
+
 struct Inputs {
 	Resource  color;
 	Resource  depth;
@@ -91,8 +111,16 @@ struct Creation {
 void SetCreation(Parameter& parameters, const Creation& creation, uint32_t preset);
 void SetEvaluation(Parameter& parameters, const Pssr::Request& request, Inputs& inputs, bool reset);
 
-// Loads the driver's NGX library in Pro mode with a DLSS folder. Call before the instance.
+// Loads the driver's NGX library for PSSR or ASTROHYBRID_DLSS=1. Call before the instance.
 void Load();
+[[nodiscard]] bool Requested();
+// Evaluates the game's temporal upscale pass with DLSS SR; resources are image-view wrappers.
+[[nodiscard]] bool EvaluateGame(vk::CommandBuffer command, uint32_t input_width, uint32_t input_height,
+                                uint32_t output_width, uint32_t output_height, int quality,
+                                bool depth_inverted, const VulkanResource& color,
+                                const VulkanResource& depth, const VulkanResource& motion,
+                                const VulkanResource& output, float jitter_x, float jitter_y,
+                                float motion_scale_x, float motion_scale_y, bool reset);
 // Adds the instance or device extensions DLSS needs that `available` has.
 void AppendExtensions(std::vector<const char*>&                   out,
                       const std::vector<vk::ExtensionProperties>& available, bool device);
