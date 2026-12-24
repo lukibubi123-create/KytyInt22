@@ -7585,6 +7585,23 @@ void RenderExecutor::ExecutePreparedDraw(uint64_t submit_id, CommandBuffer& buff
 		PrepareGraphicsBindings(stages, std::span {state.color_info, state.color_count},
 		                        m_run_active && !m_run_texdelta);
 	}
+
+	// ASTROHYBRID_DLSS: after the pixel resources have been resolved and their image hazards
+	// synchronized, replace the temporal-upscale draw before vertex/index acquisition, indirect
+	// preparation, late run checks and graphics-pipeline setup. Those operations are irrelevant
+	// when NGX consumes the game's colour/depth/motion inputs directly.
+	if (Dlss::Requested()) [[unlikely]] {
+		NoteDlssTargets(std::span<const RenderColorInfo> {state.color_info, state.color_count},
+		                state.depth_info.image_id);
+		if (state.ps_active && bindings.pixel.has_value() && state.color_count != 0 &&
+		    TryDlssUpscale(buffer, *bindings.pixel, state.color_info[0].image_id)) {
+			m_run.valid = false;
+			m_run_active = false;
+			m_run_targets_kept = false;
+			for (auto& record: m_run_kept) record.valid = false;
+			return;
+		}
+	}
 	PreparedVertexBuffers vertex_bindings;
 	PreparedIndexBuffer   index_binding;
 	if (!mesh_active) {
@@ -7770,20 +7787,6 @@ void RenderExecutor::ExecutePreparedDraw(uint64_t submit_id, CommandBuffer& buff
 	}
 	CommitStats::StepMark(CommitStats::Step::LateCheck);
 
-	// ASTROHYBRID_DLSS: remember the depth attachment paired with each colour target and replace
-	// only the known temporal-upscale shader. Any mismatch falls through to the original draw.
-	if (Dlss::Requested()) [[unlikely]] {
-		NoteDlssTargets(std::span<const RenderColorInfo> {state.color_info, state.color_count},
-		                state.depth_info.image_id);
-		if (state.ps_active && bindings.pixel.has_value() && state.color_count != 0 &&
-		    TryDlssUpscale(buffer, *bindings.pixel, state.color_info[0].image_id)) {
-			m_run.valid = false;
-			m_run_active = false;
-			m_run_targets_kept = false;
-			for (auto& record: m_run_kept) record.valid = false;
-			return;
-		}
-	}
 
 	// KYTY_LOD_STATS_PLAIN_VARIANT: without a mip-statistics counter on any image the pixel
 	// program's feedback records nothing; its feedback-free variant then gives the same results
