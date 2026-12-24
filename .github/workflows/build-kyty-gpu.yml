@@ -16,6 +16,7 @@ on:
       - perf/astrobot-vram-patches
       - feature/astrobot-vram-controller
       - feature/dlss-upscale-3070
+      - feature/dlss-async-compute-3070
   workflow_dispatch:
 
 permissions:
