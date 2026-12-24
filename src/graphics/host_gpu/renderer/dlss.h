@@ -76,7 +76,7 @@ struct VulkanResource {
 	int32_t type = 0; // NVSDK_NGX_RESOURCE_VK_TYPE_VK_IMAGEVIEW
 	bool read_write = false;
 };
-static_assert(sizeof(VulkanResource) == 64);
+static_assert(sizeof(VulkanResource) == 56);
 
 struct Inputs {
 	Resource  color;
