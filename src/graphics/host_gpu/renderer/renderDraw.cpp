@@ -6968,30 +6968,25 @@ bool RenderExecutor::TryDlssUpscale(CommandBuffer& buffer, PreparedBindings& pix
 	    !same_size(output, output_width, output_height) || !depth.info.IsDepth() ||
 	    !(output.backing.usage & vk::ImageUsageFlagBits::eStorage)) return false;
 
-	auto& graphics = m_context.GetGraphics();
+	// Image::FindView caches views on the image itself. Creating and destroying four Vulkan
+	// views on every DLSS evaluation was avoidable CPU/driver work in this per-frame path.
+	const auto make_view = [](Image& image, vk::ImageAspectFlags aspect,
+	                          vk::ImageUsageFlags usage = {}) {
+		ImageViewInfo info {};
+		info.format = image.backing.format;
+		info.type = vk::ImageViewType::e2D;
+		info.aspect = aspect;
+		info.usage = usage;
+		return image.FindView(info);
+	};
+	const auto color_view  = make_view(color, vk::ImageAspectFlagBits::eColor);
+	const auto motion_view = make_view(motion, vk::ImageAspectFlagBits::eColor);
+	const auto depth_view  = make_view(depth, vk::ImageAspectFlagBits::eDepth);
+	const auto output_view = make_view(output, vk::ImageAspectFlagBits::eColor,
+	                                   vk::ImageUsageFlagBits::eStorage);
+
 	buffer.EndRendering();
 	const auto command = buffer.Handle();
-	std::array<vk::ImageView, 4> views {};
-	const auto make_view = [&](const Image& image, vk::ImageAspectFlags aspect) {
-		vk::ImageViewCreateInfo info {};
-		info.image = image.backing.image;
-		info.viewType = vk::ImageViewType::e2D;
-		info.format = image.backing.format;
-		info.subresourceRange = vk::ImageSubresourceRange {aspect, 0, 1, 0, 1};
-		vk::ImageView view {};
-		if (graphics.device.createImageView(&info, nullptr, &view) != vk::Result::eSuccess)
-			return vk::ImageView {};
-		return view;
-	};
-	views[0] = make_view(color, vk::ImageAspectFlagBits::eColor);
-	views[1] = make_view(motion, vk::ImageAspectFlagBits::eColor);
-	views[2] = make_view(depth, vk::ImageAspectFlagBits::eDepth);
-	views[3] = make_view(output, vk::ImageAspectFlagBits::eColor);
-	if (std::ranges::any_of(views, [](vk::ImageView view) { return !view; })) {
-		for (auto view: views) if (view) graphics.device.destroyImageView(view);
-		buffer.ForgetBoundState();
-		return false;
-	}
 	const auto make_resource = [](const Image& image, vk::ImageView view,
 	                              vk::ImageAspectFlags aspect, bool write) {
 		Dlss::VulkanResource resource {};
@@ -7006,10 +7001,10 @@ bool RenderExecutor::TryDlssUpscale(CommandBuffer& buffer, PreparedBindings& pix
 		resource.read_write = write;
 		return resource;
 	};
-	auto color_resource = make_resource(color, views[0], vk::ImageAspectFlagBits::eColor, false);
-	auto motion_resource = make_resource(motion, views[1], vk::ImageAspectFlagBits::eColor, false);
-	auto depth_resource = make_resource(depth, views[2], vk::ImageAspectFlagBits::eDepth, false);
-	auto output_resource = make_resource(output, views[3], vk::ImageAspectFlagBits::eColor, true);
+	auto color_resource = make_resource(color, color_view, vk::ImageAspectFlagBits::eColor, false);
+	auto motion_resource = make_resource(motion, motion_view, vk::ImageAspectFlagBits::eColor, false);
+	auto depth_resource = make_resource(depth, depth_view, vk::ImageAspectFlagBits::eDepth, false);
+	auto output_resource = make_resource(output, output_view, vk::ImageAspectFlagBits::eColor, true);
 
 	motion.Transit(vk::ImageLayout::eShaderReadOnlyOptimal, vk::AccessFlagBits2::eShaderSampledRead, {}, command);
 	color.Transit(vk::ImageLayout::eShaderReadOnlyOptimal, vk::AccessFlagBits2::eShaderSampledRead, {}, command);
@@ -7026,9 +7021,6 @@ bool RenderExecutor::TryDlssUpscale(CommandBuffer& buffer, PreparedBindings& pix
 	    state.depth_inverted, color_resource, depth_resource, motion_resource, output_resource,
 	    jitter_x, jitter_y, -static_cast<float>(input_width), -static_cast<float>(input_height), reset);
 	buffer.ForgetBoundState();
-	m_context.GetCommandScheduler().DeferOperation([device = graphics.device, views] {
-		for (const auto view: views) if (view) device.destroyImageView(view);
-	});
 	if (!evaluated) return false;
 	state.last_frame = frame;
 	output.NoteContentWrite();
