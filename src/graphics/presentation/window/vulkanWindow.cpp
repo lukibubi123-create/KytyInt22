@@ -772,7 +772,7 @@ static vk::Device VulkanCreateDevice(GraphicContext& graphics,
 		compute.queueCount       = 1;
 		compute.pQueuePriorities = queue_priorities.data();
 	}
-	std::printf("Kyty async DLSS queue: %s\\n",
+	std::printf("Kyty async DLSS queue: %s\n",
 	            graphics.dlss_queue_family != static_cast<uint32_t>(-1)
 	                ? fmt::format("compute-only family {}", graphics.dlss_queue_family).c_str()
 	                : "unavailable (synchronous fallback)");
