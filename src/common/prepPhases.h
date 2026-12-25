@@ -41,6 +41,8 @@ enum class Phase : uint8_t {
 enum class Sub : uint8_t {
 	Reads,      // recorded guest reads: the clean gate, the copy and the record (inside the phases)
 	SrtRefresh, // MaterializeResources: active sources, flat SRT buffer, uniform fill
+	SrtActive,  // SrtWalker::FindActiveSources (including trace replay)
+	SrtFlat,    // SrtWalker::RefreshFlatBuffer (including trace replay)
 	Buffers,    // MaterializeResources: V# evaluation (and fused specialization)
 	Images,     // MaterializeResources: T# evaluation, indirect images
 	Samplers,       // MaterializeResources: S# evaluation
