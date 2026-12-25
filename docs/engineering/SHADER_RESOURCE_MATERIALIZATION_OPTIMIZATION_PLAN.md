@@ -31,6 +31,7 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 
 ### P2 — Reduce SRT trace replay interpreter overhead
 
+- [x] Avoid unconditional walker lookup for trace operations that do not access a walker. `Pass`, `Extract`, `AddCarryExtract`, `Select` and `FlatMember` now skip the `m_walkers[op.walker]` load; walker access is lazy for `Pure`, `UserData`, `ShaderBase`, `RawRead` and `FlatRun`. This is a narrow reduction in per-op work; benefit depends on the trace-op mix and is not yet measured.
 - [ ] Measure `RunOps` time and operation counts by `SrtTraceOp::Kind`.
 - [ ] Measure `Pure` frequency and the cost of the second `ValueOpcode` dispatch in `EvaluateInstWithOperands`.
 - [ ] Measure operand-reference loads, immediate loads, walker indirection and `values`/ `stash` traffic.
@@ -90,6 +91,14 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 - **P1 implementation started:** replace that scatter with sequential writes, relying on the verified dense-slot invariant. The resolved trace result value and fallback behavior remain unchanged.
 - Implemented in commit `5fa1d329062b6e720d4aaa9f42d67162535049bc`: trace replay now writes `flat[i]` sequentially instead of loading `flat_offset` and scattering. The plan-builder comment records why the invariant holds.
 - Pending: compile/CI validation, inspect diff, then same-scene runtime comparison. No performance gain is claimed yet.
+
+### 2026-12-25 — P2 implementation (unvalidated)
+
+- Reviewed the full `SrtTraceSession::RunOps()` switch. Before this change, every replayed operation loaded `m_walkers[op.walker]` before dispatch, including simple operations that only use already-resolved operands or the flat-run stash.
+- Changed walker access to lazy resolution inside only the cases that need it (`Pure`, `UserData`, `ShaderBase`, `RawRead` and `FlatRun`). `Pass`, `Extract`, `AddCarryExtract`, `Select` and `FlatMember` no longer perform that lookup.
+- Commit: `ecfc431a63b71eae94b6bfd064877ec14c448e50`.
+- Correctness rationale: each switch arm accesses only the state it already used; operations that require a walker still resolve the same `op.walker` entry before use. No guest-memory, guard, result, or trace ordering semantics were changed.
+- Pending: compile/CI validation and same-scene runtime comparison. No performance gain is claimed.
 
 ## Change log template
 
