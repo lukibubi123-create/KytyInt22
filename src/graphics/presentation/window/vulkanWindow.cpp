@@ -715,8 +715,8 @@ static vk::Device VulkanCreateDevice(GraphicContext& graphics,
 	       graphics.side_queue_index != 0 ? "queue 1" : "shared with queue 0", queue_family,
 	       family_queue_count);
 
-	const std::array<float, 2> queue_priorities {1.0f, 1.0f};
-	std::array<vk::DeviceQueueCreateInfo, 2> queue_create_infos {};
+	const std::array<float, 3> queue_priorities {1.0f, 1.0f, 1.0f};
+	std::array<vk::DeviceQueueCreateInfo, 3> queue_create_infos {};
 	auto&                      queue_create_info = queue_create_infos[0];
 	queue_create_info.queueFamilyIndex = queue_family;
 	queue_create_info.queueCount       = graphics.side_queue_index != 0 ? 2u : 1u;
@@ -748,6 +748,34 @@ static vk::Device VulkanCreateDevice(GraphicContext& graphics,
 		transfer.queueCount       = 1;
 		transfer.pQueuePriorities = queue_priorities.data();
 	}
+	// Async DLSS needs a queue from a compute-capable family that cannot execute graphics.
+	// Do not borrow the side-copy queue: it shares the graphics family and is reserved for readbacks.
+	graphics.dlss_queue_family = static_cast<uint32_t>(-1);
+	{
+		uint32_t count = 0;
+		physical_device.getQueueFamilyProperties(&count, nullptr);
+		std::vector<vk::QueueFamilyProperties> families(count);
+		physical_device.getQueueFamilyProperties(&count, families.data());
+		for (uint32_t family = 0; family < count; family++) {
+			const auto flags = families[family].queueFlags;
+			if (family != queue_family && families[family].queueCount != 0 &&
+			    (flags & vk::QueueFlagBits::eCompute) &&
+			    !(flags & vk::QueueFlagBits::eGraphics)) {
+				graphics.dlss_queue_family = family;
+				break;
+			}
+		}
+	}
+	if (graphics.dlss_queue_family != static_cast<uint32_t>(-1)) {
+		auto& compute            = queue_create_infos[queue_create_count++];
+		compute.queueFamilyIndex = graphics.dlss_queue_family;
+		compute.queueCount       = 1;
+		compute.pQueuePriorities = queue_priorities.data();
+	}
+	std::printf("Kyty async DLSS queue: %s\\n",
+	            graphics.dlss_queue_family != static_cast<uint32_t>(-1)
+	                ? fmt::format("compute-only family {}", graphics.dlss_queue_family).c_str()
+	                : "unavailable (synchronous fallback)");
 	std::printf("Kyty upload DMA queue: %s (KYTY_UPLOAD_DMA)\n",
 	            graphics.transfer_queue_family != static_cast<uint32_t>(-1)
 	                ? fmt::format("family {}", graphics.transfer_queue_family).c_str()
@@ -1864,7 +1892,8 @@ static void PrintDeviceReport(const GraphicContext& graphics) {
 		            families[i].queueCount,
 		            static_cast<uint32_t>(static_cast<VkQueueFlags>(families[i].queueFlags)),
 		            families[i].timestampValidBits, i == graphics.queue_family ? " (graphics)" : "",
-		            i == graphics.transfer_queue_family ? " (upload DMA)" : "");
+		            i == graphics.transfer_queue_family ? " (upload DMA)"
+			            : i == graphics.dlss_queue_family ? " (async DLSS compute)" : "");
 	}
 	const auto& memory = graphics.GetPhysicalDeviceMemoryProperties();
 	for (uint32_t h = 0; h < memory.memoryHeapCount; h++) {
@@ -2714,6 +2743,10 @@ void WindowContext::CreateVulkan() {
 		graphic_ctx.device.getQueue(graphic_ctx.transfer_queue_family, 0,
 		                            &graphic_ctx.transfer_queue);
 		EXIT_IF(graphic_ctx.transfer_queue == nullptr);
+	}
+	if (graphic_ctx.dlss_queue_family != static_cast<uint32_t>(-1)) {
+		graphic_ctx.device.getQueue(graphic_ctx.dlss_queue_family, 0, &graphic_ctx.dlss_queue);
+		EXIT_IF(graphic_ctx.dlss_queue == nullptr);
 	}
 	if (graphic_ctx.gpu_breadcrumbs_requested) {
 		GpuBreadcrumbs::Initialize(graphic_ctx, graphic_ctx.device_coherent_memory_enabled);
