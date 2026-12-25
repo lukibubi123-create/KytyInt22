@@ -708,6 +708,19 @@ CommandBuffer& CommandScheduler::BeginCommand() {
 	return m_command;
 }
 
+void CommandScheduler::AddNextSubmitWait(vk::Semaphore semaphore, uint64_t value,
+                                                vk::PipelineStageFlags stage) {
+	EXIT_IF(semaphore == nullptr || value == 0);
+	for (uint32_t i = 0; i < m_next_submit_waits.num_wait_semaphores; ++i) {
+		if (m_next_submit_waits.wait_semaphores[i] == semaphore) {
+			m_next_submit_waits.wait_ticks[i] = std::max(m_next_submit_waits.wait_ticks[i], value);
+			m_next_submit_waits.wait_stages[i] |= stage;
+			return;
+		}
+	}
+	m_next_submit_waits.AddWait(semaphore, value, stage);
+}
+
 uint64_t CommandScheduler::Submit(SubmitInfo submit, bool force_completion) {
 	const CpGaps::Scope gap(CpGaps::Cat::Flush);
 	HangWatchdog::NoteSubmission();
@@ -720,6 +733,26 @@ uint64_t CommandScheduler::Submit(SubmitInfo submit, bool force_completion) {
 		m_in_pre_submit = false;
 		EXIT_IF(m_command.IsInvalid());
 	}
+	// Dependencies published by side queues apply to this command buffer. Merge duplicate
+	// timeline semaphores (including explicit caller waits) rather than waiting twice.
+	for (uint32_t i = 0; i < m_next_submit_waits.num_wait_semaphores; ++i) {
+		const auto semaphore = m_next_submit_waits.wait_semaphores[i];
+		const auto value     = m_next_submit_waits.wait_ticks[i];
+		const auto stage     = m_next_submit_waits.wait_stages[i];
+		bool       merged    = false;
+		for (uint32_t j = 0; j < submit.num_wait_semaphores; ++j) {
+			if (submit.wait_semaphores[j] == semaphore) {
+				submit.wait_ticks[j]  = std::max(submit.wait_ticks[j], value);
+				submit.wait_stages[j] |= stage;
+				merged = true;
+				break;
+			}
+		}
+		if (!merged) {
+			submit.AddWait(semaphore, value, stage);
+		}
+	}
+	m_next_submit_waits.num_wait_semaphores = 0;
 	for (auto* dependency: m_submit_dependencies) {
 		if (dependency == nullptr) {
 			continue;

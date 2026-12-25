@@ -75,7 +75,7 @@ private:
 [[nodiscard]] bool SubmitWaitBeforeSignal();
 
 struct SubmitInfo {
-	static constexpr uint32_t MaxSemaphores       = 3;
+	static constexpr uint32_t MaxSemaphores       = 4;
 	static constexpr uint32_t MaxHostDependencies = 2;
 
 	std::array<vk::Semaphore, MaxSemaphores>          wait_semaphores {};

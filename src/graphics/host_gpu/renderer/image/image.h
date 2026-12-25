@@ -640,9 +640,29 @@ public:
 	Common::SlotId   bindless_self_id {};
 	// Replaces the tracked state without recording a barrier. Only for callers that proved no
 	// access pair of the old and new scopes can conflict (see KYTY_DEPTH_FEEDBACK_KEEP).
+	// Adopt an access performed on another queue after its semaphore dependency has been
+	// installed. A range keeps unrelated mip/layer states intact.
 	void AdoptState(vk::PipelineStageFlags2 stage, vk::AccessFlags2 access,
-	                vk::ImageLayout layout) noexcept {
+	                vk::ImageLayout layout,
+	                std::optional<ImageSubresourceRange> range = std::nullopt) {
 		backing.state = {stage, access, layout};
+		if (range) {
+			if (backing.subresource_states.empty()) {
+				backing.subresource_states.resize(info.resources.levels * info.resources.layers,
+				                                  backing.state);
+			}
+			for (uint32_t level = range->base_level;
+			     level < range->base_level + range->level_count; ++level) {
+				for (uint32_t layer = range->base_layer;
+				     layer < range->base_layer + range->layer_count; ++layer) {
+					const auto index = level * info.resources.layers + layer;
+					EXIT_IF(index >= backing.subresource_states.size());
+					backing.subresource_states[index] = backing.state;
+				}
+			}
+		} else {
+			backing.subresource_states.clear();
+		}
 		NoteImageStateChange();
 	}
 

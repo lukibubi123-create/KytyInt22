@@ -133,6 +133,10 @@ public:
 	void SetSubmitDependency(SubmitDependency* dependency, uint32_t slot = 0) noexcept {
 		m_submit_dependencies[slot] = dependency;
 	}
+	// Adds a timeline dependency to the next graphics submission. Repeated waits on the same
+	// semaphore are coalesced to the greatest value.
+	void AddNextSubmitWait(vk::Semaphore semaphore, uint64_t value,
+	                       vk::PipelineStageFlags stage = vk::PipelineStageFlagBits::eAllCommands);
 	// KYTY_CP_RECORDER (commandRecorder.h): the guest scheduler's recorder, or null.
 	[[nodiscard]] CommandRecorder* Recorder() const noexcept { return m_recorder.get(); }
 	// Waits until the recorder has handed tick `tick` (and every older one) to the queue or the
@@ -242,6 +246,7 @@ private:
 	// clock nanoseconds; the recording producer only).
 	uint64_t m_last_pending_refresh_ns = 0;
 	std::array<SubmitDependency*, SubmitDependencySlots> m_submit_dependencies {};
+	SubmitInfo m_next_submit_waits {};
 	// KYTY_FLUSH_DEFER: the tick the latest priority operation was registered for, and whether
 	// the open recording holds a deferred slice-end flush (recording producer).
 	std::atomic<uint64_t> m_priority_tick {0};

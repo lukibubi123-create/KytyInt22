@@ -74,7 +74,7 @@ void SkipRequest(const char* reason, const Pssr::Request& request) {
 } // namespace
 
 struct RenderExecutor::PssrState {
-	explicit PssrState(GraphicContext& graphics): device(graphics.device) {
+	explicit PssrState(GraphicContext& graphics): device(graphics.device), graphics(graphics) {
 		const std::array bindings {
 		    vk::DescriptorSetLayoutBinding {0, vk::DescriptorType::eSampledImage, 1,
 		                                    vk::ShaderStageFlagBits::eCompute},
@@ -98,12 +98,55 @@ struct RenderExecutor::PssrState {
 		                     "create PSSR pipeline layout");
 		pipeline = CreateComputePipeline(device, GPU_PSSR_LINEAR_SPV, pipeline_layout,
 		                                 "create PSSR pipeline");
+		if (graphics.dlss_queue != nullptr) {
+			vk::CommandPoolCreateInfo pool_info {};
+			pool_info.flags = vk::CommandPoolCreateFlagBits::eTransient |
+			                  vk::CommandPoolCreateFlagBits::eResetCommandBuffer;
+			pool_info.queueFamilyIndex = graphics.dlss_queue_family;
+			RequireVulkanSuccess(device.createCommandPool(&pool_info, nullptr, &compute_pool),
+			                     "create DLSS compute command pool");
+			std::array<vk::CommandBuffer, ComputeSlotCount> commands {};
+			vk::CommandBufferAllocateInfo allocate {};
+			allocate.commandPool = compute_pool;
+			allocate.level = vk::CommandBufferLevel::ePrimary;
+			allocate.commandBufferCount = static_cast<uint32_t>(commands.size());
+			RequireVulkanSuccess(device.allocateCommandBuffers(&allocate, commands.data()),
+			                     "allocate DLSS compute command buffers");
+			for (size_t i = 0; i < commands.size(); ++i) {
+				compute_slots[i].command = commands[i];
+			}
+			vk::SemaphoreTypeCreateInfo timeline_type {};
+			timeline_type.semaphoreType = vk::SemaphoreType::eTimeline;
+			vk::SemaphoreCreateInfo semaphore_info {};
+			semaphore_info.pNext = &timeline_type;
+			RequireVulkanSuccess(device.createSemaphore(&semaphore_info, nullptr, &compute_timeline),
+			                     "create DLSS compute timeline");
+		}
 	}
 	~PssrState() {
+		if (compute_timeline != nullptr && compute_value != 0) {
+			vk::SemaphoreWaitInfo wait {};
+			wait.semaphoreCount = 1;
+			wait.pSemaphores = &compute_timeline;
+			wait.pValues = &compute_value;
+			RequireVulkanSuccess(device.waitSemaphores(&wait, UINT64_MAX),
+			                     "wait for DLSS compute shutdown");
+		}
+		for (auto* feature: pending_release) {
+			if (feature != nullptr) {
+				Dlss::ReleaseFeature(feature);
+			}
+		}
 		for (const auto& context: dlss_contexts) {
 			if (context.feature != nullptr) {
 				Dlss::ReleaseFeature(context.feature);
 			}
+		}
+		if (compute_timeline != nullptr) {
+			device.destroySemaphore(compute_timeline, nullptr);
+		}
+		if (compute_pool != nullptr) {
+			device.destroyCommandPool(compute_pool, nullptr);
 		}
 		device.destroyPipeline(pipeline, nullptr);
 		device.destroyPipelineLayout(pipeline_layout, nullptr);
@@ -113,6 +156,82 @@ struct RenderExecutor::PssrState {
 	PssrState& operator=(const PssrState&) = delete;
 
 	vk::Device              device;
+	GraphicContext&          graphics;
+	static constexpr size_t ComputeSlotCount = 4;
+	struct ComputeSlot {
+		vk::CommandBuffer command = nullptr;
+		uint64_t value = 0;
+	};
+	std::array<ComputeSlot, ComputeSlotCount> compute_slots {};
+	size_t next_compute_slot = 0;
+	vk::CommandPool compute_pool = nullptr;
+	vk::Semaphore compute_timeline = nullptr;
+	uint64_t compute_value = 0;
+	std::vector<Dlss::Feature*> pending_release;
+
+	[[nodiscard]] bool AsyncAvailable() const noexcept { return compute_pool != nullptr; }
+
+	ComputeSlot* BeginCompute() {
+		if (!AsyncAvailable()) {
+			return nullptr;
+		}
+		auto& slot = compute_slots[next_compute_slot++ % compute_slots.size()];
+		if (slot.value != 0) {
+			vk::SemaphoreWaitInfo wait {};
+			wait.semaphoreCount = 1;
+			wait.pSemaphores = &compute_timeline;
+			wait.pValues = &slot.value;
+			RequireVulkanSuccess(device.waitSemaphores(&wait, UINT64_MAX),
+			                     "wait for DLSS command buffer reuse");
+		}
+		RequireVulkanSuccess(device.resetCommandBuffer(slot.command, {}),
+		                     "reset DLSS compute command buffer");
+		vk::CommandBufferBeginInfo begin {};
+		begin.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit;
+		RequireVulkanSuccess(slot.command.begin(&begin), "begin DLSS compute command buffer");
+		return &slot;
+	}
+
+	void SubmitCompute(CommandScheduler& scheduler, ComputeSlot& slot) {
+		RequireVulkanSuccess(slot.command.end(), "end DLSS compute command buffer");
+		const auto graphics_tick = scheduler.FlushObservable();
+		scheduler.WaitRecorded(graphics_tick);
+		const auto graphics_semaphore = scheduler.GetMasterSemaphore().Handle();
+		const auto signal_value = ++compute_value;
+		vk::TimelineSemaphoreSubmitInfo timeline {};
+		timeline.waitSemaphoreValueCount = 1;
+		timeline.pWaitSemaphoreValues = &graphics_tick;
+		timeline.signalSemaphoreValueCount = 1;
+		timeline.pSignalSemaphoreValues = &signal_value;
+		const vk::PipelineStageFlags wait_stage = vk::PipelineStageFlagBits::eComputeShader;
+		vk::SubmitInfo submit {};
+		submit.pNext = &timeline;
+		submit.waitSemaphoreCount = 1;
+		submit.pWaitSemaphores = &graphics_semaphore;
+		submit.pWaitDstStageMask = &wait_stage;
+		submit.commandBufferCount = 1;
+		submit.pCommandBuffers = &slot.command;
+		submit.signalSemaphoreCount = 1;
+		submit.pSignalSemaphores = &compute_timeline;
+		vk::Result result {};
+		{
+			Common::LockGuard lock(graphics.dlss_queue_mutex);
+			result = graphics.dlss_queue.submit(1, &submit, nullptr);
+		}
+		RequireVulkanSuccess(result, "submit DLSS compute work");
+		slot.value = signal_value;
+		scheduler.AddNextSubmitWait(compute_timeline, signal_value,
+		                             vk::PipelineStageFlagBits::eAllCommands);
+	}
+
+	void SchedulePendingReleases(CommandScheduler& scheduler) {
+		for (auto* feature: pending_release) {
+			if (feature != nullptr) {
+				scheduler.DeferOperation([feature] { Dlss::ReleaseFeature(feature); });
+			}
+		}
+		pending_release.clear();
+	}
 	vk::DescriptorSetLayout descriptor_layout = nullptr;
 	vk::PipelineLayout      pipeline_layout   = nullptr;
 	vk::Pipeline            pipeline          = nullptr;
@@ -128,10 +247,18 @@ struct RenderExecutor::PssrState {
 	// Upstream RenderExecutor::Upscale (782a85c62): records DLSS for the request into command;
 	// false when DLSS cannot take it (the linear pass runs instead).
 	bool Upscale(CommandScheduler& scheduler, vk::CommandBuffer command,
-	             const Pssr::Request& request, Dlss::Inputs& inputs) {
+	             const Pssr::Request& request, Dlss::Inputs& inputs, bool asynchronous = false,
+	             bool* commands_recorded = nullptr) {
+		if (commands_recorded != nullptr) {
+			*commands_recorded = false;
+		}
 		const auto release = [&](Dlss::Feature* feature) {
 			if (feature != nullptr) {
-				scheduler.DeferOperation([feature] { Dlss::ReleaseFeature(feature); });
+				if (asynchronous) {
+					pending_release.push_back(feature);
+				} else {
+					scheduler.DeferOperation([feature] { Dlss::ReleaseFeature(feature); });
+				}
 			}
 		};
 		auto context = std::ranges::find(dlss_contexts, request.context, &DlssContext::context);
@@ -152,6 +279,7 @@ struct RenderExecutor::PssrState {
 				context = dlss_contexts.insert(dlss_contexts.end(), {request.context, {}, nullptr});
 			}
 			context->creation = *creation;
+			if (commands_recorded != nullptr) *commands_recorded = true;
 			context->feature  = Dlss::CreateFeature(command, *creation);
 			reset             = true;
 		}
@@ -159,6 +287,7 @@ struct RenderExecutor::PssrState {
 			return false;
 		}
 		DlssMemoryBarrier(command);
+		if (commands_recorded != nullptr) *commands_recorded = true;
 		if (!Dlss::Evaluate(command, context->feature, request, inputs, reset)) {
 			release(context->feature);
 			context->feature = nullptr;
@@ -332,8 +461,55 @@ void RenderExecutor::ProcessPssr(CommandBuffer& buffer, const Pssr::Request& req
 		Dlss::Inputs inputs {resource(input, false), resource(*dlss_bindings[0], false),
 		                     resource(*dlss_bindings[1], false),
 		                     dlss_bindings[2] ? &exposure : nullptr, resource(output, true)};
-		// The native handle records the batched transitions first (Handle()).
-		if (pass.Upscale(m_context.GetCommandScheduler(), buffer.Handle(), request, inputs)) {
+		// Concurrently shared images need no queue-family ownership transfer. The graphics
+		// submission publishes their layout transitions; the compute submission waits on its tick,
+		// and the next graphics submission waits on the compute timeline.
+		auto& scheduler = m_context.GetCommandScheduler();
+		const auto shared = [&](const TextureBinding& binding) {
+			return cache.GetImage(binding.image_id).backing.dlss_shared;
+		};
+		const bool async_images_shared =
+		    pass.AsyncAvailable() && source.backing.dlss_shared && destination.backing.dlss_shared &&
+		    shared(input) && shared(*dlss_bindings[0]) && shared(*dlss_bindings[1]) &&
+		    (!dlss_bindings[2] || shared(*dlss_bindings[2]));
+		if (async_images_shared) {
+			// Flush the batched transitions into the graphics command buffer before recording NGX
+			// on the independent compute-family command buffer.
+			(void)buffer.Handle();
+			if (auto* slot = pass.BeginCompute(); slot != nullptr) {
+				bool commands_recorded = false;
+				const bool upscaled = pass.Upscale(scheduler, slot->command, request, inputs, true,
+				                                  &commands_recorded);
+				if (upscaled || commands_recorded) {
+					pass.SubmitCompute(scheduler, *slot);
+					pass.SchedulePendingReleases(scheduler);
+					const auto adopt = [&](const TextureBinding& binding) {
+						auto& image = cache.GetImage(binding.image_id);
+						const auto& view = binding.desc.view_info;
+						image.AdoptState(vk::PipelineStageFlagBits2::eNone,
+						                 vk::AccessFlagBits2::eNone, vk::ImageLayout::eGeneral,
+						                 ImageSubresourceRange {view.base_level, 1, view.base_layer, 1});
+					};
+					adopt(input);
+					adopt(*dlss_bindings[0]);
+					adopt(*dlss_bindings[1]);
+					if (dlss_bindings[2]) adopt(*dlss_bindings[2]);
+					adopt(output);
+					if (upscaled) {
+						ResetBindings();
+						static std::atomic<uint32_t> logged {0};
+						if (logged.fetch_add(1, std::memory_order_relaxed) < 4u) {
+							LOGF("PSSR: asynchronous DLSS upscale %ux%u -> %ux%u\n", request.width,
+							     request.height, parameters.output_size[0], parameters.output_size[1]);
+						}
+						return;
+					}
+				}
+			}
+		}
+		// Devices without a compute-only family, images outside the shared set, and requests NGX
+		// declines retain the original in-command-buffer DLSS path.
+		if (pass.Upscale(scheduler, buffer.Handle(), request, inputs)) {
 			ResetBindings();
 			static std::atomic<uint32_t> logged {0};
 			if (logged.fetch_add(1, std::memory_order_relaxed) < 4u) {
