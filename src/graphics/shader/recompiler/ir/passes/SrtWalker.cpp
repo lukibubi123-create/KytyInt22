@@ -5,6 +5,7 @@
 #include "common/liveSwitch.h"
 #include "common/logging/log.h"
 #include "common/profiler.h"
+#include "common/prepPhases.h"
 #include "graphics/shader/recompiler/CodegenOptions.h"
 #include "graphics/shader/recompiler/ir/ShaderIR.h"
 
@@ -2696,10 +2697,12 @@ bool SrtWalker::EvaluateDescriptor(uint32_t source, DescriptorValue& result) {
 }
 
 std::span<const uint8_t> SrtWalker::FindActiveSources() {
-	if (m_trace != nullptr && !m_program.control_flow.empty()) [[unlikely]] {
-		return m_trace->Active(*this);
-	}
-	return FindActiveSourcesImpl();
+	const auto phase_start = Common::PrepPhases::SubStart();
+	const auto active = m_trace != nullptr && !m_program.control_flow.empty() [[unlikely]]
+	                        ? m_trace->Active(*this)
+	                        : FindActiveSourcesImpl();
+	Common::PrepPhases::SubAdd(Common::PrepPhases::Sub::SrtActive, phase_start);
+	return active;
 }
 
 // KYTY_SRT_SLOT_WATCH=<shader hash>:<flat slot>[,<flat slot>...] (diagnostic, default off): for
@@ -2798,15 +2801,18 @@ void SrtWalker::DiagWatchSlots(const std::vector<uint32_t>& flat) {
 }
 
 bool SrtWalker::RefreshFlatBuffer(std::vector<uint32_t>& flat) {
+	const auto phase_start = Common::PrepPhases::SubStart();
+	bool       ok = false;
 	if (SlotWatchSettings().hash != 0 && SlotWatchSettings().hash == m_program.shader_hash) [[unlikely]] {
-		const bool ok = RefreshFlatBufferImpl(flat);
+		ok = RefreshFlatBufferImpl(flat);
 		if (ok) DiagWatchSlots(flat);
-		return ok;
+	} else if (m_trace != nullptr && m_program.srt_plan_complete) [[unlikely]] {
+		ok = m_trace->FlatBuffer(*this, flat);
+	} else {
+		ok = RefreshFlatBufferImpl(flat);
 	}
-	if (m_trace != nullptr && m_program.srt_plan_complete) [[unlikely]] {
-		return m_trace->FlatBuffer(*this, flat);
-	}
-	return RefreshFlatBufferImpl(flat);
+	Common::PrepPhases::SubAdd(Common::PrepPhases::Sub::SrtFlat, phase_start);
+	return ok;
 }
 
 int SrtTraceSession::Mode() {
