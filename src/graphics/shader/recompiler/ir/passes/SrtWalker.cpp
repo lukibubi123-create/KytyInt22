@@ -3223,10 +3223,9 @@ std::span<const uint8_t> SrtTraceSession::Active(SrtWalker& walker) {
 			return walker.FindActiveSourcesImpl();
 		}
 	}
-	auto&       active = walker.m_scratch.active_sources;
-	const auto* first  = m_trace->actives.data() + call->active_first;
-	active.assign(first, first + call->active_count);
-	return active;
+	// The trace remains immutable while this session serves the refresh. The caller only
+	// reads the active mask, so borrow its storage instead of copying it into walker scratch.
+	return std::span<const uint8_t>(m_trace->actives).subspan(call->active_first, call->active_count);
 }
 
 void SrtTraceSession::BeginCoarse(const CallId& id) {
