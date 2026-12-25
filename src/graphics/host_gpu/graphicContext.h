@@ -423,6 +423,8 @@ struct VulkanImage {
 	vk::ImageUsageFlags           usage       = {};
 	vk::ImageCreateFlags          flags       = {};
 	vk::Image                     image       = nullptr;
+	// Created with concurrent sharing for the graphics and DLSS compute queue families.
+	bool                          dlss_shared = false;
 	VulkanImageState              state;
 	std::vector<VulkanImageState> subresource_states;
 	VmaAllocation                allocation = nullptr;

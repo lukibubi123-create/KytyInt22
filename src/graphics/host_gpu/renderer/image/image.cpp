@@ -1211,6 +1211,29 @@ Image::Image(GraphicContext& graphics, CommandScheduler& scheduler, const ImageI
 	create.initialLayout = vk::ImageLayout::eUndefined;
 	create.samples       = vulkan_sample_count(info.samples);
 
+	// DLSS may evaluate these resources on a dedicated compute-only queue. Use concurrent
+	// sharing for the small set of formats used by PSSR/DLSS; this avoids queue-family ownership
+	// transfers while timeline semaphores still provide the execution dependency. Sparse images
+	// remain exclusive because their binding path explicitly requires it.
+	const bool dlss_resource_format =
+	    info.IsDepth() || info.guest_format == Prospero::BufferFormat::k11_11_10Float ||
+	    info.guest_format == Prospero::BufferFormat::k10_11_11Float ||
+	    info.guest_format == Prospero::BufferFormat::k16_16_16_16Float ||
+	    info.guest_format == Prospero::BufferFormat::k32Float;
+	const bool dlss_shared = graphics.dlss_queue != nullptr &&
+	                         graphics.dlss_queue_family != graphics.queue_family &&
+	                         sparse_first_level == 0 && info.samples == 1 && !info.IsVolume() &&
+	                         dlss_resource_format &&
+	                         static_cast<bool>(create.usage & (vk::ImageUsageFlagBits::eSampled |
+	                                                           vk::ImageUsageFlagBits::eStorage));
+	const std::array<uint32_t, 2> dlss_queue_families {
+	    graphics.queue_family, graphics.dlss_queue_family};
+	if (dlss_shared) {
+		create.sharingMode           = vk::SharingMode::eConcurrent;
+		create.queueFamilyIndexCount = static_cast<uint32_t>(dlss_queue_families.size());
+		create.pQueueFamilyIndices   = dlss_queue_families.data();
+	}
+
 	const auto accepts = [&](vk::ImageUsageFlags usage, vk::ImageCreateFlags flags) {
 		vk::ImageFormatProperties properties {};
 		return graphics.GetImageFormatProperties(create.format, create.imageType, create.tiling,
@@ -1255,6 +1278,7 @@ Image::Image(GraphicContext& graphics, CommandScheduler& scheduler, const ImageI
 		     create.extent.width, create.extent.height, create.extent.depth,
 		     static_cast<int>(create.format), create.arrayLayers, create.mipLevels);
 	}
+	backing.dlss_shared = dlss_shared;
 	// KYTY_ADDRESS_BINDING_REPORT: the image's place in its memory block (the driver reports the
 	// block's range for every image bound in it), and images with more levels than their extent
 	// allows (VUID-VkImageCreateInfo-mipLevels-00958).
