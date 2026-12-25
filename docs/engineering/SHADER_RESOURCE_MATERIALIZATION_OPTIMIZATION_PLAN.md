@@ -3,7 +3,7 @@
 **Working branch:** `diagnostic/materialization-phase-split`  
 **Known-good baseline (do not modify):** `feature/dlss-async-compute-3070` @ `785e5f2abbe12f8ae02aa44f12bf3cf6e09df232`  
 **Hardware used for the captured workload:** RTX 3070  
-**Status:** P1–P4 are implemented and have been exercised in user-run builds. The user reports no noticeable runtime improvement from the tested combinations. No measurable gain is established. P5–P6 are investigation areas without a source-backed code change selected yet; they are not marked complete by speculative edits. Follow-up profiling items remain separate from implementation status.
+**Status:** P1–P4 are implemented; user-run builds showed no noticeable runtime improvement, so no gain is established. P7 is now the primary large optimization workstream: reduce the work performed by successful SRT trace replay, not merely increase its hit rate. The first source review has identified concrete interpreter costs, but no replacement design is selected until operation mix and per-path cost are measured. P5–P6 remain secondary investigation areas.
 
 ## Measurement baseline and interpretation
 
@@ -92,6 +92,28 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 - [ ] Inspect `srt_read_run_ends` construction and runtime grouping; avoid batching across different clean/ordinary contexts.
 - [ ] Measure memo hit rate, generation handling, memo locality and nested `EvaluationContext` / tape storage.
 
+### P7 — Reduce the actual cost of successful SRT trace replay (new primary workstream)
+
+**Why this is now the top priority:** sampled runs already serve roughly 98–99% of refreshes. Raising hit rate is unlikely to matter much; the remaining cost is the replay itself. `SrtTraceSession::RunOps()` currently interprets every recorded operation on every hit. For each op it gathers up to five operands through ref/immediate indirection, dispatches a `switch` on `SrtTraceOp::Kind`, and `Pure` operations enter a second opcode-dispatch path through `EvaluateInstWithOperands()`. `NextCall()` also validates the request sequence and `RunOps()` advances through the op range for each coarse or scalar request.
+
+**Source review findings (not yet a measured breakdown):**
+- `RunOps()` is a generic per-operation interpreter; the 98–99% hit ratio does not bypass this loop.
+- Operand resolution is performed before the switch for every op, even kinds whose operands may be simple or absent.
+- `Pure` retains an `Inst*` and performs another instruction-opcode dispatch at replay time.
+- `FlatRun` performs address/bounds checks, page splitting, clean-backing probes and possible scalar reads; it must remain a semantic boundary unless measurements justify a safe specialized path.
+- `Select` and raw-read/flat-run guards are correctness-critical; a faster replay must preserve guard failure, variant retry and passthrough behavior exactly.
+
+**Investigation and implementation sequence:**
+- [ ] Add low-overhead per-kind counters for replayed ops, operand references/immediates, and time in `RunOps`; report only under `KYTY_SRT_TRACE_STATS`/verify.
+- [ ] Break out `Pure`, `RawRead`, `FlatRun`, and simple-op costs; determine whether time is dominated by dispatch/operand resolution or guest-memory reads.
+- [ ] Record representative trace lengths and op-kind distributions for the user's heavy scene; distinguish clean and ordinary walker operations.
+- [ ] Prototype a compact replay representation that pre-resolves operand source descriptors (value index vs immediate) and avoids the per-op generic argument-gather loop where possible.
+- [ ] Evaluate grouping/fusing common simple-op sequences and specializing common `Pure` opcodes; do this only after the histogram identifies dominant sequences.
+- [ ] Preserve guard semantics, operation ordering, trace variant selection, guest reads, observers/read certificates, and fallback behavior.
+- [ ] Compare same-scene before/after `RunOps` CPU time, total SRT time, MatStats, FPS and frame-time distribution; retain only a material repeatable gain.
+
+**Current status:** source-level investigation started; instrumentation and any optimization are not yet implemented. No performance gain is claimed.
+
 ### P5 — Reduce descriptor and specialization work
 
 - [ ] Measure buffer, image, sampler and specialization loops by descriptor count and per-descriptor cost.
@@ -178,3 +200,13 @@ For each experiment, record: commit, exact workload/scene, build result, correct
 - Record these as negative practical results; do not describe the changes as performance wins.
 - P1–P4 remain implemented. The user-run tests establish that the builds ran in the tested setup, but they do not replace formal correctness coverage or isolate the contribution of each change.
 - P5 and P6 currently contain investigation prompts (measure/inspect/consider), not concrete source-level optimizations. Do not convert them into unchecked implementation tasks or make speculative hot-path changes merely to clear the list. Select a P5/P6 code change only when source inspection identifies a semantics-preserving reduction with a credible target.
+
+
+### 2026-12-26 — P7 SRT trace replay: first concrete source investigation
+
+- Confirmed the high trace serve ratio is not equivalent to bypassing materialization work: successful trace hits still execute `RunOps()` over recorded operations.
+- `RunOps()` performs, for every operation, a loop over up to five operands and resolves each reference through either the replay values array or the immediates vector, then dispatches a `SrtTraceOp::Kind` switch.
+- `Pure` operations perform a second opcode dispatch through `EvaluateInstWithOperands()` using the recorded `Inst*`. This is a credible target for a compact predecoded/specialized replay format.
+- `RawRead` and `FlatRun` contain guest-memory and clean-backing semantics; optimizing these requires separate measurement and cannot be treated as ordinary arithmetic dispatch.
+- The current implementation does not expose per-kind op counts or replay time, so the exact dominant cost is not yet known. Next step is targeted, opt-in instrumentation under `KYTY_SRT_TRACE_STATS`, followed by a measured decision between operand predecode, common-op fusion, and `Pure` specialization.
+- No hot-path behavior changed in this investigation. No performance gain is claimed.
