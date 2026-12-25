@@ -3728,6 +3728,7 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 				if (static_cast<uint64_t>(words) * sizeof(uint32_t) > available ||
 				    address > AddressMask - static_cast<uint64_t>(words) * sizeof(uint32_t)) {
 					m_fail = "guard: flat run bounds";
+					flush_stats();
 					return false;
 				}
 				constexpr uint64_t gpu_limit = uint64_t {1} << 40u;
