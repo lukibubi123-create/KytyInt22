@@ -2621,6 +2621,12 @@ struct TraceStats {
 	std::atomic<uint64_t> backoff {0};
 	std::atomic<uint64_t> verified {0};
 	std::atomic<uint64_t> differences {0};
+	// Opt-in replay interpreter profile. Kind indices follow SrtTraceOp::Kind.
+	std::array<std::atomic<uint64_t>, 10> replay_kinds {};
+	std::atomic<uint64_t> replay_calls {0};
+	std::atomic<uint64_t> replay_ns {0};
+	std::atomic<uint64_t> replay_operand_refs {0};
+	std::atomic<uint64_t> replay_immediates {0};
 	std::mutex            mutex;
 	std::unordered_map<std::string, uint64_t> reasons;
 };
@@ -2660,6 +2666,20 @@ void PrintTraceStats() {
 	            static_cast<unsigned long long>(stats.verified.load(std::memory_order_relaxed)),
 	            static_cast<unsigned long long>(stats.differences.load(std::memory_order_relaxed)),
 	            reasons.c_str());
+	const auto replay_calls = stats.replay_calls.load(std::memory_order_relaxed);
+	const auto replay_ns    = stats.replay_ns.load(std::memory_order_relaxed);
+	std::printf("SrtTrace replay: calls %llu avg %.1f us refs %llu immediates %llu |",
+	            static_cast<unsigned long long>(replay_calls),
+	            replay_calls != 0 ? static_cast<double>(replay_ns) / static_cast<double>(replay_calls) / 1000.0 : 0.0,
+	            static_cast<unsigned long long>(stats.replay_operand_refs.load(std::memory_order_relaxed)),
+	            static_cast<unsigned long long>(stats.replay_immediates.load(std::memory_order_relaxed)));
+	static constexpr const char* kind_names[] = {"pure", "user", "shader", "pass", "extract",
+	                                              "carry", "select", "raw", "flat-run", "flat-member"};
+	for (size_t i = 0; i < std::size(kind_names); i++) {
+		const auto count = stats.replay_kinds[i].load(std::memory_order_relaxed);
+		if (count != 0) std::printf(" %s=%llu", kind_names[i], static_cast<unsigned long long>(count));
+	}
+	std::printf("\n");
 	std::fflush(stdout);
 }
 
@@ -3599,14 +3619,40 @@ void SrtTraceSession::CloseFlat(const SrtWalker& walker, const Inst& inst, uint3
 }
 
 bool SrtTraceSession::RunOps(uint32_t end) {
+	const bool stats_enabled = TraceStatsEnabled();
+	const auto replay_start  = stats_enabled ? std::chrono::steady_clock::now()
+	                                          : std::chrono::steady_clock::time_point {};
+	const auto flush_stats = [&] {
+		if (!stats_enabled) return;
+		auto& stats = Stats();
+		stats.replay_calls.fetch_add(1, std::memory_order_relaxed);
+		stats.replay_ns.fetch_add(static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+		                                      std::chrono::steady_clock::now() - replay_start).count()),
+		                          std::memory_order_relaxed);
+		stats.replay_operand_refs.fetch_add(operand_refs, std::memory_order_relaxed);
+		stats.replay_immediates.fetch_add(immediate_refs, std::memory_order_relaxed);
+		for (size_t k = 0; k < kind_counts.size(); k++) {
+			if (kind_counts[k] != 0) stats.replay_kinds[k].fetch_add(kind_counts[k], std::memory_order_relaxed);
+		}
+	};
+	uint64_t operand_refs = 0;
+	uint64_t immediate_refs = 0;
+	std::array<uint64_t, 10> kind_counts {};
 	const auto& trace  = *m_trace;
 	uint64_t*   values = m_values;
 	uint32_t*   stash  = m_stash;
 	for (uint32_t i = m_next_op; i < end; i++) {
 		const auto& op = trace.ops[i];
+		if (stats_enabled) {
+			kind_counts[static_cast<size_t>(op.kind)]++;
+		}
 		uint64_t    v[5];
 		for (uint32_t j = 0; j < op.count; j++) {
 			const auto ref = op.args[j];
+			if (stats_enabled) {
+				if (ref >= 0) operand_refs++;
+				else immediate_refs++;
+			}
 			v[j] = ref >= 0 ? values[ref] : trace.immediates[static_cast<size_t>(-1 - ref)];
 		}
 		SrtWalker* walker = nullptr;
@@ -3643,6 +3689,7 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 			case SrtTraceOp::Select:
 				if ((v[0] != 0u ? 1u : 2u) != op.param) {
 					m_fail = "guard: select";
+					flush_stats();
 					return false;
 				}
 				value = v[1];
@@ -3669,6 +3716,7 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 				if (!ComputeRawAddress(buffer, op.imm, v[0], v[1], v[2], buffer ? v[3] : 0u,
 				                       address, available)) {
 					m_fail = "guard: flat run bounds";
+					flush_stats();
 					return false;
 				}
 				if (address == OutOfRangeReadAddress && words == 1u) {
@@ -3702,6 +3750,7 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 						uint64_t word = 0;
 						if (!get_walker().ReadRawWord(at + static_cast<uint64_t>(k) * sizeof(uint32_t), word)) {
 							m_fail = "guard: flat run read";
+							flush_stats();
 							return false;
 						}
 						stash[done + k] = static_cast<uint32_t>(word);
@@ -3715,6 +3764,7 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 		}
 		if (!ok) {
 			m_fail = op.kind == SrtTraceOp::RawRead ? "guard: read failed" : "guard: evaluation failed";
+			flush_stats();
 			return false;
 		}
 		values[i] = value;
@@ -3722,6 +3772,7 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 	if (end > m_next_op) {
 		m_next_op = end;
 	}
+	flush_stats();
 	return true;
 }
 
