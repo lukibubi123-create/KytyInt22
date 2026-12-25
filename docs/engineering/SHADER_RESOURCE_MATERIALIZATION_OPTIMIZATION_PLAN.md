@@ -3,7 +3,7 @@
 **Working branch:** `diagnostic/materialization-phase-split`  
 **Known-good baseline (do not modify):** `feature/dlss-async-compute-3070` @ `785e5f2abbe12f8ae02aa44f12bf3cf6e09df232`  
 **Hardware used for the captured workload:** RTX 3070  
-**Status:** investigation and first optimization in progress
+**Status:** implementation in progress; P1–P3 are implemented on the diagnostic branch but still await build/correctness/runtime validation
 
 ## Measurement baseline and interpretation
 
@@ -18,13 +18,20 @@ Buffers, images, samplers and specialization are individually smaller in the sam
 
 ## Prioritized optimization backlog
 
-Priorities are hypotheses to investigate, not claims that each item is a proven bottleneck. Each change must preserve a clean comparison against the same scene and workload. Keep changes isolated and record correctness/build/runtime results before proceeding.
+Priorities are hypotheses to investigate, not claims that each item is a proven bottleneck. The numbered order is the default implementation order, but dependencies can override it when a lower-numbered item requires groundwork. Record that dependency explicitly rather than silently reordering work. Keep changes isolated and compare the same scene and workload.
+
+### Priority order versus implementation dependencies
+
+- P1, P2 and P3 all target the successful SRT trace path. They are small, separable changes and do not depend on one another for correctness; they are grouped first because the measured workload spends a large share of resource-materialization CPU in SRT.
+- P1 removes the indexed scatter in flat-buffer replay. P2 removes unnecessary walker lookups in the trace-op interpreter. P3 removes a copy of the active-source mask on trace hits. These are currently implemented but **not yet validated**.
+- Next, validate the combined trace-path changes together. If a correctness or performance result requires isolating them, use individual commits/reverts rather than mixing further optimizations into the test.
+- Only after that validation, proceed to P4 (normal SRT evaluation), then P5 (descriptors/specialization), then P6 (cross-cutting layout/allocation). A later item may be pulled forward only when source inspection or measurements establish a concrete dependency; document why.
 
 ### P1 — Remove avoidable per-slot scatter from SRT trace replay
 
-- [ ] Verify and document the invariant that every unique `SrtRead` is appended with `flat_offset == srt_reads.size()` before insertion, while equivalent reads reuse an existing slot.
-- [ ] In `SrtTraceSession::FlatBuffer()`, replace `flat[ srt_reads[i].flat_offset ]` with sequential `flat[i]` stores if the invariant is exhaustive.
-- [ ] Keep the result-reference resolution (trace result vs immediate) unchanged.
+- [x] Verify and document the invariant that every unique `SrtRead` is appended with `flat_offset == srt_reads.size()` before insertion, while equivalent reads reuse an existing slot.
+- [x] In `SrtTraceSession::FlatBuffer()`, replace `flat[ srt_reads[i].flat_offset ]` with sequential `flat[i]` stores; the invariant was verified as exhaustive.
+- [x] Keep the result-reference resolution (trace result vs immediate) unchanged.
 - [ ] Build and compare identical in-game captures; revert if the effect is within noise or correctness differs.
 
 **Why first:** it is a narrow trace-hit-path change with a source-level invariant to verify, no change to guest reads or trace semantics, and a low-risk rollback. Expected gain is modest; measure rather than assume.
@@ -108,6 +115,13 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 - Commit: `0aa342da1e2bee9c17d22513b8e7419924ca312e`.
 - Safety boundary: only the successful trace-hit path borrows trace-owned storage; guard mismatch and fallback still build the mask in walker scratch. No trace vector is modified while the span is consumed.
 - Pending: compile/CI validation, correctness validation, and same-scene runtime comparison. No performance gain is claimed.
+
+### 2026-12-25 — priority/dependency clarification
+
+- Clarified that the numbered priorities are the default order, while genuine technical dependencies may change implementation order and must be recorded explicitly.
+- P1–P3 are grouped as independent, narrow changes on the measured hot SRT trace path. None is a correctness prerequisite for another. They should now be validated as a group before starting P4.
+- Updated P1 checkboxes to reflect that its source invariant and implementation are complete; build, correctness and runtime validation remain open.
+- P2 and P3 remain implemented but unvalidated. No performance gain is claimed for any of P1–P3.
 
 ## Change log template
 
