@@ -18,6 +18,8 @@
 #include <array>
 #include <atomic>
 #include <cinttypes>
+#include <cstdlib>
+#include <cstring>
 #include <optional>
 #include <vector>
 
@@ -57,6 +59,16 @@ bool Is2dColor(const ShaderTextureResource& descriptor) {
 	       (descriptor.Type() == Prospero::ImageType::kColor2D ||
 	        descriptor.Type() == Prospero::ImageType::kColor2DArray) &&
 	       descriptor.TileMode() != Prospero::TileMode::kDepth;
+}
+
+// ASTROHYBRID_DLSS_ASYNC=0 disables the dedicated-queue path for an apples-to-apples
+// comparison with the in-graphics-queue NGX path. Async remains the default when supported.
+bool AsyncDlssEnabled() {
+	static const bool enabled = [] {
+		const char* value = std::getenv("ASTROHYBRID_DLSS_ASYNC");
+		return value == nullptr || std::strcmp(value, "0") != 0;
+	}();
+	return enabled;
 }
 
 // A request the pass skips: logged for its first occurrences.
@@ -473,7 +485,8 @@ void RenderExecutor::ProcessPssr(CommandBuffer& buffer, const Pssr::Request& req
 			return cache.GetImage(binding.image_id).backing.dlss_shared;
 		};
 		const bool async_images_shared =
-		    pass.AsyncAvailable() && source.backing.dlss_shared && destination.backing.dlss_shared &&
+		    AsyncDlssEnabled() && pass.AsyncAvailable() && source.backing.dlss_shared &&
+		    destination.backing.dlss_shared &&
 		    shared(input) && shared(*dlss_bindings[0]) && shared(*dlss_bindings[1]) &&
 		    (!dlss_bindings[2] || shared(*dlss_bindings[2]));
 		if (async_images_shared) {
