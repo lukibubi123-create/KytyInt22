@@ -749,7 +749,18 @@ uint64_t CommandScheduler::Submit(SubmitInfo submit, bool force_completion) {
 			}
 		}
 		if (!merged) {
-			submit.AddWait(semaphore, value, stage);
+			if (submit.num_wait_semaphores < SubmitInfo::MaxSemaphores) {
+				submit.AddWait(semaphore, value, stage);
+			} else {
+				// Extremely crowded submit: complete this dependency on the host rather than
+				// dropping it or overflowing the native wait arrays.
+				vk::SemaphoreWaitInfo wait {};
+				wait.semaphoreCount = 1;
+				wait.pSemaphores = &semaphore;
+				wait.pValues = &value;
+				RequireVulkanSuccess(m_graphics.device.waitSemaphores(&wait, UINT64_MAX),
+				                     "wait for external queue dependency");
+			}
 		}
 	}
 	m_next_submit_waits.num_wait_semaphores = 0;

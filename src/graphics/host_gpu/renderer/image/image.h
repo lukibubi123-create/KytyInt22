@@ -645,11 +645,12 @@ public:
 	void AdoptState(vk::PipelineStageFlags2 stage, vk::AccessFlags2 access,
 	                vk::ImageLayout layout,
 	                std::optional<ImageSubresourceRange> range = std::nullopt) {
+		const auto previous = backing.state;
 		backing.state = {stage, access, layout};
 		if (range) {
 			if (backing.subresource_states.empty()) {
 				backing.subresource_states.resize(info.resources.levels * info.resources.layers,
-				                                  backing.state);
+				                                  previous);
 			}
 			for (uint32_t level = range->base_level;
 			     level < range->base_level + range->level_count; ++level) {
@@ -660,8 +661,6 @@ public:
 					backing.subresource_states[index] = backing.state;
 				}
 			}
-		} else {
-			backing.subresource_states.clear();
 		}
 		NoteImageStateChange();
 	}
