@@ -88,6 +88,7 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 - Confirmed this is the only `srt_reads.push_back` site in the SRT plan builder.
 - Confirmed `SrtTraceSession::FlatBuffer()` currently resizes to the number of reads, then performs an indexed scatter through `srt_reads[i].flat_offset`.
 - **P1 implementation started:** replace that scatter with sequential writes, relying on the verified dense-slot invariant. The resolved trace result value and fallback behavior remain unchanged.
+- Implemented in commit `5fa1d329062b6e720d4aaa9f42d67162535049bc`: trace replay now writes `flat[i]` sequentially instead of loading `flat_offset` and scattering. The plan-builder comment records why the invariant holds.
 - Pending: compile/CI validation, inspect diff, then same-scene runtime comparison. No performance gain is claimed yet.
 
 ## Change log template
