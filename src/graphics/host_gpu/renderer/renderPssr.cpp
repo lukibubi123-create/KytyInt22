@@ -188,8 +188,32 @@ struct RenderExecutor::PssrState {
 		if (!AsyncAvailable()) {
 			return nullptr;
 		}
-		auto& slot = compute_slots[next_compute_slot++ % compute_slots.size()];
-		if (slot.value != 0) {
+
+		// The timeline is shared by all slots. Prefer any completed slot instead of
+		// blocking on the round-robin slot when another command buffer is already reusable.
+		uint64_t completed = 0;
+		const bool has_submitted_slots = std::ranges::any_of(
+		    compute_slots, [](const ComputeSlot& slot) { return slot.value != 0; });
+		if (has_submitted_slots) {
+			RequireVulkanSuccess(device.getSemaphoreCounterValue(compute_timeline, &completed),
+			                     "query DLSS compute progress");
+		}
+
+		size_t selected = compute_slots.size();
+		for (size_t offset = 0; offset < compute_slots.size(); ++offset) {
+			const size_t index = (next_compute_slot + offset) % compute_slots.size();
+			const auto& candidate = compute_slots[index];
+			if (candidate.value == 0 || candidate.value <= completed) {
+				selected = index;
+				break;
+			}
+		}
+		if (selected == compute_slots.size()) {
+			// All slots are in flight. Reuse the oldest submission, which is the
+			// earliest timeline value that can release a command buffer.
+			selected = static_cast<size_t>(std::ranges::min_element(
+			    compute_slots, {}, &ComputeSlot::value) - compute_slots.begin());
+			const auto& slot = compute_slots[selected];
 			vk::SemaphoreWaitInfo wait {};
 			wait.semaphoreCount = 1;
 			wait.pSemaphores = &compute_timeline;
@@ -197,6 +221,8 @@ struct RenderExecutor::PssrState {
 			RequireVulkanSuccess(device.waitSemaphores(&wait, UINT64_MAX),
 			                     "wait for DLSS command buffer reuse");
 		}
+		next_compute_slot = (selected + 1) % compute_slots.size();
+		auto& slot = compute_slots[selected];
 		RequireVulkanSuccess(slot.command.reset({}),
 		                     "reset DLSS compute command buffer");
 		vk::CommandBufferBeginInfo begin {};
