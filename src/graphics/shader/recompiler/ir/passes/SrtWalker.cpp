@@ -3607,25 +3607,29 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 			const auto ref = op.args[j];
 			v[j] = ref >= 0 ? values[ref] : trace.immediates[static_cast<size_t>(-1 - ref)];
 		}
-		auto&    walker = *m_walkers[op.walker];
-		uint64_t value  = 0;
-		bool     ok     = true;
+		SrtWalker* walker = nullptr;
+		const auto get_walker = [&]() -> SrtWalker& {
+			if (walker == nullptr) walker = m_walkers[op.walker];
+			return *walker;
+		};
+		uint64_t value = 0;
+		bool     ok    = true;
 		switch (op.kind) {
 			case SrtTraceOp::Pure:
-				ok = walker.EvaluateInstWithOperands(*op.inst, value, [&](size_t arg, uint64_t& out) {
+				ok = get_walker().EvaluateInstWithOperands(*op.inst, value, [&](size_t arg, uint64_t& out) {
 					if (arg >= op.count) return false;
 					out = v[arg];
 					return true;
 				});
 				break;
 			case SrtTraceOp::UserData: {
-				const auto& user = walker.m_runtime.user_data;
+				const auto& user = get_walker().m_runtime.user_data;
 				const auto  base = static_cast<int64_t>(m_program.user_data_base);
 				ok = op.imm >= base && static_cast<uint64_t>(op.imm - base) < user.size();
 				value = ok ? user[static_cast<size_t>(op.imm - base)] : 0u;
 				break;
 			}
-			case SrtTraceOp::ShaderBase: value = walker.m_runtime.shader_base; break;
+			case SrtTraceOp::ShaderBase: value = get_walker().m_runtime.shader_base; break;
 			case SrtTraceOp::Pass: value = v[0]; break;
 			case SrtTraceOp::Extract: value = static_cast<uint32_t>(v[0] >> (op.param * 32u)); break;
 			case SrtTraceOp::AddCarryExtract: {
@@ -3647,7 +3651,7 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 				uint64_t   available = 0;
 				ok = ComputeRawAddress(buffer, op.imm, v[0], v[1], v[2], buffer ? v[3] : 0u, address,
 				                       available) &&
-				     walker.ReadRawWord(address, value);
+				     get_walker().ReadRawWord(address, value);
 				break;
 			}
 			case SrtTraceOp::FlatRun: {
@@ -3677,7 +3681,7 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 					return false;
 				}
 				constexpr uint64_t gpu_limit = uint64_t {1} << 40u;
-				const auto&        runtime   = walker.m_runtime;
+				const auto&        runtime   = get_walker().m_runtime;
 				for (uint32_t done = 0; done < words;) {
 					const auto at    = address + static_cast<uint64_t>(done) * sizeof(uint32_t);
 					const auto room  = static_cast<uint32_t>((4096u - (at & 4095u)) / sizeof(uint32_t));
@@ -3694,7 +3698,7 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 					// walk reads such words one by one, as here.
 					for (uint32_t k = 0; k < chunk; k++) {
 						uint64_t word = 0;
-						if (!walker.ReadRawWord(at + static_cast<uint64_t>(k) * sizeof(uint32_t), word)) {
+						if (!get_walker().ReadRawWord(at + static_cast<uint64_t>(k) * sizeof(uint32_t), word)) {
 							m_fail = "guard: flat run read";
 							return false;
 						}
