@@ -3,7 +3,7 @@
 **Working branch:** `diagnostic/materialization-phase-split`  
 **Known-good baseline (do not modify):** `feature/dlss-async-compute-3070` @ `785e5f2abbe12f8ae02aa44f12bf3cf6e09df232`  
 **Hardware used for the captured workload:** RTX 3070  
-**Status:** P1–P3 code changes are implemented; build, correctness and runtime validation are pending. Follow-up profiling items are a separate investigation backlog, not unfinished checkboxes for the existing changes.
+**Status:** P1–P4 are implemented and have been exercised in user-run builds. The user reports no noticeable runtime improvement from the tested combinations. No measurable gain is established. P5–P6 are investigation areas without a source-backed code change selected yet; they are not marked complete by speculative edits. Follow-up profiling items remain separate from implementation status.
 
 ## Measurement baseline and interpretation
 
@@ -31,7 +31,7 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 ### P1 — Remove avoidable per-slot scatter from SRT trace replay
 
 **Implementation status:** <badge>Implemented</badge>  
-**Validation status:** Pending build, correctness and same-scene runtime comparison.
+**Validation status:** User tested the combined P1–P3 build; no noticeable improvement reported. Build runs; formal correctness/automated regression coverage remains open.
 
 - [x] Verify and document the invariant that every unique `SrtRead` is appended with `flat_offset == srt_reads.size()` before insertion, while equivalent reads reuse an existing slot.
 - [x] In `SrtTraceSession::FlatBuffer()`, replace `flat[ srt_reads[i].flat_offset ]` with sequential `flat[i]` stores; the invariant was verified as exhaustive.
@@ -77,7 +77,7 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 ### P4 — Improve normal flattened-SRT evaluation
 
 **Implementation status:** <badge>Implemented</badge>  
-**Validation status:** Pending build, correctness and same-scene runtime comparison.  
+**Validation status:** User tested the P4 build; no noticeable improvement reported. Build runs; formal correctness/automated regression coverage remains open.  
 **Implemented change:** In `SrtWalker::EvaluateFlatRun()`, retain each member's memo index when checking whether it can join a batched read, then reuse that index when publishing the returned word into the memo. Previously, every member's `FlatReadInstruction()` lookup was repeated after the memory read. The run shape, read order, memo-generation checks, page-boundary limits, clean-backing probe and scalar fallback are unchanged. This removes one repeated instruction/root-to-memo-index resolution per successfully batched member; the runtime benefit is not yet measured.
 
 - [x] Cache each candidate member's memo index during run eligibility checks and reuse it during result publication (commit `f5991d78adfe5d675cec9f7e137b21fdd138cc1f`).
@@ -169,3 +169,12 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 ## Change log template
 
 For each experiment, record: commit, exact workload/scene, build result, correctness result, before/after FPS and MatStats, phase timings, and whether the change is kept or reverted.
+
+
+### 2026-12-26 — user runtime feedback on P1–P4
+
+- The user ran the P1–P3 build and reported that it ran but showed no noticeable improvement.
+- After P4 was added, the user tested that build as well and again reported no improvement.
+- Record these as negative practical results; do not describe the changes as performance wins.
+- P1–P4 remain implemented. The user-run tests establish that the builds ran in the tested setup, but they do not replace formal correctness coverage or isolate the contribution of each change.
+- P5 and P6 currently contain investigation prompts (measure/inspect/consider), not concrete source-level optimizations. Do not convert them into unchecked implementation tasks or make speculative hot-path changes merely to clear the list. Select a P5/P6 code change only when source inspection identifies a semantics-preserving reduction with a credible target.
