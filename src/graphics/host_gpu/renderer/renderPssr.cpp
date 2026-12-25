@@ -184,7 +184,7 @@ struct RenderExecutor::PssrState {
 			RequireVulkanSuccess(device.waitSemaphores(&wait, UINT64_MAX),
 			                     "wait for DLSS command buffer reuse");
 		}
-		RequireVulkanSuccess(device.resetCommandBuffer(slot.command, {}),
+		RequireVulkanSuccess(slot.command.reset({}),
 		                     "reset DLSS compute command buffer");
 		vk::CommandBufferBeginInfo begin {};
 		begin.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit;
