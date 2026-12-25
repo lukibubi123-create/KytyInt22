@@ -24,8 +24,9 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 
 - P1, P2 and P3 all target the successful SRT trace path. They are small, separable changes and do not depend on one another for correctness; they are grouped first because the measured workload spends a large share of resource-materialization CPU in SRT.
 - The concrete code changes for P1–P3 are implemented. Their profiling follow-ups are **not** prerequisites for considering the code changes implemented; they are investigation tasks for deciding whether further optimization is justified.
-- Next, validate the combined trace-path changes together. If a correctness or performance result requires isolating them, use individual commits/reverts rather than mixing further optimizations into the test.
-- Only after that validation, proceed to P4 (normal SRT evaluation), then P5 (descriptors/specialization), then P6 (cross-cutting layout/allocation). A later item may be pulled forward only when source inspection or measurements establish a concrete dependency; document why.
+- The combined P1–P3 changes still need validation. The user explicitly requested continuing with P4 before that test because P1–P3 produced no apparent improvement; this is a deliberate priority override, not a hidden dependency.
+- P4 now starts with a narrow normal-SRT flat-run optimization. Validate it together with P1–P3 where possible; if correctness or performance results require isolation, use individual commits/reverts rather than mixing further optimizations into the test.
+- P5 (descriptors/specialization) and P6 (cross-cutting layout/allocation) remain later priorities.
 
 ### P1 — Remove avoidable per-slot scatter from SRT trace replay
 
@@ -74,6 +75,15 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 - [ ] Consider compact active masks or avoiding copies only if downstream consumers can use the representation safely.
 
 ### P4 — Improve normal flattened-SRT evaluation
+
+**Implementation status:** <badge>Implemented</badge>  
+**Validation status:** Pending build, correctness and same-scene runtime comparison.  
+**Implemented change:** In `SrtWalker::EvaluateFlatRun()`, retain each member's memo index when checking whether it can join a batched read, then reuse that index when publishing the returned word into the memo. Previously, every member's `FlatReadInstruction()` lookup was repeated after the memory read. The run shape, read order, memo-generation checks, page-boundary limits, clean-backing probe and scalar fallback are unchanged. This removes one repeated instruction/root-to-memo-index resolution per successfully batched member; the runtime benefit is not yet measured.
+
+- [x] Cache each candidate member's memo index during run eligibility checks and reuse it during result publication (commit `f5991d78adfe5d675cec9f7e137b21fdd138cc1f`).
+- [ ] Build and validate correctness; compare same-scene runtime captures.
+
+**Follow-up investigation (separate from implementation/validation):**
 
 - [ ] Measure `srt_reads` count and time by read shape.
 - [ ] Measure `EvaluateFlatRun` run lengths, successful clean-backing batches, page splits and scalar fallbacks.
@@ -146,6 +156,15 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 - Reworked P2 and P3 so implementation, validation and follow-up investigation are visibly separate.
 - Their implementation checkboxes now describe only completed code changes; the remaining validation checkbox covers build, correctness and same-scene runtime comparison.
 - Profiling and design questions remain open under explicitly labelled follow-up investigation sections. They are not presented as missing steps needed to finish the already-implemented code changes.
+
+### 2026-12-26 — P4 flat-run memo-index reuse (unvalidated)
+
+- Continued with P4 before validating P1–P3 at the user's explicit request: the first test showed no apparent improvement, and the user preferred continuing implementation over waiting for more measurements.
+- In `EvaluateFlatRun()`, the candidate-member loop already resolved each member's memo index to check whether the slot had been evaluated or was in progress. The successful-run publication loop then called `FlatReadInstruction()` again for the same member solely to recover that same index.
+- Retained those indices in a fixed-size `std::array<uint32_t, MaxFlatReadRun>` and reused them when publishing the returned values. The maximum run length is already bounded by `MaxFlatReadRun`; member zero uses the index resolved before run construction.
+- The memory read, run eligibility, memo-generation checks, page boundary, clean-backing probe, failed-probe scalar fallback, trace recording and flat-buffer writes are unchanged.
+- Commit: `f5991d78adfe5d675cec9f7e137b21fdd138cc1f`.
+- Pending: build/CI, correctness validation and same-scene runtime comparison. No performance gain is claimed.
 
 ## Change log template
 
