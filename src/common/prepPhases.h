@@ -43,7 +43,8 @@ enum class Sub : uint8_t {
 	SrtRefresh, // MaterializeResources: active sources, flat SRT buffer, uniform fill
 	Buffers,    // MaterializeResources: V# evaluation (and fused specialization)
 	Images,     // MaterializeResources: T# evaluation, indirect images
-	Samplers,   // MaterializeResources: S# evaluation, the specialization
+	Samplers,       // MaterializeResources: S# evaluation
+	Specialization, // MaterializeResources: BuildResourceSpecialization
 	Count
 };
 
