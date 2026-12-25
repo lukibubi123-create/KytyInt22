@@ -66,8 +66,8 @@ void MaybePrint(Shared& g) {
 	static const char* const phase_names[PhaseCount] = {
 	    "reset", "vsprog", "psprog", "pslookup", "psmat", "psbind", "vslookup",
 	    "vsmat", "vsbind", "finish", "cert", "runkey", "plan", "complete"};
-	static const char* const sub_names[SubCount] = {"reads", "srt", "buffers", "images",
-	                                                "samplers", "specialization"};
+	static const char* const sub_names[SubCount] = {"reads", "srt", "srt_active", "srt_flat",
+	                                                "buffers", "images", "samplers", "specialization"};
 	const double fcount = static_cast<double>(std::max<uint64_t>(1, frames));
 	const double scount = static_cast<double>(std::max<uint64_t>(1, slots));
 	const double total  = static_cast<double>(g.total.exchange(0)) * per;
