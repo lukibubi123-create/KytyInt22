@@ -3,7 +3,7 @@
 **Working branch:** `diagnostic/materialization-phase-split`  
 **Known-good baseline (do not modify):** `feature/dlss-async-compute-3070` @ `785e5f2abbe12f8ae02aa44f12bf3cf6e09df232`  
 **Hardware used for the captured workload:** RTX 3070  
-**Status:** implementation in progress; P1–P3 are implemented on the diagnostic branch but still await build/correctness/runtime validation
+**Status:** P1–P3 code changes are implemented; build, correctness and runtime validation are pending. Follow-up profiling items are a separate investigation backlog, not unfinished checkboxes for the existing changes.
 
 ## Measurement baseline and interpretation
 
@@ -18,16 +18,19 @@ Buffers, images, samplers and specialization are individually smaller in the sam
 
 ## Prioritized optimization backlog
 
-Priorities are hypotheses to investigate, not claims that each item is a proven bottleneck. The numbered order is the default implementation order, but dependencies can override it when a lower-numbered item requires groundwork. Record that dependency explicitly rather than silently reordering work. Keep changes isolated and compare the same scene and workload.
+Priorities are hypotheses to investigate, not claims that each item is a proven bottleneck. The numbered order is the default implementation order, but dependencies can override it when a lower-numbered item requires groundwork. Record that dependency explicitly rather than silently reordering work.
 
 ### Priority order versus implementation dependencies
 
 - P1, P2 and P3 all target the successful SRT trace path. They are small, separable changes and do not depend on one another for correctness; they are grouped first because the measured workload spends a large share of resource-materialization CPU in SRT.
-- P1 removes the indexed scatter in flat-buffer replay. P2 removes unnecessary walker lookups in the trace-op interpreter. P3 removes a copy of the active-source mask on trace hits. These are currently implemented but **not yet validated**.
+- The concrete code changes for P1–P3 are implemented. Their profiling follow-ups are **not** prerequisites for considering the code changes implemented; they are investigation tasks for deciding whether further optimization is justified.
 - Next, validate the combined trace-path changes together. If a correctness or performance result requires isolating them, use individual commits/reverts rather than mixing further optimizations into the test.
 - Only after that validation, proceed to P4 (normal SRT evaluation), then P5 (descriptors/specialization), then P6 (cross-cutting layout/allocation). A later item may be pulled forward only when source inspection or measurements establish a concrete dependency; document why.
 
 ### P1 — Remove avoidable per-slot scatter from SRT trace replay
+
+**Implementation status:** <badge>Implemented</badge>  
+**Validation status:** Pending build, correctness and same-scene runtime comparison.
 
 - [x] Verify and document the invariant that every unique `SrtRead` is appended with `flat_offset == srt_reads.size()` before insertion, while equivalent reads reuse an existing slot.
 - [x] In `SrtTraceSession::FlatBuffer()`, replace `flat[ srt_reads[i].flat_offset ]` with sequential `flat[i]` stores; the invariant was verified as exhaustive.
@@ -38,16 +41,32 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 
 ### P2 — Reduce SRT trace replay interpreter overhead
 
-- [x] Avoid unconditional walker lookup for trace operations that do not access a walker. `Pass`, `Extract`, `AddCarryExtract`, `Select` and `FlatMember` now skip the `m_walkers[op.walker]` load; walker access is lazy for `Pure`, `UserData`, `ShaderBase`, `RawRead` and `FlatRun`. This is a narrow reduction in per-op work; benefit depends on the trace-op mix and is not yet measured.
+**Implementation status:** <badge>Implemented</badge>  
+**Validation status:** Pending build, correctness and same-scene runtime comparison.  
+**Implemented change:** Avoid unconditional walker lookup for trace operations that do not access a walker. `Pass`, `Extract`, `AddCarryExtract`, `Select` and `FlatMember` skip the `m_walkers[op.walker]` load; walker access is lazy for `Pure`, `UserData`, `ShaderBase`, `RawRead` and `FlatRun`. This is a narrow reduction in per-op work; benefit depends on the trace-op mix and is not yet measured.
+
+- [x] Implement lazy walker lookup in `SrtTraceSession::RunOps()` (commit `ecfc431a63b71eae94b6bfd064877ec14c448e50`).
+- [ ] Build and validate correctness; compare same-scene runtime captures.
+
+**Follow-up investigation (separate from implementation/validation):**
+
 - [ ] Measure `RunOps` time and operation counts by `SrtTraceOp::Kind`.
 - [ ] Measure `Pure` frequency and the cost of the second `ValueOpcode` dispatch in `EvaluateInstWithOperands`.
-- [ ] Measure operand-reference loads, immediate loads, walker indirection and `values`/ `stash` traffic.
+- [ ] Measure operand-reference loads, immediate loads, walker indirection and `values`/`stash` traffic.
 - [ ] Evaluate compact/specialized replay loops or fused common op sequences only after the distribution is known.
 - [ ] Measure `RawRead`, `FlatRun` and `FlatMember` separately; preserve page-boundary, clean-backing and guest-memory semantics.
 
 ### P3 — Reduce active-source trace replay and fallback cost
 
-- [x] Remove the active-mask copy on successful trace replay: `SrtTraceSession::Active()` now returns a read-only span into the trace's `actives` storage. The trace is stable and read-only during serving, and the caller consumes a `span<const uint8_t>`. This removes `active.assign` and its byte copy on that path; runtime impact remains unmeasured.
+**Implementation status:** <badge>Implemented</badge>  
+**Validation status:** Pending build, correctness and same-scene runtime comparison.  
+**Implemented change:** Remove the active-mask copy on successful trace replay. `SrtTraceSession::Active()` now returns a read-only span into the trace's `actives` storage. The trace is stable and read-only during serving, and the caller consumes a `span<const uint8_t>`. This removes `active.assign` and its byte copy on that path; runtime impact remains unmeasured.
+
+- [x] Replace the successful trace replay active-mask copy with a read-only span (commit `0aa342da1e2bee9c17d22513b8e7419924ca312e`).
+- [ ] Build and validate correctness; compare same-scene runtime captures.
+
+**Follow-up investigation (separate from implementation/validation):**
+
 - [ ] Measure active-mask byte count, density, and time spent in fallback initialization / `active.assign`.
 - [ ] Measure trace condition-guard checks and distinguish trace-hit replay from graph-walk fallback.
 - [ ] Measure `FindActiveSourcesImpl`: blocks visited, sources activated, pending-stack peak, condition evaluations and time.
@@ -120,8 +139,13 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 
 - Clarified that the numbered priorities are the default order, while genuine technical dependencies may change implementation order and must be recorded explicitly.
 - P1–P3 are grouped as independent, narrow changes on the measured hot SRT trace path. None is a correctness prerequisite for another. They should now be validated as a group before starting P4.
-- Updated P1 checkboxes to reflect that its source invariant and implementation are complete; build, correctness and runtime validation remain open.
-- P2 and P3 remain implemented but unvalidated. No performance gain is claimed for any of P1–P3.
+- P1–P3 code changes are implemented; their profiling follow-ups are tracked separately from build/correctness/runtime validation. No performance gain is claimed for any of P1–P3.
+
+### 2026-12-26 — progress-state clarification
+
+- Reworked P2 and P3 so implementation, validation and follow-up investigation are visibly separate.
+- Their implementation checkboxes now describe only completed code changes; the remaining validation checkbox covers build, correctness and same-scene runtime comparison.
+- Profiling and design questions remain open under explicitly labelled follow-up investigation sections. They are not presented as missing steps needed to finish the already-implemented code changes.
 
 ## Change log template
 
