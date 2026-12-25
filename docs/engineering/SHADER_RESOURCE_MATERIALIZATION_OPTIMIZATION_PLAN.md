@@ -1,0 +1,95 @@
+# Shader resource materialization — optimization plan
+
+**Working branch:** `diagnostic/materialization-phase-split`  
+**Known-good baseline (do not modify):** `feature/dlss-async-compute-3070` @ `785e5f2abbe12f8ae02aa44f12bf3cf6e09df232`  
+**Hardware used for the captured workload:** RTX 3070  
+**Status:** investigation and first optimization in progress
+
+## Measurement baseline and interpretation
+
+The captured heavy-scene logs show roughly 9,000–11,000 materialization calls per frame and about 32–40 ms/frame of *aggregate* materialization CPU time in the worst segment. This is accumulated CPU time across worker activity; it is not automatically equivalent to additional wall-clock frame latency.
+
+The phase split identifies SRT refresh as the largest resource-materialization phase. In the later split, its two parts are of comparable size:
+
+- active-source discovery (`srt_active`): approximately 1.6–2.0 µs/slot;
+- flattened SRT refresh / reads (`srt_flat`): approximately 1.5–1.9 µs/slot.
+
+Buffers, images, samplers and specialization are individually smaller in the same captures. Indirect-image materialization counters are zero for the captured workload, so that path is not a current priority. Trace replay serves most refreshes, but a trace hit still replays operations and copies results; the hit rate must not be interpreted as eliminated work.
+
+## Prioritized optimization backlog
+
+Priorities are hypotheses to investigate, not claims that each item is a proven bottleneck. Each change must preserve a clean comparison against the same scene and workload. Keep changes isolated and record correctness/build/runtime results before proceeding.
+
+### P1 — Remove avoidable per-slot scatter from SRT trace replay
+
+- [ ] Verify and document the invariant that every unique `SrtRead` is appended with `flat_offset == srt_reads.size()` before insertion, while equivalent reads reuse an existing slot.
+- [ ] In `SrtTraceSession::FlatBuffer()`, replace `flat[ srt_reads[i].flat_offset ]` with sequential `flat[i]` stores if the invariant is exhaustive.
+- [ ] Keep the result-reference resolution (trace result vs immediate) unchanged.
+- [ ] Build and compare identical in-game captures; revert if the effect is within noise or correctness differs.
+
+**Why first:** it is a narrow trace-hit-path change with a source-level invariant to verify, no change to guest reads or trace semantics, and a low-risk rollback. Expected gain is modest; measure rather than assume.
+
+### P2 — Reduce SRT trace replay interpreter overhead
+
+- [ ] Measure `RunOps` time and operation counts by `SrtTraceOp::Kind`.
+- [ ] Measure `Pure` frequency and the cost of the second `ValueOpcode` dispatch in `EvaluateInstWithOperands`.
+- [ ] Measure operand-reference loads, immediate loads, walker indirection and `values`/ `stash` traffic.
+- [ ] Evaluate compact/specialized replay loops or fused common op sequences only after the distribution is known.
+- [ ] Measure `RawRead`, `FlatRun` and `FlatMember` separately; preserve page-boundary, clean-backing and guest-memory semantics.
+
+### P3 — Reduce active-source trace replay and fallback cost
+
+- [ ] Measure active-mask byte count, density, and time spent in `active.assign`.
+- [ ] Measure trace condition-guard checks and distinguish trace-hit replay from graph-walk fallback.
+- [ ] Measure `FindActiveSourcesImpl`: blocks visited, sources activated, pending-stack peak, condition evaluations and time.
+- [ ] Inspect `flow_aliases`, epoch visit tags, unconditional successors and initial-mask setup for avoidable work.
+- [ ] Consider compact active masks or avoiding copies only if downstream consumers can use the representation safely.
+
+### P4 — Improve normal flattened-SRT evaluation
+
+- [ ] Measure `srt_reads` count and time by read shape.
+- [ ] Measure `EvaluateFlatRun` run lengths, successful clean-backing batches, page splits and scalar fallbacks.
+- [ ] Measure `RawRead` and `FlatRun` memory-read costs independently from address calculation.
+- [ ] Measure clean vs ordinary evaluator work, clean-backing probes, GPU-fill slots and `EvaluateRoot` vs `Evaluate`.
+- [ ] Inspect `srt_read_run_ends` construction and runtime grouping; avoid batching across different clean/ordinary contexts.
+- [ ] Measure memo hit rate, generation handling, memo locality and nested `EvaluationContext` / tape storage.
+
+### P5 — Reduce descriptor and specialization work
+
+- [ ] Measure buffer, image, sampler and specialization loops by descriptor count and per-descriptor cost.
+- [ ] Measure repeated source lookups / bounds checks and descriptor evaluations; skip only sources proven unused.
+- [ ] Measure snapshot resize/clear/copy costs and vector capacity churn.
+- [ ] Inspect image specialization (mip counts, null descriptors, aliases) and bindless sampler heap handling.
+- [ ] Revisit per-call scans such as `masked_image` / `capture_reads` only if their measured cost is material.
+- [ ] Buffer-refresh fusion has already been tested by the user without a meaningful difference; do not prioritize retesting it.
+- [ ] Indirect-image lookup is not a current target while the measured workload continues to report zero indirect calls.
+
+### P6 — Data layout, allocation and cross-cutting costs
+
+- [ ] Count allocations/reallocations and capacity growth in hot refresh paths.
+- [ ] Measure bytes copied in active masks, trace buffers, snapshots and scratch structures.
+- [ ] Compare array-of-structures vs structure-of-arrays access for trace operations and resource plans.
+- [ ] Check integer widths, alignment and cache locality where profiles identify a hot structure.
+- [ ] Measure trace recording, failed recording, retry, backoff and abandon costs separately from successful replay.
+- [ ] Correlate trace length, replay time, plan identity and guard outcomes.
+
+## Explicitly deprioritized for this workload
+
+- Indirect image descriptor optimization: observed `indirect_calls/frame=0`.
+- Buffer refresh fusion: user-tested and showed no meaningful improvement.
+- Increasing trace hit rate as an end in itself: current traces already serve roughly 98–99% in sampled intervals; replay work remains.
+- Changes to the known-good baseline branch or unrelated DLSS/VRAM branches.
+
+## Progress log
+
+### 2026-12-25 — source review and P1 implementation
+
+- Confirmed in `PlanBuilder::Finish()` that a new unique read is appended using its current vector index as `flat_offset`; equivalent reads reuse the existing slot and do not append another entry.
+- Confirmed this is the only `srt_reads.push_back` site in the SRT plan builder.
+- Confirmed `SrtTraceSession::FlatBuffer()` currently resizes to the number of reads, then performs an indexed scatter through `srt_reads[i].flat_offset`.
+- **P1 implementation started:** replace that scatter with sequential writes, relying on the verified dense-slot invariant. The resolved trace result value and fallback behavior remain unchanged.
+- Pending: compile/CI validation, inspect diff, then same-scene runtime comparison. No performance gain is claimed yet.
+
+## Change log template
+
+For each experiment, record: commit, exact workload/scene, build result, correctness result, before/after FPS and MatStats, phase timings, and whether the change is kept or reverted.
