@@ -110,7 +110,8 @@ struct RenderExecutor::PssrState {
 		                     "create PSSR pipeline layout");
 		pipeline = CreateComputePipeline(device, GPU_PSSR_LINEAR_SPV, pipeline_layout,
 		                                 "create PSSR pipeline");
-		if (graphics.dlss_queue != nullptr && Dlss::Capabilities() != nullptr) {
+		if (AsyncDlssEnabled() && graphics.dlss_queue != nullptr &&
+		    Dlss::Capabilities() != nullptr) {
 			vk::CommandPoolCreateInfo pool_info {};
 			pool_info.flags = vk::CommandPoolCreateFlagBits::eTransient |
 			                  vk::CommandPoolCreateFlagBits::eResetCommandBuffer;
