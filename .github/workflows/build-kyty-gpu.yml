@@ -17,6 +17,7 @@ on:
       - feature/astrobot-vram-controller
       - feature/dlss-upscale-3070
       - feature/dlss-async-compute-3070
+      - diagnostic/materialization-phase-split
   workflow_dispatch:
 
 permissions:
