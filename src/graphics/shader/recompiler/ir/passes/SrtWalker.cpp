@@ -2698,9 +2698,12 @@ bool SrtWalker::EvaluateDescriptor(uint32_t source, DescriptorValue& result) {
 
 std::span<const uint8_t> SrtWalker::FindActiveSources() {
 	const auto phase_start = Common::PrepPhases::SubStart();
-	const auto active = m_trace != nullptr && !m_program.control_flow.empty() [[unlikely]]
-	                        ? m_trace->Active(*this)
-	                        : FindActiveSourcesImpl();
+	std::span<const uint8_t> active;
+	if (m_trace != nullptr && !m_program.control_flow.empty()) [[unlikely]] {
+		active = m_trace->Active(*this);
+	} else {
+		active = FindActiveSourcesImpl();
+	}
 	Common::PrepPhases::SubAdd(Common::PrepPhases::Sub::SrtActive, phase_start);
 	return active;
 }
