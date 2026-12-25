@@ -1751,6 +1751,10 @@ bool SrtWalker::EvaluateFlatRun(uint32_t first, uint32_t end,
 		return false;
 	}
 	uint32_t words = 1;
+	// Resolve each member's memo index once. The same index is needed both for the
+	// eligibility check above the read and for publishing the values below it.
+	std::array<uint32_t, MaxFlatReadRun> memo_indices {};
+	memo_indices[0] = memo_index;
 	// KYTY_SRT_TRACE: whether the run ended on the address/size limits (data) rather than on
 	// the plan or memo state (structure); a replay checks the limits again.
 	bool stop_data = true;
@@ -1768,6 +1772,7 @@ bool SrtWalker::EvaluateFlatRun(uint32_t first, uint32_t end,
 		    m_context.values[index].generation == (m_context.generation | 1u)) {
 			break;
 		}
+		memo_indices[words] = index;
 		++words;
 		stop_data = true;
 	}
@@ -1799,9 +1804,7 @@ bool SrtWalker::EvaluateFlatRun(uint32_t first, uint32_t end,
 	}
 	for (uint32_t i = 0; i < words; ++i) {
 		const auto& read = m_program.srt_reads[first + i];
-		uint32_t index = 0;
-		(void)FlatReadInstruction(first + i, index);
-		m_context.values[index] = {values[i], m_context.generation};
+		m_context.values[memo_indices[i]] = {values[i], m_context.generation};
 		flat[read.flat_offset] = values[i];
 	}
 	consumed = words;
