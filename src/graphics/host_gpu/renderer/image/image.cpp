@@ -1215,11 +1215,15 @@ Image::Image(GraphicContext& graphics, CommandScheduler& scheduler, const ImageI
 	// sharing for the small set of formats used by PSSR/DLSS; this avoids queue-family ownership
 	// transfers while timeline semaphores still provide the execution dependency. Sparse images
 	// remain exclusive because their binding path explicitly requires it.
-	const bool dlss_resource_format =
-	    info.IsDepth() || info.guest_format == Prospero::BufferFormat::k11_11_10Float ||
+	const bool dlss_extent = info.extent.width >= 64 && info.extent.height >= 64;
+	const bool dlss_color_format =
+	    info.guest_format == Prospero::BufferFormat::k11_11_10Float ||
 	    info.guest_format == Prospero::BufferFormat::k10_11_11Float ||
-	    info.guest_format == Prospero::BufferFormat::k16_16_16_16Float ||
-	    info.guest_format == Prospero::BufferFormat::k32Float;
+	    info.guest_format == Prospero::BufferFormat::k16_16_16_16Float;
+	const bool dlss_exposure_format = info.guest_format == Prospero::BufferFormat::k32Float &&
+	                                  info.extent.width <= 16 && info.extent.height <= 16;
+	const bool dlss_resource_format = (info.IsDepth() && dlss_extent) ||
+	                                  (dlss_color_format && dlss_extent) || dlss_exposure_format;
 	const bool dlss_shared = graphics.dlss_queue != nullptr &&
 	                         graphics.dlss_queue_family != graphics.queue_family &&
 	                         sparse_first_level == 0 && info.samples == 1 && !info.IsVolume() &&

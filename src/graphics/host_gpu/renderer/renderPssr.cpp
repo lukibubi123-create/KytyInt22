@@ -203,7 +203,7 @@ struct RenderExecutor::PssrState {
 		timeline.pWaitSemaphoreValues = &graphics_tick;
 		timeline.signalSemaphoreValueCount = 1;
 		timeline.pSignalSemaphoreValues = &signal_value;
-		const vk::PipelineStageFlags wait_stage = vk::PipelineStageFlagBits::eComputeShader;
+		const vk::PipelineStageFlags wait_stage = vk::PipelineStageFlagBits::eAllCommands;
 		vk::SubmitInfo submit {};
 		submit.pNext = &timeline;
 		submit.waitSemaphoreCount = 1;
@@ -241,6 +241,8 @@ struct RenderExecutor::PssrState {
 		uint64_t       context;
 		Dlss::Creation creation;
 		Dlss::Feature* feature;
+		// NGX features are not implicitly portable between queue families.
+		bool asynchronous = false;
 	};
 	std::vector<DlssContext> dlss_contexts;
 
@@ -263,7 +265,8 @@ struct RenderExecutor::PssrState {
 		};
 		auto context = std::ranges::find(dlss_contexts, request.context, &DlssContext::context);
 		bool reset   = (request.flags & Pssr::kReset) != 0;
-		if (context == dlss_contexts.end() || !Dlss::Takes(context->creation, request, inputs)) {
+		if (context == dlss_contexts.end() || context->asynchronous != asynchronous ||
+		    !Dlss::Takes(context->creation, request, inputs)) {
 			// A render size no quality mode takes scales linearly.
 			const auto creation = Dlss::Choose(*Dlss::Capabilities(), request, inputs);
 			if (!creation) {
@@ -279,6 +282,7 @@ struct RenderExecutor::PssrState {
 				context = dlss_contexts.insert(dlss_contexts.end(), {request.context, {}, nullptr});
 			}
 			context->creation = *creation;
+			context->asynchronous = asynchronous;
 			if (commands_recorded != nullptr) *commands_recorded = true;
 			context->feature  = Dlss::CreateFeature(command, *creation);
 			reset             = true;
