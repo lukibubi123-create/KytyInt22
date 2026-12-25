@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <span>
+#include <mutex>
 #include <string>
 #include <string_view>
 
@@ -68,6 +69,8 @@ Api               g_api {};
 VkDevice          g_device       = nullptr;
 Parameter*        g_capabilities = nullptr;
 Parameter*        g_parameters   = nullptr;
+// NGX uses one mutable parameter object; serialize it before graphics/compute queue overlap.
+std::mutex        g_api_mutex;
 struct GameFeatureEntry {
 	Feature* feature = nullptr;
 	uint32_t input_width = 0, input_height = 0;
@@ -139,6 +142,7 @@ bool Takes(const Creation& creation, const Pssr::Request& request, const Inputs&
 
 std::optional<Creation> Choose(Parameter& capabilities, const Pssr::Request& request,
                                const Inputs& inputs) {
+	std::scoped_lock lock(g_api_mutex);
 	void* callback = nullptr;
 	if (!Succeeded(capabilities.Get("DLSSOptimalSettingsCallback", &callback)) ||
 	    callback == nullptr) {
@@ -331,6 +335,7 @@ void Init(const GraphicContext& graphics, PFN_vkGetInstanceProcAddr get_instance
 }
 
 void Shutdown() {
+	std::scoped_lock lock(g_api_mutex);
 	if (g_api.release != nullptr) {
 		for (auto& entry: g_game_features) {
 			if (entry.feature != nullptr) {
@@ -360,6 +365,7 @@ Parameter* Capabilities() {
 }
 
 Feature* CreateFeature(vk::CommandBuffer command, const Creation& creation) {
+	std::scoped_lock lock(g_api_mutex);
 	SetCreation(*g_parameters, creation, Config::GetDlssPreset());
 	Feature* feature = nullptr;
 	if (const auto result = g_api.create(g_device, static_cast<VkCommandBuffer>(command),
@@ -375,6 +381,7 @@ Feature* CreateFeature(vk::CommandBuffer command, const Creation& creation) {
 
 bool Evaluate(vk::CommandBuffer command, const Feature* feature, const Pssr::Request& request,
               Inputs& inputs, bool reset) {
+	std::scoped_lock lock(g_api_mutex);
 	SetEvaluation(*g_parameters, request, inputs, reset);
 	if (const auto result =
 	        g_api.evaluate(static_cast<VkCommandBuffer>(command), feature, g_parameters, nullptr);
@@ -386,6 +393,7 @@ bool Evaluate(vk::CommandBuffer command, const Feature* feature, const Pssr::Req
 }
 
 void ReleaseFeature(Feature* feature) {
+	std::scoped_lock lock(g_api_mutex);
 	g_api.release(feature);
 }
 
@@ -395,6 +403,7 @@ bool EvaluateGame(vk::CommandBuffer command, uint32_t input_width, uint32_t inpu
                   uint32_t frame, const VulkanResource& color, const VulkanResource& depth,
                   const VulkanResource& motion, const VulkanResource& output, float jitter_x,
                   float jitter_y, float motion_scale_x, float motion_scale_y) {
+	std::scoped_lock lock(g_api_mutex);
 	if (g_device == nullptr || g_parameters == nullptr) {
 		return false;
 	}
