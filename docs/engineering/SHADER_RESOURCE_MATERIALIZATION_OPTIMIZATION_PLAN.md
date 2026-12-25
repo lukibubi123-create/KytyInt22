@@ -217,5 +217,7 @@ For each experiment, record: commit, exact workload/scene, build result, correct
 - Added counters for each of the ten `SrtTraceOp::Kind` values, operand references, immediate operands, `RunOps()` invocation count and aggregate `RunOps()` elapsed nanoseconds.
 - Output is emitted with the existing SRT trace statistics and is inactive unless `KYTY_SRT_TRACE_STATS` or verify mode enables trace statistics.
 - Instrumentation aggregates counters locally within each `RunOps()` invocation and publishes them after the run (including guard-failure exits), avoiding an atomic increment for every individual operation.
-- Implementation commit: `b334eeacbd0efd67030daa5c9032d647c0c97271` (the preceding instrumentation commit was corrected before this plan update).
-- Pending: compile/CI validation and a user capture with `KYTY_SRT_TRACE_STATS=1`. Use op-kind mix and average replay time to select the first optimization; do not infer a dominant cost from source shape alone.
+- Implementation commit: `f73aa10b250fa86e9921e988e1b2a70dcb05768f` (includes counter-scope and all guard-exit flush fixes).
+- Pending: compile/CI validation for the final source commit and a user capture with `KYTY_SRT_TRACE_STATS=1`. Use op-kind mix and average replay time to select the first optimization; do not infer a dominant cost from source shape alone.
+
+- Follow-up correctness review: ensured replay counters are flushed on every guard-failure exit as well as successful completion (commit `f73aa10b250fa86e9921e988e1b2a70dcb05768f`).
