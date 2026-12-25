@@ -3622,6 +3622,9 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 	const bool stats_enabled = TraceStatsEnabled();
 	const auto replay_start  = stats_enabled ? std::chrono::steady_clock::now()
 	                                          : std::chrono::steady_clock::time_point {};
+	uint64_t operand_refs = 0;
+	uint64_t immediate_refs = 0;
+	std::array<uint64_t, 10> kind_counts {};
 	const auto flush_stats = [&] {
 		if (!stats_enabled) return;
 		auto& stats = Stats();
@@ -3635,9 +3638,6 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 			if (kind_counts[k] != 0) stats.replay_kinds[k].fetch_add(kind_counts[k], std::memory_order_relaxed);
 		}
 	};
-	uint64_t operand_refs = 0;
-	uint64_t immediate_refs = 0;
-	std::array<uint64_t, 10> kind_counts {};
 	const auto& trace  = *m_trace;
 	uint64_t*   values = m_values;
 	uint32_t*   stash  = m_stash;
