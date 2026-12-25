@@ -104,7 +104,7 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 - `Select` and raw-read/flat-run guards are correctness-critical; a faster replay must preserve guard failure, variant retry and passthrough behavior exactly.
 
 **Investigation and implementation sequence:**
-- [ ] Add low-overhead per-kind counters for replayed ops, operand references/immediates, and time in `RunOps`; report only under `KYTY_SRT_TRACE_STATS`/verify.
+- [x] Add opt-in per-kind counters for replayed ops, operand references/immediates, and aggregate time in `RunOps`; report only under `KYTY_SRT_TRACE_STATS`/verify (commit `b334eeacbd0efd67030daa5c9032d647c0c97271`).
 - [ ] Break out `Pure`, `RawRead`, `FlatRun`, and simple-op costs; determine whether time is dominated by dispatch/operand resolution or guest-memory reads.
 - [ ] Record representative trace lengths and op-kind distributions for the user's heavy scene; distinguish clean and ordinary walker operations.
 - [ ] Prototype a compact replay representation that pre-resolves operand source descriptors (value index vs immediate) and avoids the per-op generic argument-gather loop where possible.
@@ -112,7 +112,7 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 - [ ] Preserve guard semantics, operation ordering, trace variant selection, guest reads, observers/read certificates, and fallback behavior.
 - [ ] Compare same-scene before/after `RunOps` CPU time, total SRT time, MatStats, FPS and frame-time distribution; retain only a material repeatable gain.
 
-**Current status:** source-level investigation started; instrumentation and any optimization are not yet implemented. No performance gain is claimed.
+**Current status:** source-level investigation completed its first pass and opt-in replay profiling is implemented. Awaiting a build and representative runtime log to identify the dominant operation classes. No replay optimization or performance gain is claimed.
 
 ### P5 — Reduce descriptor and specialization work
 
@@ -210,3 +210,12 @@ For each experiment, record: commit, exact workload/scene, build result, correct
 - `RawRead` and `FlatRun` contain guest-memory and clean-backing semantics; optimizing these requires separate measurement and cannot be treated as ordinary arithmetic dispatch.
 - The current implementation does not expose per-kind op counts or replay time, so the exact dominant cost is not yet known. Next step is targeted, opt-in instrumentation under `KYTY_SRT_TRACE_STATS`, followed by a measured decision between operand predecode, common-op fusion, and `Pure` specialization.
 - No hot-path behavior changed in this investigation. No performance gain is claimed.
+
+
+### 2026-12-26 — P7 opt-in replay instrumentation
+
+- Added counters for each of the ten `SrtTraceOp::Kind` values, operand references, immediate operands, `RunOps()` invocation count and aggregate `RunOps()` elapsed nanoseconds.
+- Output is emitted with the existing SRT trace statistics and is inactive unless `KYTY_SRT_TRACE_STATS` or verify mode enables trace statistics.
+- Instrumentation aggregates counters locally within each `RunOps()` invocation and publishes them after the run (including guard-failure exits), avoiding an atomic increment for every individual operation.
+- Implementation commit: `b334eeacbd0efd67030daa5c9032d647c0c97271` (the preceding instrumentation commit was corrected before this plan update).
+- Pending: compile/CI validation and a user capture with `KYTY_SRT_TRACE_STATS=1`. Use op-kind mix and average replay time to select the first optimization; do not infer a dominant cost from source shape alone.
