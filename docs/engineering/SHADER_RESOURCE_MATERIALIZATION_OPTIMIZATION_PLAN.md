@@ -40,7 +40,8 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 
 ### P3 — Reduce active-source trace replay and fallback cost
 
-- [ ] Measure active-mask byte count, density, and time spent in `active.assign`.
+- [x] Remove the active-mask copy on successful trace replay: `SrtTraceSession::Active()` now returns a read-only span into the trace's `actives` storage. The trace is stable and read-only during serving, and the caller consumes a `span<const uint8_t>`. This removes `active.assign` and its byte copy on that path; runtime impact remains unmeasured.
+- [ ] Measure active-mask byte count, density, and time spent in fallback initialization / `active.assign`.
 - [ ] Measure trace condition-guard checks and distinguish trace-hit replay from graph-walk fallback.
 - [ ] Measure `FindActiveSourcesImpl`: blocks visited, sources activated, pending-stack peak, condition evaluations and time.
 - [ ] Inspect `flow_aliases`, epoch visit tags, unconditional successors and initial-mask setup for avoidable work.
@@ -99,6 +100,14 @@ Priorities are hypotheses to investigate, not claims that each item is a proven 
 - Commit: `ecfc431a63b71eae94b6bfd064877ec14c448e50`.
 - Correctness rationale: each switch arm accesses only the state it already used; operations that require a walker still resolve the same `op.walker` entry before use. No guest-memory, guard, result, or trace ordering semantics were changed.
 - Pending: compile/CI validation and same-scene runtime comparison. No performance gain is claimed.
+
+### 2026-12-25 — P3 implementation (unvalidated)
+
+- Source review confirmed `FindActiveSources()` returns `std::span<const uint8_t>` and the materialization caller only reads the mask. During trace serving, the selected trace remains unchanged for the duration of the refresh.
+- Replaced the successful trace path's copy into `walker.m_scratch.active_sources` with a read-only `std::span` over `m_trace->actives`. Fallback and recording paths are unchanged.
+- Commit: `0aa342da1e2bee9c17d22513b8e7419924ca312e`.
+- Safety boundary: only the successful trace-hit path borrows trace-owned storage; guard mismatch and fallback still build the mask in walker scratch. No trace vector is modified while the span is consumed.
+- Pending: compile/CI validation, correctness validation, and same-scene runtime comparison. No performance gain is claimed.
 
 ## Change log template
 
