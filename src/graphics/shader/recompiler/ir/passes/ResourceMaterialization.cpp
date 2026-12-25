@@ -2395,8 +2395,10 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 		}
 		if (capture_reads && !WrittenBuffersDisjoint(program, snapshot, reads)) return false;
 		snapshot.user_data.assign(runtime.user_data.begin(), runtime.user_data.end());
-		const bool built = BuildResourceSpecialization(program, snapshot, specialization, fuse_buffers);
 		Phases::SubAdd(Phases::Sub::Samplers, phase_start);
+		phase_start = Phases::SubStart();
+		const bool built = BuildResourceSpecialization(program, snapshot, specialization, fuse_buffers);
+		Phases::SubAdd(Phases::Sub::Specialization, phase_start);
 		if (built) {
 			trace.Succeeded();
 			trace_used = trace.UsedTrace();
