@@ -617,6 +617,8 @@ private:
 		}
 		const auto slot = static_cast<uint32_t>(m_program.srt_reads.size());
 		candidates.push_back(slot);
+		// New unique reads are appended at their own flat slot. Equivalent reads above
+		// reuse an existing slot, so the complete srt_reads vector stays densely indexed.
 		m_program.srt_reads.push_back({value, slot});
 		m_patches.push_back({inst, slot, true});
 	}
@@ -3141,8 +3143,11 @@ bool SrtTraceSession::FlatBuffer(SrtWalker& walker, std::vector<uint32_t>& flat)
 	}
 	const auto* results = m_trace->results.data() + call->results_first;
 	flat.resize(count);
+	// PlanBuilder assigns each unique SrtRead its own dense slot (flat_offset == index).
+	// Equivalent reads reuse that slot rather than adding another SrtRead, so trace replay
+	// can write sequentially without loading flat_offset and performing an indexed scatter.
 	for (uint32_t i = 0; i < count; i++) {
-		flat[m_program.srt_reads[i].flat_offset] = static_cast<uint32_t>(Result(results[i]));
+		flat[i] = static_cast<uint32_t>(Result(results[i]));
 	}
 	return true;
 }
