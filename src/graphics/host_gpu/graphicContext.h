@@ -222,6 +222,11 @@ struct GraphicContext {
 	// UploadDma worker submits to it. Buffers it touches are created shared by both families.
 	uint32_t                           transfer_queue_family = static_cast<uint32_t>(-1);
 	vk::Queue                          transfer_queue        = nullptr;
+	// Dedicated compute-only queue reserved for asynchronous DLSS evaluation. It is absent
+	// when the physical device exposes no compute-only family.
+	uint32_t                           dlss_queue_family = static_cast<uint32_t>(-1);
+	vk::Queue                          dlss_queue        = nullptr;
+	Common::Mutex                      dlss_queue_mutex;
 
 	[[nodiscard]] const vk::PhysicalDeviceProperties& GetPhysicalDeviceProperties() const {
 		return physical_device_properties;
