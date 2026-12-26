@@ -2241,9 +2241,20 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 	// speculative evaluators to that reader, and use this path only when every flat slot is
 	// strict-clean, no observer/capture/fill or trace state is involved. A failed flat probe
 	// discards the speculative result and takes the ordinary serial path below.
+	const bool has_backing_probe = runtime.try_read_specialization_backing != nullptr;
+	const bool trace_allows_parallel = SrtTraceSession::Mode() < 2;
 	const bool can_parallel_probe = !capture_reads && !gpu_fill && observed.observe_read == nullptr &&
-	                                runtime.try_read_specialization_backing != nullptr &&
-	                                all_flat_reads_clean && SrtTraceSession::Mode() < 2;
+	                                has_backing_probe && all_flat_reads_clean && trace_allows_parallel;
+	const char* parallel_block_reason =
+	    capture_reads ? "capture-reads" :
+	    gpu_fill ? "gpu-fill" :
+	    observed.observe_read != nullptr ? "read-observer" :
+	    !has_backing_probe ? "no-backing-probe" :
+	    !all_flat_reads_clean ? "not-all-flat-reads-clean" :
+	    !trace_allows_parallel ? "trace-mode" : nullptr;
+	if (parallel_block_reason != nullptr) {
+		SrtTraceSession::NoteParallelReason(parallel_block_reason);
+	}
 	namespace Phases = Common::PrepPhases; // KYTY_DRAW_PREP_PHASES sub-buckets
 	auto phase_start = Phases::SubStart();
 	{
@@ -2275,8 +2286,14 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 					if (flat_ok) {
 						active = active_probe.active;
 						active_parallel = true;
+					} else {
+						SrtTraceSession::NoteParallelReason("flat-refresh-failed");
 					}
+				} else {
+					SrtTraceSession::NoteParallelReason("worker-busy-or-asleep");
 				}
+			} else {
+				SrtTraceSession::NoteParallelReason("worker-unavailable");
 			}
 		}
 		SrtTraceSession::NoteParallel(active_probe_started, active_parallel, !active_parallel);
