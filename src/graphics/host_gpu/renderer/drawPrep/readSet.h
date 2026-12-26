@@ -244,6 +244,35 @@ public:
 		return true;
 	}
 
+	// Merge a completed worker certificate into this still-recording read set. The worker's
+	// ranges have already checked its internal overlaps; Record() checks overlaps against reads
+	// from the caller thread. Digest entries remain digest-certified rather than being expanded.
+	bool MergeFrom(const ReadSet& other) {
+		if (m_finished || m_failure != ReadFailure::None) {
+			return false;
+		}
+		if (other.m_failure != ReadFailure::None) {
+			Fail(other.m_failure);
+			return false;
+		}
+		if (!other.m_finished) {
+			Fail(ReadFailure::Uncertified);
+			return false;
+		}
+		for (size_t i = 0; i < other.m_ranges.size(); ++i) {
+			const auto bytes = other.RangeBytes(i);
+			if (!Record(other.m_ranges[i].begin, bytes.data(), bytes.size())) {
+				return false;
+			}
+		}
+		for (const auto& digest: other.m_digests) {
+			if (!RecordDigest(digest.address, digest.size, digest.digest)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	[[nodiscard]] bool Finished() const noexcept { return m_finished; }
 	// Sorted, non-overlapping; valid after a successful Finish().
 	[[nodiscard]] std::span<const Coherence::Range> Ranges() const noexcept { return m_ranges; }
