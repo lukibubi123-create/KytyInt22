@@ -2707,7 +2707,7 @@ void PrintTraceStats() {
 		if (count != 0) std::printf(" %s=%llu", kind_names[i], static_cast<unsigned long long>(count));
 	}
 	std::printf("\n");
-	std::printf("SrtParallel: started %llu completed %llu sequential-fallback %llu\\n",
+	std::printf("SrtParallel: started %llu completed %llu sequential-fallback %llu\n",
 	            static_cast<unsigned long long>(stats.parallel_started.load(std::memory_order_relaxed)),
 	            static_cast<unsigned long long>(stats.parallel_completed.load(std::memory_order_relaxed)),
 	            static_cast<unsigned long long>(stats.sequential_fallback.load(std::memory_order_relaxed)));
