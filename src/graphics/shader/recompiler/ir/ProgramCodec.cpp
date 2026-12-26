@@ -23,7 +23,7 @@ namespace {
 // ShaderInfo 11; DescriptorBinding 2; BindingLayout 8; WriteRangeNode 6; WriteRangeAccess 5;
 // BufferWriteRange 4; WriteRangeProgram 2; CompiledShaderInfo 11; DescriptorSource 4 (BindlessSampler 2, IndirectDescriptor
 // 18, SelectorRead 6 (MaskRanks 3));SrtRead 2; ResourceBlock 3; EvaluationOperand 3; EvaluationRecipe 6; ArithmeticTapeOperand 2;
-// ArithmeticTapeInstruction 5; ArithmeticTape 2; UniformFill 5; UniformFillPlan 2; ResourcePlan 29;
+// ArithmeticTapeInstruction 5; ArithmeticTape 2; UniformFill 5; UniformFillPlan 2; ResourcePlan 32;
 // ResourceSpecialization 2 (Buffer 3, Image 12).
 static_assert(sizeof(Inst) == 104, "IR::Inst changed: update ProgramCodec");
 static_assert(sizeof(Value) == 16, "IR::Value changed: update ProgramCodec");
@@ -60,7 +60,7 @@ static_assert(sizeof(ResourcePlan::ArithmeticTape) == 8,
               "IR::ResourcePlan::ArithmeticTape changed: update ProgramCodec");
 static_assert(sizeof(UniformFill) == 28, "IR::UniformFill changed: update ProgramCodec");
 static_assert(sizeof(UniformFillPlan) == 96, "IR::UniformFillPlan changed: update ProgramCodec");
-static_assert(sizeof(ResourcePlan) == 784, "IR::ResourcePlan changed: update ProgramCodec");
+static_assert(sizeof(ResourcePlan) == 856, "IR::ResourcePlan changed: update ProgramCodec");
 static_assert(sizeof(ResourceSpecialization) == 48,
               "IR::ResourceSpecialization changed: update ProgramCodec");
 static_assert(sizeof(ResourceSpecialization::Buffer) == 16,
@@ -625,6 +625,16 @@ void Read(CodecReader& r, uint8_t& value) {
 	value = r.U8();
 }
 
+void Write(CodecWriter& w, const ResourcePlan::FlowSourceWord& value) {
+	w.U32(value.word);
+	w.U64(value.bits);
+}
+
+void Read(CodecReader& r, ResourcePlan::FlowSourceWord& value) {
+	value.word = r.U32();
+	value.bits = r.U64();
+}
+
 // Element types defined after the vector helpers (template lookup needs them declared first).
 void Write(CodecWriter& w, const std::array<uint32_t, 2>& v);
 void Read(CodecReader& r, std::array<uint32_t, 2>& v);
@@ -632,6 +642,8 @@ void Write(CodecWriter& w, const BufferWriteRange& v);
 void Read(CodecReader& r, BufferWriteRange& v);
 void Write(CodecWriter& w, const DmaReadAccess& v);
 void Read(CodecReader& r, DmaReadAccess& v);
+void Write(CodecWriter& w, const ResourcePlan::FlowSourceWord& v);
+void Read(CodecReader& r, ResourcePlan::FlowSourceWord& v);
 
 template <typename T>
 void WriteVector(CodecWriter& w, const std::vector<T>& values) {
@@ -911,6 +923,11 @@ public:
 		WriteVector(w, p.initial_active_sources);
 		w.Words(p.flow_aliases);
 		WriteVector(w, p.flow_initial_sources);
+		w.Words(p.flow_source_offsets);
+		w.U32(static_cast<uint32_t>(p.flow_source_words.size()));
+		for (const auto& word: p.flow_source_words) Write(w, word);
+		w.U32(static_cast<uint32_t>(p.flow_initial_words.size()));
+		for (const auto word: p.flow_initial_words) w.U64(word);
 		WriteVector(w, p.arithmetic_tapes);
 		w.U32(static_cast<uint32_t>(p.arithmetic_tape_instructions.size()));
 		for (const auto& instruction: p.arithmetic_tape_instructions) {
@@ -1173,6 +1190,13 @@ public:
 		ReadVector(r, p.initial_active_sources);
 		p.flow_aliases = r.Words();
 		ReadVector(r, p.flow_initial_sources);
+		p.flow_source_offsets = r.Words();
+		const auto source_words = r.Count(12);
+		p.flow_source_words.resize(source_words);
+		for (auto& word: p.flow_source_words) Read(r, word);
+		const auto initial_words = r.Count(8);
+		p.flow_initial_words.resize(initial_words);
+		for (auto& word: p.flow_initial_words) word = r.U64();
 		ReadVector(r, p.arithmetic_tapes);
 		const auto tape = r.Count(1);
 		p.arithmetic_tape_instructions.resize(tape);

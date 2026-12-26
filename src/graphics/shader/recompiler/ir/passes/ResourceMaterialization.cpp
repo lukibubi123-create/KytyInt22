@@ -2134,6 +2134,33 @@ ResourcePlan ExtractResourcePlan(const Program& program) {
 			}
 		}
 	}
+	if (!plan.flow_aliases.empty()) {
+		plan.flow_source_offsets.clear();
+		plan.flow_source_offsets.reserve(plan.control_flow.size() + 1u);
+		plan.flow_source_words.clear();
+		plan.flow_source_offsets.push_back(0u);
+		for (const auto& block: plan.control_flow) {
+			uint32_t last_word = UINT32_MAX;
+			for (const auto source: block.sources) {
+				const auto word = source >> 6u;
+				const auto bit = uint64_t {1} << (source & 63u);
+				if (word != last_word) {
+					plan.flow_source_words.push_back({word, bit});
+					last_word = word;
+				} else {
+					plan.flow_source_words.back().bits |= bit;
+				}
+			}
+			plan.flow_source_offsets.push_back(
+			    static_cast<uint32_t>(plan.flow_source_words.size()));
+		}
+		plan.flow_initial_words.assign((plan.flow_initial_sources.size() + 63u) / 64u, 0u);
+		for (uint32_t source = 0; source < plan.flow_initial_sources.size(); ++source) {
+			if (plan.flow_initial_sources[source] != 0u) {
+				plan.flow_initial_words[source >> 6u] |= uint64_t {1} << (source & 63u);
+			}
+		}
+	}
 	if (plan.stage == ShaderType::Compute) {
 		plan.gpu_fill_slots = GpuFillSlots(program, plan);
 	}

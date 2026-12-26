@@ -259,6 +259,9 @@ bool CloneProgram(const Program& source, Program& target) {
 	target.initial_active_sources = source.initial_active_sources;
 	target.flow_aliases           = source.flow_aliases;
 	target.flow_initial_sources   = source.flow_initial_sources;
+	target.flow_source_offsets    = source.flow_source_offsets;
+	target.flow_source_words      = source.flow_source_words;
+	target.flow_initial_words     = source.flow_initial_words;
 	target.arithmetic_tapes       = source.arithmetic_tapes;
 	target.arithmetic_tape_instructions.reserve(source.arithmetic_tape_instructions.size());
 	for (const auto& instruction: source.arithmetic_tape_instructions) {
