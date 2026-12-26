@@ -2650,6 +2650,9 @@ struct TraceStats {
 	std::atomic<uint64_t> replay_ns {0};
 	std::atomic<uint64_t> replay_operand_refs {0};
 	std::atomic<uint64_t> replay_immediates {0};
+	std::atomic<uint64_t> parallel_started {0};
+	std::atomic<uint64_t> parallel_completed {0};
+	std::atomic<uint64_t> sequential_fallback {0};
 	std::mutex            mutex;
 	std::unordered_map<std::string, uint64_t> reasons;
 };
@@ -2704,6 +2707,10 @@ void PrintTraceStats() {
 		if (count != 0) std::printf(" %s=%llu", kind_names[i], static_cast<unsigned long long>(count));
 	}
 	std::printf("\n");
+	std::printf("SrtParallel: started %llu completed %llu sequential-fallback %llu\\n",
+	            static_cast<unsigned long long>(stats.parallel_started.load(std::memory_order_relaxed)),
+	            static_cast<unsigned long long>(stats.parallel_completed.load(std::memory_order_relaxed)),
+	            static_cast<unsigned long long>(stats.sequential_fallback.load(std::memory_order_relaxed)));
 	std::fflush(stdout);
 }
 
@@ -2879,6 +2886,14 @@ bool& SrtTraceSession::Suppressed() {
 std::vector<SrtTraceSession::Frame>& SrtTraceSession::Frames() {
 	thread_local std::vector<Frame> frames;
 	return frames;
+}
+
+void SrtTraceSession::NoteParallel(bool started, bool completed, bool fallback) {
+	if (!TraceStatsEnabled()) return;
+	auto& stats = Stats();
+	if (started) stats.parallel_started.fetch_add(1, std::memory_order_relaxed);
+	if (completed) stats.parallel_completed.fetch_add(1, std::memory_order_relaxed);
+	if (fallback) stats.sequential_fallback.fetch_add(1, std::memory_order_relaxed);
 }
 
 void SrtTraceSession::PrintStats() {

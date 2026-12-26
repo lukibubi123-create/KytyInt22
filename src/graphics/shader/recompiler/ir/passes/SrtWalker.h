@@ -166,6 +166,8 @@ public:
 	// KYTY_SRT_TRACE_STATS=1 only), and the statistics line.
 	static uint64_t ServedRefreshes();
 	static void     PrintStats();
+	// Parallel probe counters, included in the opt-in SRT statistics dump.
+	static void NoteParallel(bool started, bool completed, bool fallback);
 
 private:
 	friend class SrtWalker;

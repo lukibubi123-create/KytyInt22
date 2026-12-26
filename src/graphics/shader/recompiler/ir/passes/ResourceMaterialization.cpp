@@ -2232,6 +2232,7 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 	std::span<const uint8_t> active;
 	ActiveSourceProbe active_probe {.program = &program, .runtime = observed};
 	bool active_parallel = false;
+	bool active_probe_started = false;
 	const bool all_flat_reads_clean = std::ranges::all_of(program.srt_reads, [&](const auto& read) {
 		return read.flat_offset < program.clean_flat_slots.size() &&
 		       program.clean_flat_slots[read.flat_offset] != 0u;
@@ -2256,6 +2257,7 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 				active_probe.runtime.gpu_written = nullptr;
 				active_probe.runtime.gpu_fills = nullptr;
 				if (helper->TryFork(FindActiveSourcesProbe, &active_probe)) {
+					active_probe_started = true;
 					EvaluationScratch probe_clean_scratch;
 					EvaluationScratch probe_walker_scratch;
 					SrtRuntime probe_runtime = observed;
@@ -2277,6 +2279,7 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 				}
 			}
 		}
+		SrtTraceSession::NoteParallel(active_probe_started, active_parallel, !active_parallel);
 		if (active_parallel) {
 			trace.emplace(program, clean, walker, observed, false);
 		} else {
