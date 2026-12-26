@@ -2219,7 +2219,7 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 	{
 		KYTY_PROFILER_DETAIL_BLOCK("Resources::SRT refresh");
 		if (can_parallel_probe) {
-			if (auto* helper = Graphics::StagePrepWorker::Get(); helper != nullptr) {
+			if (auto* helper = ::Libs::Graphics::StagePrepWorker::Get(); helper != nullptr) {
 				active_probe.runtime.read_specialization_memory =
 				    runtime.try_read_specialization_backing;
 				active_probe.runtime.observe_read = nullptr;
