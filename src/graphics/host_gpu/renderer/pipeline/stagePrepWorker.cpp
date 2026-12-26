@@ -5,10 +5,12 @@
 #include "common/liveSwitch.h"
 #include "common/profiler.h"
 #include "graphics/host_gpu/gpuReadDelegate.h"
+#include "graphics/guest_gpu/graphicsRun.h"
 
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <optional>
 #include <thread>
 
 #if defined(_M_X64) || defined(__x86_64__)
@@ -67,20 +69,30 @@ StagePrepWorker::StagePrepWorker(): m_spin_ns(SpinNs()) {
 }
 
 bool StagePrepWorker::TryFork(Function function, void* context) {
+	// Only one producer may inspect/publish the single helper slot at a time.
+	if (m_claimed.exchange(true, std::memory_order_acquire)) {
+		return false;
+	}
 	const auto posted = m_posted.load(std::memory_order_relaxed);
 	if (m_completed.load(std::memory_order_acquire) != posted) {
+		m_claimed.store(false, std::memory_order_release);
 		return false;
 	}
 	if (m_sleeping.load(std::memory_order_seq_cst)) {
 		// Waking takes far longer than one stage; wake it for the next draw instead.
 		m_signal.fetch_add(1, std::memory_order_seq_cst);
 		m_signal.notify_one();
+		m_claimed.store(false, std::memory_order_release);
 		return false;
 	}
-	m_function = function;
-	m_context  = context;
+	// The delegate is a privilege to inspect GPU-thread-owned state. It is valid only when
+	// the GPU thread itself opened this fork window, not merely because the helper is running.
+	m_from_gpu_thread = GuestGpu::IsGpuThread();
+	m_function        = function;
+	m_context         = context;
 	// Paired with the helper's seq_cst store of m_sleeping and reload of m_posted: either the
-	// helper sees this job before parking, or this thread sees it parking and wakes it.
+	// helper sees this job before parking, or this thread sees it parking and wakes it. Publishing
+	// m_posted also publishes m_from_gpu_thread, m_function and m_context to the helper.
 	m_posted.store(posted + 1u, std::memory_order_seq_cst);
 	if (m_sleeping.load(std::memory_order_seq_cst)) {
 		m_signal.fetch_add(1, std::memory_order_seq_cst);
@@ -91,13 +103,14 @@ bool StagePrepWorker::TryFork(Function function, void* context) {
 
 void StagePrepWorker::Join() {
 	const auto posted = m_posted.load(std::memory_order_relaxed);
-	if (m_completed.load(std::memory_order_acquire) == posted) {
-		return;
+	if (m_completed.load(std::memory_order_acquire) != posted) {
+		Profiler::ScopedFrameWait wait(Profiler::FrameWait::StagePrepJoin);
+		while (m_completed.load(std::memory_order_acquire) != posted) {
+			CpuRelax();
+		}
 	}
-	Profiler::ScopedFrameWait wait(Profiler::FrameWait::StagePrepJoin);
-	while (m_completed.load(std::memory_order_acquire) != posted) {
-		CpuRelax();
-	}
+	// Also release on the already-completed fast path. The caller owns the claim from TryFork.
+	m_claimed.store(false, std::memory_order_release);
 }
 
 void StagePrepWorker::Run() {
@@ -129,7 +142,10 @@ void StagePrepWorker::Run() {
 		seen = posted;
 		{
 			Profiler::ScopedFrameWait  job_time(Profiler::FrameWait::StagePrepHelper);
-			GpuReadDelegate::Scope delegate;
+			std::optional<GpuReadDelegate::Scope> delegate;
+			if (m_from_gpu_thread) {
+				delegate.emplace();
+			}
 			m_function(m_context);
 		}
 		m_completed.store(seen, std::memory_order_release);
