@@ -2,6 +2,7 @@
 // and (S6) the preparation window ring, worker parking and the producer's work stealing.
 // --measure-worker-gate [reps]: the parking/stealing configuration sweep (not a test).
 #include "graphics/host_gpu/coherenceLog.h"
+#include "graphics/host_gpu/gpuReadDelegate.h"
 #include "graphics/host_gpu/renderer/drawPrep/adaptivePool.h"
 #include "graphics/host_gpu/renderer/drawPrep/codeDigestCache.h"
 #include "graphics/host_gpu/renderer/drawPrep/cpGaps.h"
@@ -2689,6 +2690,23 @@ void TestGapLedgerFlushAndOverflow() {
 }
 
 
+void TestGpuReadDelegateScopeRestoresPreviousState() {
+	using Libs::Graphics::GpuReadDelegate::Active;
+	using Libs::Graphics::GpuReadDelegate::Scope;
+
+	Check(!Active(), "GPU read delegate starts inactive on the test thread");
+	{
+		Scope outer;
+		Check(Active(), "GPU read delegate scope activates permission");
+		{
+			Scope inner;
+			Check(Active(), "nested GPU read delegate scope stays active");
+		}
+		Check(Active(), "leaving a nested scope restores the outer permission");
+	}
+	Check(!Active(), "leaving the outer scope restores the inactive state");
+}
+
 void TestGpuTouchedUniverseInvalidation() {
 	// The production page tracker is maintained whenever the CP sequencer is enabled.
 	GpuTouched::g_pages.ResetForTest();
@@ -2764,6 +2782,7 @@ int main(int argc, char** argv) {
 	TestGapLedgerExclusive();
 	TestGapLedgerPhasesAndNested();
 	TestGapLedgerFlushAndOverflow();
+	TestGpuReadDelegateScopeRestoresPreviousState();
 	TestGpuTouchedUniverseInvalidation();
 	if (g_failures != 0) {
 		std::fprintf(stderr, "DrawPrepTests: %d failure(s)\n", g_failures);
