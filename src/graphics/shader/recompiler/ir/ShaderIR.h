@@ -1032,6 +1032,13 @@ struct ResourcePlan {
 		uint32_t first = 0;
 		uint32_t count = 0; // Zero keeps the original evaluator path.
 	};
+	// Sparse per-block resource masks: each entry ORs a 64-source word into the
+	// activation set when its block is reached.
+	struct FlowSourceWord {
+		uint32_t word = 0;
+		uint64_t bits = 0;
+		bool operator==(const FlowSourceWord&) const = default;
+	};
 	struct EvaluationContext {
 		struct Entry {
 			uint64_t value      = 0;
@@ -1076,6 +1083,9 @@ struct ResourcePlan {
 	// or source activations are removed. Separate from decoded expression roots.
 	std::vector<uint32_t>               flow_aliases;
 	std::vector<uint8_t>                flow_initial_sources;
+	std::vector<uint32_t>               flow_source_offsets;
+	std::vector<FlowSourceWord>         flow_source_words;
+	std::vector<uint64_t>               flow_initial_words;
 	std::vector<ArithmeticTape>         arithmetic_tapes;
 	std::vector<ArithmeticTapeInstruction> arithmetic_tape_instructions;
 	std::vector<uint8_t>                clean_flat_slots;
@@ -1121,6 +1131,7 @@ struct EvaluationScratch {
 	std::vector<uint8_t>                        active_sources;
 	std::vector<uint8_t>                        visited_blocks;
 	std::vector<uint32_t>                       pending_blocks;
+	std::vector<uint64_t>                       flow_active_words;
 	std::vector<uint32_t>                       material_keys;
 	std::vector<std::pair<uint64_t, uint64_t>>  specialization_reads;
 };
