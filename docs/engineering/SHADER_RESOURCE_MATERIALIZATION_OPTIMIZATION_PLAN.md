@@ -243,3 +243,14 @@ Source: `tests/game_logs/hybrid-run.out.log` (blob SHA `5212a49e3d7a8a066f46b0e1
 - Important limitation: counters are cumulative operation counts, not per-kind elapsed times. The histogram proves frequency, not per-kind CPU cost. No optimization gain is claimed from counts alone.
 
 - Follow-up instrumentation precision: replay output now reports aggregate `RunOps()` CPU milliseconds and integer average nanoseconds per call instead of rounding the average to 0.1 µs (code commit `09d63b64097fe3f3dd565132b0aef2f05f093483`). The next log can therefore establish a more useful baseline for before/after comparisons.
+
+
+### 2026-12-26 — P7 first replay fast paths implemented
+
+- Implemented both high-frequency data-movement optimizations in `SrtTraceSession::RunOps()` (commit `2deae9f52bd46dda88bf4482ca7e68aaf8da9469`):
+  1. **Pass fast path:** resolve its single recorded ref and write the replay value directly, bypassing the temporary operand array, lazy walker lambda and kind switch. Operand/immediate profiling counters are still updated exactly as before.
+  2. **FlatRun/FlatMember folding:** after a successful FlatRun read, validate that the next `words - 1` operations are the expected contiguous FlatMember sequence (same walker and ascending member params) and that the entire sequence lies within this `RunOps(end)` range. If valid, publish all member values from `stash[]` and advance the loop over them. If any check fails or the range ends early, the existing generic path remains in use.
+- Standalone FlatMember also has a direct-copy fast path for split/fallback sequences.
+- The profiling histogram remains consistent: folded members are added to the FlatMember kind counter; Pass refs remain included in operand/immediate totals.
+- No guest read, address calculation, clean-backing probe, guard, or trace recording semantics were changed.
+- **Status:** source changes committed and pushed to the experimental branch. Build/CI and runtime correctness/performance validation are pending. No speedup is claimed until the new build is tested against the same scene and the new nanosecond replay timing is captured.
