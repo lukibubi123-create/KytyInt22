@@ -2312,10 +2312,10 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 					const bool flat_ok = probe_walker.RefreshFlatBuffer(snapshot.flattened_srt);
 					helper->Join();
 					bool worker_reads_ok = true;
-					if (active_probe.worker_recorder.reads != nullptr) {
-						worker_reads_ok = active_probe.worker_reads.Finish() &&
-						                  Libs::Graphics::DrawPrep::ActiveRecorder()->reads->MergeFrom(
-						                      active_probe.worker_reads);
+					if (flat_ok && active_probe.worker_recorder.reads != nullptr) {
+						auto* parent = Libs::Graphics::DrawPrep::ActiveRecorder();
+						worker_reads_ok = parent != nullptr && active_probe.worker_reads.Finish() &&
+						                  parent->reads->MergeFrom(active_probe.worker_reads);
 					}
 					if (flat_ok && worker_reads_ok) {
 						active = active_probe.active;
