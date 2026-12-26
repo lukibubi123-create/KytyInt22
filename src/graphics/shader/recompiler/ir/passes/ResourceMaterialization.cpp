@@ -27,6 +27,7 @@
 #include <functional>
 #include <mutex>
 #include <numeric>
+#include <optional>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -2225,8 +2226,9 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 	EvaluationScratch clean_scratch;
 	SrtWalker clean(program, clean_scratch, CleanRuntime(observed));
 	SrtWalker walker(program, scratch, observed, program.clean_flat_slots, &clean);
-	// KYTY_SRT_TRACE (SrtWalker.h): replays of this plan's earlier refreshes on this thread.
-	SrtTraceSession trace(program, clean, walker, observed, !capture_reads && !gpu_fill);
+	// Construct after deciding whether this refresh can use the probe-only parallel path:
+	// parallel refreshes intentionally skip this thread's trace (the helper has its own context).
+	std::optional<SrtTraceSession> trace;
 	std::span<const uint8_t> active;
 	ActiveSourceProbe active_probe {.program = &program, .runtime = observed};
 	bool active_parallel = false;
@@ -2240,7 +2242,7 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 	// discards the speculative result and takes the ordinary serial path below.
 	const bool can_parallel_probe = !capture_reads && !gpu_fill && observed.observe_read == nullptr &&
 	                                runtime.try_read_specialization_backing != nullptr &&
-	                                all_flat_reads_clean && SrtTraceSession::Mode() == 0;
+	                                all_flat_reads_clean && SrtTraceSession::Mode() < 2;
 	namespace Phases = Common::PrepPhases; // KYTY_DRAW_PREP_PHASES sub-buckets
 	auto phase_start = Phases::SubStart();
 	{
@@ -2275,7 +2277,10 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 				}
 			}
 		}
-		if (!active_parallel) {
+		if (active_parallel) {
+			trace.emplace(program, clean, walker, observed, false);
+		} else {
+			trace.emplace(program, clean, walker, observed, !capture_reads && !gpu_fill);
 			active = clean.FindActiveSources();
 			if (!walker.RefreshFlatBuffer(snapshot.flattened_srt)) {
 				return false;
@@ -2491,8 +2496,8 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 		const bool built = BuildResourceSpecialization(program, snapshot, specialization, fuse_buffers);
 		Phases::SubAdd(Phases::Sub::Specialization, phase_start);
 		if (built) {
-			trace.Succeeded();
-			trace_used = trace.UsedTrace();
+			trace->Succeeded();
+			trace_used = trace->UsedTrace();
 		}
 		return built;
 	}
