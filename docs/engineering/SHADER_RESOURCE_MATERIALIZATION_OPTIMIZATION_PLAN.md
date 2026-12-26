@@ -241,3 +241,5 @@ Source: `tests/game_logs/hybrid-run.out.log` (blob SHA `5212a49e3d7a8a066f46b0e1
 - `Pass` ops each forward one already-resolved operand. They are another high-frequency target, but likely lower leverage per operation than eliminating the generic loop/dispatch for FlatMember runs.
 - The current log prints replay average rounded to **0.1 µs** (`0.2 us`), too coarse to compare small changes. Next instrumentation output should include aggregate replay milliseconds and integer average nanoseconds.
 - Important limitation: counters are cumulative operation counts, not per-kind elapsed times. The histogram proves frequency, not per-kind CPU cost. No optimization gain is claimed from counts alone.
+
+- Follow-up instrumentation precision: replay output now reports aggregate `RunOps()` CPU milliseconds and integer average nanoseconds per call instead of rounding the average to 0.1 µs (code commit `09d63b64097fe3f3dd565132b0aef2f05f093483`). The next log can therefore establish a more useful baseline for before/after comparisons.
