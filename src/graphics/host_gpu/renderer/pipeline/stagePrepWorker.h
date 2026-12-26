@@ -40,6 +40,10 @@ private:
 	// Incremented to wake a sleeping helper (std::atomic::wait needs a changed value).
 	std::atomic<uint64_t> m_signal {0};
 	std::atomic<bool>     m_sleeping {false};
+	// Serializes producers: only the thread holding the claim may publish a job and Join it.
+	std::atomic<bool>     m_claimed {false};
+	// Written by the producer before publishing m_posted; read by the helper after acquire.
+	bool                  m_from_gpu_thread = false;
 	Function              m_function = nullptr;
 	void*                 m_context  = nullptr;
 	uint64_t              m_spin_ns  = 0;
