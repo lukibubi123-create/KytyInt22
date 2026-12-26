@@ -578,6 +578,44 @@ void TestReadSetLimits() {
 	      "an empty set validates without reading");
 }
 
+// A failed worker merge must not leave a partial certificate in the parent. The caller
+// relies on the parent remaining usable when it discards the worker and recomputes serially.
+void TestReadSetMergeIsTransactional() {
+	DrawPrep::ReadSet parent;
+	std::vector<uint8_t> nearly_full(DrawPrep::ReadSet::MaxBytes - 1u, 0x5au);
+	Check(parent.Record(0x100000, nearly_full.data(), nearly_full.size()),
+	      "record parent up to one byte below the limit");
+
+	DrawPrep::ReadSet worker;
+	const uint8_t first = 0x11u;
+	const uint8_t second = 0x22u;
+	Check(worker.Record(0x300000, &first, 1) &&
+	          worker.Record(0x400000, &second, 1) && worker.Finish(),
+	      "finish worker with two disjoint ranges");
+
+	Check(!parent.MergeFrom(worker), "a merge exceeding the byte limit is rejected");
+	Check(!parent.Failed() && parent.ByteCount() == DrawPrep::ReadSet::MaxBytes - 1u &&
+	          parent.ReadCount() == 1,
+	      "a rejected merge leaves the parent counters and failure state unchanged");
+	Check(parent.Finish() && parent.Ranges().size() == 1 &&
+	          parent.RangeBytes(0).size() == DrawPrep::ReadSet::MaxBytes - 1u &&
+	          parent.RangeBytes(0).front() == 0x5au,
+	      "the original parent certificate remains complete and finishable");
+
+	DrawPrep::ReadSet digest_parent;
+	for (uint32_t i = 0; i < DrawPrep::ReadSet::MaxDigests; i++) {
+		Check(digest_parent.RecordDigest(0x500000 + uint64_t {i} * 0x100u, 16, i + 1u),
+		      "fill parent digest capacity");
+	}
+	DrawPrep::ReadSet digest_worker;
+	Check(digest_worker.RecordDigest(0x600000, 16, 0xabcdefu) && digest_worker.Finish(),
+	      "finish worker digest");
+	Check(!digest_parent.MergeFrom(digest_worker) && !digest_parent.Failed() &&
+	          digest_parent.DigestRanges().size() == DrawPrep::ReadSet::MaxDigests,
+	      "a rejected digest merge leaves the parent's digest certificate unchanged");
+	Check(digest_parent.Finish(), "parent remains finishable after a rejected digest merge");
+}
+
 // Digest reads (KYTY_DRAW_PREP_CODE_DIGEST): certified by XXH3-64 instead of bytes, alongside byte
 // reads of the same memory.
 void TestReadSetDigests() {
@@ -2689,6 +2727,7 @@ int main(int argc, char** argv) {
 	TestReadSetPageBoundary();
 	TestReadSetInconsistent();
 	TestReadSetLimits();
+	TestReadSetMergeIsTransactional();
 	TestReadSetDigests();
 	TestReadSetCertificate();
 	TestReadSetValidateInPlace();
