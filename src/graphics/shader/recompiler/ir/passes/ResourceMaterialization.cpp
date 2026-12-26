@@ -2241,7 +2241,10 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 	// speculative evaluators to that reader, and use this path only when every flat slot is
 	// strict-clean, no observer/capture/fill or trace state is involved. A failed flat probe
 	// discards the speculative result and takes the ordinary serial path below.
-	const bool has_backing_probe = runtime.try_read_specialization_backing != nullptr;
+	const auto specialization_backing = runtime.try_read_specialization_backing != nullptr
+	    ? runtime.try_read_specialization_backing
+	    : runtime.try_read_clean_backing;
+	const bool has_backing_probe = specialization_backing != nullptr;
 	const bool trace_allows_parallel = SrtTraceSession::Mode() < 2;
 	const bool can_parallel_probe = !capture_reads && !gpu_fill && observed.observe_read == nullptr &&
 	                                has_backing_probe && all_flat_reads_clean && trace_allows_parallel;
@@ -2262,7 +2265,7 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 		if (can_parallel_probe) {
 			if (auto* helper = ::Libs::Graphics::StagePrepWorker::Get(); helper != nullptr) {
 				active_probe.runtime.read_specialization_memory =
-				    runtime.try_read_specialization_backing;
+				    specialization_backing;
 				active_probe.runtime.observe_read = nullptr;
 				active_probe.runtime.observer_userdata = nullptr;
 				active_probe.runtime.gpu_written = nullptr;
@@ -2273,7 +2276,7 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 					EvaluationScratch probe_walker_scratch;
 					SrtRuntime probe_runtime = observed;
 					probe_runtime.read_specialization_memory =
-					    runtime.try_read_specialization_backing;
+					    specialization_backing;
 					probe_runtime.observe_read = nullptr;
 					probe_runtime.observer_userdata = nullptr;
 					probe_runtime.gpu_written = nullptr;
