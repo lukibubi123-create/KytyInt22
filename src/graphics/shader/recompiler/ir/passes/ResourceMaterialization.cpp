@@ -7,6 +7,7 @@
 #include "common/matStats.h"
 #include "common/profiler.h"
 #include "common/rendererBatch.h"
+#include "graphics/host_gpu/renderer/pipeline/stagePrepWorker.h"
 #include "graphics/guest_gpu/gpu_format.h"
 #include "graphics/shader/recompiler/BufferFormat.h"
 #include "graphics/shader/recompiler/CodegenOptions.h"
@@ -36,6 +37,20 @@ namespace Libs::Graphics::ShaderRecompiler::IR {
 namespace {
 
 Live::Switch g_buffer_refresh_fusion("KYTY_BUFFER_REFRESH_FUSION", Live::ParseDefaultOff);
+
+struct ActiveSourceProbe {
+	const ResourcePlan* program = nullptr;
+	SrtRuntime runtime;
+	std::vector<uint8_t> active;
+};
+
+void FindActiveSourcesProbe(void* context) {
+	auto& probe = *static_cast<ActiveSourceProbe*>(context);
+	EvaluationScratch scratch;
+	SrtWalker walker(*probe.program, scratch, CleanRuntime(probe.runtime));
+	const auto active = walker.FindActiveSources();
+	probe.active.assign(active.begin(), active.end());
+}
 
 constexpr uint64_t AddressMask            = 0x0000ffffffffffffull;
 constexpr uint64_t MaxIndirectImageProbes = 65536u;
@@ -2186,13 +2201,58 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 	// KYTY_SRT_TRACE (SrtWalker.h): replays of this plan's earlier refreshes on this thread.
 	SrtTraceSession trace(program, clean, walker, observed, !capture_reads && !gpu_fill);
 	std::span<const uint8_t> active;
+	ActiveSourceProbe active_probe {.program = &program, .runtime = observed};
+	bool active_parallel = false;
+	const bool all_flat_reads_clean = std::ranges::all_of(program.srt_reads, [&](const auto& read) {
+		return read.flat_offset < program.clean_flat_slots.size() &&
+		       program.clean_flat_slots[read.flat_offset] != 0u;
+	});
+	// The GPU thread and DrawPrep#0 may overlap only silent backing probes. Restrict both
+	// speculative evaluators to that reader, and use this path only when every flat slot is
+	// strict-clean, no observer/capture/fill or trace state is involved. A failed flat probe
+	// discards the speculative result and takes the ordinary serial path below.
+	const bool can_parallel_probe = !capture_reads && !gpu_fill && observed.observe_read == nullptr &&
+	                                runtime.try_read_specialization_backing != nullptr &&
+	                                all_flat_reads_clean && SrtTraceSession::Mode() == 0;
 	namespace Phases = Common::PrepPhases; // KYTY_DRAW_PREP_PHASES sub-buckets
 	auto phase_start = Phases::SubStart();
 	{
 		KYTY_PROFILER_DETAIL_BLOCK("Resources::SRT refresh");
-		active = clean.FindActiveSources();
-		if (!walker.RefreshFlatBuffer(snapshot.flattened_srt)) {
-			return false;
+		if (can_parallel_probe) {
+			if (auto* helper = Graphics::StagePrepWorker::Get(); helper != nullptr) {
+				active_probe.runtime.read_specialization_memory =
+				    runtime.try_read_specialization_backing;
+				active_probe.runtime.observe_read = nullptr;
+				active_probe.runtime.observer_userdata = nullptr;
+				active_probe.runtime.gpu_written = nullptr;
+				active_probe.runtime.gpu_fills = nullptr;
+				if (helper->TryFork(FindActiveSourcesProbe, &active_probe)) {
+					EvaluationScratch probe_clean_scratch;
+					EvaluationScratch probe_walker_scratch;
+					SrtRuntime probe_runtime = observed;
+					probe_runtime.read_specialization_memory =
+					    runtime.try_read_specialization_backing;
+					probe_runtime.observe_read = nullptr;
+					probe_runtime.observer_userdata = nullptr;
+					probe_runtime.gpu_written = nullptr;
+					probe_runtime.gpu_fills = nullptr;
+					SrtWalker probe_clean(program, probe_clean_scratch, CleanRuntime(probe_runtime));
+					SrtWalker probe_walker(program, probe_walker_scratch, probe_runtime,
+					                       program.clean_flat_slots, &probe_clean);
+					const bool flat_ok = probe_walker.RefreshFlatBuffer(snapshot.flattened_srt);
+					helper->Join();
+					if (flat_ok) {
+						active = active_probe.active;
+						active_parallel = true;
+					}
+				}
+			}
+		}
+		if (!active_parallel) {
+			active = clean.FindActiveSources();
+			if (!walker.RefreshFlatBuffer(snapshot.flattened_srt)) {
+				return false;
+			}
 		}
 		snapshot.uniform_fill = {};
 		const auto& fill = program.uniform_fill;
