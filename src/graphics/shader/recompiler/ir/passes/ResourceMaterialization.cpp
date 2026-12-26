@@ -2177,7 +2177,11 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 	if (gpu_fill) {
 		observed.gpu_fills = &snapshot.gpu_fills;
 	}
-	SrtWalker clean(program, scratch, CleanRuntime(observed));
+	// Keep the strict evaluator's memo and traversal scratch independent from the ordinary walker.
+	// Besides making their lifetimes explicit, this gives the active-source walk an isolated
+	// context that can be dispatched to a helper without sharing mutable evaluator state.
+	EvaluationScratch clean_scratch;
+	SrtWalker clean(program, clean_scratch, CleanRuntime(observed));
 	SrtWalker walker(program, scratch, observed, program.clean_flat_slots, &clean);
 	// KYTY_SRT_TRACE (SrtWalker.h): replays of this plan's earlier refreshes on this thread.
 	SrtTraceSession trace(program, clean, walker, observed, !capture_reads && !gpu_fill);
