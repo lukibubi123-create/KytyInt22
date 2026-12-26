@@ -2225,14 +2225,9 @@ std::span<const uint8_t> SrtWalker::FindActiveSourcesImpl() {
 	auto& active = m_scratch.active_sources;
 	const bool decoded = m_program.condition_roots.size() == m_program.control_flow.size();
 	const bool compact = m_program.flow_aliases.size() == m_program.control_flow.size();
-	const bool activation_masks =
-	    compact && m_program.flow_source_offsets.size() == m_program.control_flow.size() + 1u &&
-	    m_program.flow_source_offsets.back() == m_program.flow_source_words.size() &&
-	    m_program.flow_initial_words.size() == (ActiveSlotCount(m_program) + 63u) / 64u;
-	if (activation_masks) {
-		active.assign(ActiveSlotCount(m_program), 0u);
-		m_scratch.flow_active_words = m_program.flow_initial_words;
-	} else if (compact) {
+	// Keep the runtime representation in the byte mask consumed by descriptor evaluation.
+	// Building a bitset and expanding every source back to bytes added a full extra pass.
+	if (compact) {
 		active = m_program.flow_initial_sources;
 	} else if (decoded) {
 		active = m_program.initial_active_sources;
@@ -2275,18 +2270,8 @@ std::span<const uint8_t> SrtWalker::FindActiveSourcesImpl() {
 			visited[index] = 1u;
 		}
 		const auto& block = m_program.control_flow[index];
-		if (activation_masks) {
-			for (auto word = m_program.flow_source_offsets[index];
-			     word < m_program.flow_source_offsets[index + 1u]; ++word) {
-				const auto& mask = m_program.flow_source_words[word];
-				if (mask.word < m_scratch.flow_active_words.size()) {
-					m_scratch.flow_active_words[mask.word] |= mask.bits;
-				}
-			}
-		} else {
-			for (const auto source: block.sources) {
-				active[source] = 1u;
-			}
+		for (const auto source: block.sources) {
+			active[source] = 1u;
 		}
 		uint32_t condition = 0;
 		if (!block.condition.IsEmpty() && m_runtime.read_specialization_memory != nullptr &&
@@ -2295,12 +2280,6 @@ std::span<const uint8_t> SrtWalker::FindActiveSourcesImpl() {
 			pending.push_back(block.successors[condition != 0u ? 0u : 1u]);
 		} else {
 			pending.insert(pending.end(), block.successors.begin(), block.successors.end());
-		}
-	}
-	if (activation_masks) {
-		for (uint32_t source = 0; source < active.size(); ++source) {
-			active[source] = static_cast<uint8_t>(
-			    (m_scratch.flow_active_words[source >> 6u] >> (source & 63u)) & 1u);
 		}
 	}
 	return active;
@@ -2894,6 +2873,11 @@ void SrtTraceSession::NoteParallel(bool started, bool completed, bool fallback) 
 	if (started) stats.parallel_started.fetch_add(1, std::memory_order_relaxed);
 	if (completed) stats.parallel_completed.fetch_add(1, std::memory_order_relaxed);
 	if (fallback) stats.sequential_fallback.fetch_add(1, std::memory_order_relaxed);
+}
+
+void SrtTraceSession::NoteParallelReason(const char* reason) {
+	if (!TraceStatsEnabled()) return;
+	CountReason("parallel", reason);
 }
 
 void SrtTraceSession::PrintStats() {
