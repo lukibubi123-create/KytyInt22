@@ -2668,9 +2668,10 @@ void PrintTraceStats() {
 	            reasons.c_str());
 	const auto replay_calls = stats.replay_calls.load(std::memory_order_relaxed);
 	const auto replay_ns    = stats.replay_ns.load(std::memory_order_relaxed);
-	std::printf("SrtTrace replay: calls %llu avg %.1f us refs %llu immediates %llu |",
+	std::printf("SrtTrace replay: calls %llu total %.1f ms avg %.0f ns refs %llu immediates %llu |",
 	            static_cast<unsigned long long>(replay_calls),
-	            replay_calls != 0 ? static_cast<double>(replay_ns) / static_cast<double>(replay_calls) / 1000.0 : 0.0,
+	            static_cast<double>(replay_ns) / 1000000.0,
+	            replay_calls != 0 ? static_cast<double>(replay_ns) / static_cast<double>(replay_calls) : 0.0,
 	            static_cast<unsigned long long>(stats.replay_operand_refs.load(std::memory_order_relaxed)),
 	            static_cast<unsigned long long>(stats.replay_immediates.load(std::memory_order_relaxed)));
 	static constexpr const char* kind_names[] = {"pure", "user", "shader", "pass", "extract",
