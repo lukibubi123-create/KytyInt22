@@ -20,10 +20,13 @@ inline thread_local bool t_active = false;
 
 class Scope {
 public:
-	Scope() noexcept { t_active = true; }
-	~Scope() { t_active = false; }
+	Scope() noexcept: m_previous(t_active) { t_active = true; }
+	~Scope() { t_active = m_previous; }
 	Scope(const Scope&)            = delete;
 	Scope& operator=(const Scope&) = delete;
+
+private:
+	bool m_previous;
 };
 
 } // namespace Libs::Graphics::GpuReadDelegate
