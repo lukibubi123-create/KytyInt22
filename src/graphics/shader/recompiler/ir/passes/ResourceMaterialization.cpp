@@ -8,6 +8,7 @@
 #include "common/profiler.h"
 #include "common/rendererBatch.h"
 #include "graphics/host_gpu/renderer/pipeline/stagePrepWorker.h"
+#include "graphics/host_gpu/renderer/drawPrep/readSet.h"
 #include "graphics/guest_gpu/gpu_format.h"
 #include "graphics/shader/recompiler/BufferFormat.h"
 #include "graphics/shader/recompiler/CodegenOptions.h"
@@ -43,14 +44,24 @@ struct ActiveSourceProbe {
 	const ResourcePlan* program = nullptr;
 	SrtRuntime runtime;
 	std::vector<uint8_t> active;
+	Libs::Graphics::DrawPrep::ReadSet worker_reads;
+	Libs::Graphics::DrawPrep::Recorder worker_recorder;
 };
 
 void FindActiveSourcesProbe(void* context) {
 	auto& probe = *static_cast<ActiveSourceProbe*>(context);
-	EvaluationScratch scratch;
-	SrtWalker walker(*probe.program, scratch, CleanRuntime(probe.runtime));
-	const auto active = walker.FindActiveSources();
-	probe.active.assign(active.begin(), active.end());
+	const auto run = [&] {
+		EvaluationScratch scratch;
+		SrtWalker walker(*probe.program, scratch, CleanRuntime(probe.runtime));
+		const auto active = walker.FindActiveSources();
+		probe.active.assign(active.begin(), active.end());
+	};
+	if (probe.worker_recorder.reads != nullptr) {
+		Libs::Graphics::DrawPrep::RecordScope scope(probe.worker_recorder);
+		run();
+	} else {
+		run();
+	}
 }
 
 constexpr uint64_t AddressMask            = 0x0000ffffffffffffull;
@@ -2266,6 +2277,16 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 		KYTY_PROFILER_DETAIL_BLOCK("Resources::SRT refresh");
 		if (can_parallel_probe) {
 			if (auto* helper = ::Libs::Graphics::StagePrepWorker::Get(); helper != nullptr) {
+				// The helper must record its own reads: the caller's Recorder is thread-local and
+				// its ReadSet is being written concurrently by the GPU thread. Its exact gate
+				// matches the silent backing probe used when no Recorder is active.
+				if (auto* parent = Libs::Graphics::DrawPrep::ActiveRecorder(); parent != nullptr) {
+					active_probe.worker_reads.SetLean(parent->reads->Lean());
+					active_probe.worker_reads.SetCoalesce(Libs::Graphics::DrawPrep::DirectReadsEnabled());
+					active_probe.worker_recorder.reads = &active_probe.worker_reads;
+					active_probe.worker_recorder.exact = true;
+					active_probe.worker_recorder.code_epoch = parent->code_epoch;
+				}
 				active_probe.runtime.read_specialization_memory =
 				    specialization_backing;
 				active_probe.runtime.try_read_clean_backing = specialization_backing;
@@ -2290,11 +2311,18 @@ static bool MaterializeResourcesImpl(const ResourcePlan& program, const SrtRunti
 					                       program.clean_flat_slots, &probe_clean);
 					const bool flat_ok = probe_walker.RefreshFlatBuffer(snapshot.flattened_srt);
 					helper->Join();
-					if (flat_ok) {
+					bool worker_reads_ok = true;
+					if (active_probe.worker_recorder.reads != nullptr) {
+						worker_reads_ok = active_probe.worker_reads.Finish() &&
+						                  Libs::Graphics::DrawPrep::ActiveRecorder()->reads->MergeFrom(
+						                      active_probe.worker_reads);
+					}
+					if (flat_ok && worker_reads_ok) {
 						active = active_probe.active;
 						active_parallel = true;
 					} else {
-						SrtTraceSession::NoteParallelReason("flat-refresh-failed");
+						SrtTraceSession::NoteParallelReason(
+						    flat_ok ? "worker-readset-merge-failed" : "flat-refresh-failed");
 					}
 				} else {
 					SrtTraceSession::NoteParallelReason("worker-busy-or-asleep");
