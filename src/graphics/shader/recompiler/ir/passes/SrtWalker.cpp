@@ -3647,6 +3647,21 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 		if (stats_enabled) {
 			kind_counts[static_cast<size_t>(op.kind)]++;
 		}
+		// These two very common operations need no walker lookup, operand array, or opcode
+		// dispatch. Keep their accounting identical to the generic path.
+		if (op.kind == SrtTraceOp::Pass) {
+			const auto ref = op.args[0];
+			if (stats_enabled) {
+				if (ref >= 0) operand_refs++;
+				else immediate_refs++;
+			}
+			values[i] = ref >= 0 ? values[ref] : trace.immediates[static_cast<size_t>(-1 - ref)];
+			continue;
+		}
+		if (op.kind == SrtTraceOp::FlatMember) {
+			values[i] = stash[op.param];
+			continue;
+		}
 		uint64_t    v[5];
 		for (uint32_t j = 0; j < op.count; j++) {
 			const auto ref = op.args[j];
@@ -3663,6 +3678,7 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 		};
 		uint64_t value = 0;
 		bool     ok    = true;
+		bool     stored = false;
 		switch (op.kind) {
 			case SrtTraceOp::Pure:
 				ok = get_walker().EvaluateInstWithOperands(*op.inst, value, [&](size_t arg, uint64_t& out) {
@@ -3760,6 +3776,32 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 					done += chunk;
 				}
 				value = stash[0];
+				// CloseFlat emits each run's FlatMember entries immediately after its
+				// FlatRun head. Fold the whole validated sequence here so those entries
+				// bypass the generic interpreter loop. If the sequence is split by this
+				// RunOps boundary or malformed, the ordinary FlatMember path handles it.
+				if (words > 1u && words <= MaxFlatReadRun && words <= end - i) {
+					bool contiguous = true;
+					for (uint32_t k = 1; k < words; k++) {
+						const auto& member = trace.ops[i + k];
+						if (member.kind != SrtTraceOp::FlatMember || member.walker != op.walker ||
+						    member.param != k) {
+							contiguous = false;
+							break;
+						}
+					}
+					if (contiguous) {
+						values[i] = value;
+						for (uint32_t k = 1; k < words; k++) {
+							values[i + k] = stash[k];
+							if (stats_enabled) {
+								kind_counts[static_cast<size_t>(SrtTraceOp::FlatMember)]++;
+							}
+						}
+						i += words - 1u;
+						stored = true;
+					}
+				}
 				break;
 			}
 			case SrtTraceOp::FlatMember: value = stash[op.param]; break;
@@ -3769,7 +3811,7 @@ bool SrtTraceSession::RunOps(uint32_t end) {
 			flush_stats();
 			return false;
 		}
-		values[i] = value;
+		if (!stored) values[i] = value;
 	}
 	if (end > m_next_op) {
 		m_next_op = end;
