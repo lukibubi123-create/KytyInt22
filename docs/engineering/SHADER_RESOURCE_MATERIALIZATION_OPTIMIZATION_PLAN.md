@@ -221,3 +221,23 @@ For each experiment, record: commit, exact workload/scene, build result, correct
 - Pending: compile/CI validation for the final source commit and a user capture with `KYTY_SRT_TRACE_STATS=1`. Use op-kind mix and average replay time to select the first optimization; do not infer a dominant cost from source shape alone.
 
 - Follow-up correctness review: ensured replay counters are flushed on every guard-failure exit as well as successful completion (commit `f73aa10b250fa86e9921e988e1b2a70dcb05768f`).
+
+
+### 2026-12-26 — P7 first instrumented game-log analysis
+
+Source: `tests/game_logs/hybrid-run.out.log` (blob SHA `5212a49e3d7a8a066f46b0e1193f2c4b31c3f39f`).
+
+- Four cumulative replay snapshots reached **201,595,489 RunOps calls** and **2,357,676,216 replayed operations** (about **11.7 ops per call**).
+- Latest cumulative operation mix:
+  - `Pass`: 786,417,864 (**33.4%**)
+  - `FlatMember`: 579,862,991 (**24.6%**)
+  - `UserData`: 408,943,796 (**17.3%**)
+  - `Pure`: 282,266,884 (**12.0%**)
+  - `RawRead`: 129,295,056 (**5.5%**)
+  - `FlatRun`: 131,046,500 (**5.6%**)
+  - remaining kinds together: about **1.6%**
+- `Pass` + `FlatMember` account for about **58%** of replayed operations. These are simple data movement operations, not expensive guest-memory reads. This is the strongest concrete structural target so far.
+- `FlatMember` ops are emitted directly after a `FlatRun` by `CloseFlat()`; each member only copies `stash[param]` into its corresponding replay value. A promising optimization is to consume the validated contiguous member sequence inside the `FlatRun` handler and bulk-populate `values[]`, skipping the generic per-op interpreter path for those members. The optimization must preserve the exact op/value indices and only take the fast path when the complete member sequence is inside the current `RunOps(end)` range.
+- `Pass` ops each forward one already-resolved operand. They are another high-frequency target, but likely lower leverage per operation than eliminating the generic loop/dispatch for FlatMember runs.
+- The current log prints replay average rounded to **0.1 µs** (`0.2 us`), too coarse to compare small changes. Next instrumentation output should include aggregate replay milliseconds and integer average nanoseconds.
+- Important limitation: counters are cumulative operation counts, not per-kind elapsed times. The histogram proves frequency, not per-kind CPU cost. No optimization gain is claimed from counts alone.
