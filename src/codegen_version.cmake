@@ -15,6 +15,7 @@
 set(exempt_patterns
 	"^common/"
 	"^graphics/host_gpu/renderer/cache/bufferCache\\.h$"
+	"^graphics/host_gpu/renderer/drawPrep/readSet\\.h$"
 	"^kytyCodegenVersion\\.h$"
 )
 
