@@ -168,6 +168,7 @@ public:
 	static void     PrintStats();
 	// Parallel probe counters, included in the opt-in SRT statistics dump.
 	static void NoteParallel(bool started, bool completed, bool fallback);
+	static void NoteParallelReason(const char* reason);
 
 private:
 	friend class SrtWalker;
