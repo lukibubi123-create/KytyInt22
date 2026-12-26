@@ -3793,6 +3793,7 @@ struct PipelineCache::ProgramCache {
 		    .userdata                   = NativeDccEnabled() ? &read_attempt : nullptr,
 		    .read_specialization_memory = ReadShaderGuestMemory,
 		    .try_read_clean_backing = SrtReadRunsEnabled() ? TryReadShaderCleanBacking : nullptr,
+	    .try_read_parallel_backing = TryReadShaderCleanBacking,
 		    .share_clean_values = SharedResourceEvaluationEnabled(),
 		    // KYTY_SRT_VARIANT_READS: an in-place flat read outside the GPU-mapped guest ranges
 		    // reads 0 (a garbage or null pointer the shader only follows on some paths). Without

@@ -2479,6 +2479,7 @@ struct SrtTrace {
 	SrtMemoryReader read_specialization_memory      = nullptr;
 	SrtMemoryReader try_read_clean_backing          = nullptr;
 	SrtMemoryReader try_read_specialization_backing = nullptr;
+	SrtMemoryReader try_read_parallel_backing = nullptr;
 	SrtReadObserver observe_read                    = nullptr;
 	SrtMappedRange  is_guest_mapped                 = nullptr;
 	size_t          user_data_size                  = 0;
@@ -2497,6 +2498,7 @@ struct SrtTrace {
 		read_specialization_memory      = runtime.read_specialization_memory;
 		try_read_clean_backing          = runtime.try_read_clean_backing;
 		try_read_specialization_backing = runtime.try_read_specialization_backing;
+		try_read_parallel_backing = runtime.try_read_parallel_backing;
 		observe_read                    = runtime.observe_read;
 		is_guest_mapped                 = runtime.is_guest_mapped;
 		user_data_size                  = runtime.user_data.size();
@@ -2507,6 +2509,7 @@ struct SrtTrace {
 		       read_specialization_memory == runtime.read_specialization_memory &&
 		       try_read_clean_backing == runtime.try_read_clean_backing &&
 		       try_read_specialization_backing == runtime.try_read_specialization_backing &&
+		       try_read_parallel_backing == runtime.try_read_parallel_backing &&
 		       observe_read == runtime.observe_read && is_guest_mapped == runtime.is_guest_mapped &&
 		       user_data_size == runtime.user_data.size() &&
 		       share_clean_values == runtime.share_clean_values;

@@ -28,6 +28,9 @@ struct SrtRuntime {
 	SrtMemoryReader           try_read_clean_backing = nullptr;
 	// Internal capture override selected by CleanRuntime; null reuses the probe above.
 	SrtMemoryReader           try_read_specialization_backing = nullptr;
+	// Dedicated silent backing probe for speculative parallel SRT preparation; does not enable
+	// the ordinary per-read probe path when KYTY_SRT_READ_RUNS is disabled.
+	SrtMemoryReader           try_read_parallel_backing = nullptr;
 	// Observes actual returned memory bytes, independently of reader/capture userdata.
 	// A failed semantic read is reported; a failed speculative backing probe is not.
 	SrtReadObserver           observe_read = nullptr;
