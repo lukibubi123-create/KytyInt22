@@ -15,7 +15,7 @@
 // Vulkan GPU with three spare queues in its graphics family, or in a compute family that can present
 // to the window (GPUs with one graphics queue, such as Intel Arc).
 //
-// ASTROHYBRID_FSRFG=1 (default 0; off with ASTROHYBRID_DLSSG=1): FSR frame generation, one generated
+// ASTROHYBRID_FSRFG=1 normally requests AMD frame generation. On the MFG prototype branch the\n// launcher's FSRFG toggle is intercepted by FrameGen and routed to Streamline instead; this AMD\n// backend is therefore not initialised by the launcher toggle.\n// ASTROHYBRID_FSRFG=1 (default 0; off with ASTROHYBRID_DLSSG=1): FSR frame generation, one generated
 // frame per rendered frame.
 //  - Three more queues of the graphics family are created (FSR's swapchain needs its own queues for
 //    async compute, composition/present and image acquisition). A graphics family with too few
