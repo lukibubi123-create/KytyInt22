@@ -411,7 +411,7 @@ void OnDeviceReady() {
 		return;
 	}
 	if (reflex_result != sl::Result::eOk) {
-		std::printf("DLSS-G: Reflex options could not be applied; frame generation stays off\\n");
+		std::printf("DLSS-G: Reflex options could not be applied; frame generation stays off\n");
 		std::fflush(stdout);
 		return;
 	}
