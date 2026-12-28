@@ -1,0 +1,56 @@
+name: Apply int21 source patches
+
+on:
+  push:
+    branches: [int21]
+    paths:
+      - ".github/workflows/apply-int21-source.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout int21
+        uses: actions/checkout@v4
+        with:
+          ref: int21
+          fetch-depth: 0
+      - name: Apply each patch as its own commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          shopt -s nullglob
+          for patch in Source/kyty-hybrid/*.patch; do
+            name="$(basename "$patch")"
+            case "$name" in
+              0094-*|0095-*|0098-*) echo "SKIP $name"; continue ;;
+            esac
+            echo "::group::Applying $name"
+            normalized="$RUNNER_TEMP/$(basename "$patch")"
+            sed 's/\r$//' "$patch" > "$normalized"
+            git am "$normalized"
+            echo "::endgroup::"
+          done
+      - name: Apply OPT_98 as its own commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python Tools/hybrid/apply_0098_context_hash.py "$GITHUB_WORKSPACE"
+          git add src/graphics/guest_gpu/hardwareContext.h src/graphics/host_gpu/renderer/drawPrep/drawRun.cpp src/graphics/host_gpu/renderer/drawPrep/drawRun.h src/graphics/host_gpu/renderer/drawPrep/drawPrep.cpp
+          git commit -m "perf: cache stable hardware context hashes"
+      - name: Apply OPT_99 as its own commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python Tools/hybrid/apply_0099_binding_state_diff.py "$GITHUB_WORKSPACE"
+          git add src/graphics/host_gpu/renderer/render.h src/graphics/host_gpu/renderer/context.cpp
+          git commit -m "perf: skip redundant vertex and index bindings"
+      - name: Push source commits
+        shell: bash
+        run: git push origin HEAD:int21
