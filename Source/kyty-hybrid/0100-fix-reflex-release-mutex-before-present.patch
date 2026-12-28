@@ -1,0 +1,98 @@
+From 1111111111111111111111111111111111111111 Mon Sep 17 00:00:00 2001
+From: AstroHybrid contributors <noreply@localhost>
+Date: Mon, 28 Dec 2026 12:00:00 +0000
+Subject: [PATCH] fix(reflex): release swapchain mutex before present wait
+
+Do not hold the Reflex state mutex across vkQueuePresentKHR. This keeps
+simulation and render-submit markers from waiting behind VSync. Protect
+the state independently in BeginPresent and EndPresent, and make the
+pending frame ID atomic across producer/presenter threads.
+
+---
+ src/graphics/presentation/window/lowLatency.cpp | 22 ++++++++++----------
+ src/graphics/presentation/window/lowLatency.h   |  7 ++++---
+ 2 files changed, 16 insertions(+), 16 deletions(-)
+
+diff --git a/src/graphics/presentation/window/lowLatency.cpp b/src/graphics/presentation/window/lowLatency.cpp
+index fe23dea6..11111111 100644
+--- a/src/graphics/presentation/window/lowLatency.cpp
++++ b/src/graphics/presentation/window/lowLatency.cpp
+@@ -31,6 +31,6 @@ struct State {
+ 	std::atomic<uint64_t> gpu_frame {0};
+ 	// Presenter.
+-	uint64_t next_present_frame = 0;
++	std::atomic<uint64_t> next_present_frame {0};
+ 	uint64_t last_present_id    = 0;
+ 	int64_t  report_ns          = 0;
+ 	// Statistics (any thread).
+@@ -351,7 +351,5 @@ uint64_t BeginPresent(VkSwapchainKHR swapchain) {
+ 	if (FrameGen::Active()) {
+-		auto& s              = Get();
+-		t_frame_gen_present  = s.next_present_frame;
+-		s.next_present_frame = 0;
++		t_frame_gen_present = Get().next_present_frame.exchange(0, std::memory_order_acq_rel);
+ 		FrameGen::PresentStart(t_frame_gen_present);
+ 		return 0;
+ 	}
+@@ -355,5 +355,5 @@ void SetNextPresentFrame(uint64_t frame) {
+ 	if (Counting()) {
+-		Get().next_present_frame = frame;
++		Get().next_present_frame.store(frame, std::memory_order_release);
+ 	}
+ }
+ 
+@@ -365,12 +365,11 @@ uint64_t BeginPresent(VkSwapchainKHR swapchain) {
+ 		return 0;
+ 	}
+ 	auto& s = Get();
+-	s.mutex.lock();
++	std::lock_guard<std::mutex> lock(s.mutex);
+ 	if (s.swapchain != swapchain) {
+ 		return 0;
+ 	}
+-	const auto frame     = s.next_present_frame;
+-	s.next_present_frame = 0;
++	const auto frame = s.next_present_frame.exchange(0, std::memory_order_acq_rel);
+ 	if (frame == 0 || frame <= s.last_present_id) {
+ 		return 0;
+ 	}
+@@ -397,12 +395,12 @@ void EndPresent(VkSwapchainKHR swapchain, uint64_t present_id) {
+ 	if (!Enabled()) {
+ 		return;
+ 	}
+-	auto& s = Get();
++	auto&                       s = Get();
++	std::lock_guard<std::mutex> lock(s.mutex);
+ 	if (s.swapchain == swapchain) {
+ 		MarkLocked(s, present_id, VK_LATENCY_MARKER_PRESENT_END_NV);
+ 		Report(s);
+ 	}
+-	s.mutex.unlock();
+ }
+ 
+ } // namespace Libs::Graphics::LowLatency
+diff --git a/src/graphics/presentation/window/lowLatency.h b/src/graphics/presentation/window/lowLatency.h
+index c30fd2b8..f52506e 100644
+--- a/src/graphics/presentation/window/lowLatency.h
++++ b/src/graphics/presentation/window/lowLatency.h
+@@ -24,5 +24,6 @@
+ // Every 10 s the presenter reads the driver's own per-frame reports (vkGetLatencyTimingsNV) and
+ // prints "LowLatency 10s: ..."; reports with filled timestamps are the proof the driver is acting
+-// on the markers. Calls naming the swapchain are serialized by one mutex (also held around
+-// vkQueuePresentKHR), as the swapchain is externally synchronized.
++// on the markers. Calls referencing s.swapchain serialize against OnSwapchainDestroyed via s.mutex,
++// without holding s.mutex across vkQueuePresentKHR so simulation/render-submit markers and
++// vkLatencySleepNV never stall behind VSync waits.
+ namespace Libs::Graphics::LowLatency {
+@@ -54,7 +55,8 @@ void                   EndCpuFlip(uint64_t frame);
+ // Presenter.
+ void SetNextPresentFrame(uint64_t frame);
+ // Around vkQueuePresentKHR (present thread): Begin returns the present ID to chain (0: none) and
+-// takes the swapchain mutex; End marks PRESENT_END and releases it.
++// marks PRESENT_START; End marks PRESENT_END and runs periodic reports (s.mutex is not held across
++// vkQueuePresentKHR).
+ [[nodiscard]] uint64_t BeginPresent(VkSwapchainKHR swapchain);
+ void EndPresent(VkSwapchainKHR swapchain, uint64_t present_id);
+
+-- 
+2.55.0
