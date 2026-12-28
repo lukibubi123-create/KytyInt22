@@ -31,17 +31,27 @@
 
 namespace Libs::Graphics::FrameGen {
 
-namespace {
-// DLSS Frame Generation through Streamline. ASTROHYBRID_FSRFG (fsr.h) is the other frame
-// generator: it is off when this one is requested, and takes these hooks otherwise.
+// DLSS Frame Generation through Streamline. The launcher's existing AMD FSR FG toggle is
+// deliberately accepted as an alias on this prototype branch, so no launcher or user environment
+// changes are needed. DLSS-G takes precedence if both switches are inherited as enabled.
 bool StreamlineRequested() {
 	static const bool requested = [] {
-		const char* value = std::getenv("ASTROHYBRID_DLSSG");
-		return value != nullptr && std::strcmp(value, "1") == 0;
+		const auto enabled = [](const char* name) {
+			const char* value = std::getenv(name);
+			return value != nullptr && std::strcmp(value, "1") == 0;
+		};
+		const bool dlssg = enabled("ASTROHYBRID_DLSSG");
+		const bool fsrfg_alias = !dlssg && enabled("ASTROHYBRID_FSRFG");
+		if (fsrfg_alias) {
+			// DLSS-G's Vulkan path needs the CUDA address window left free before device setup.
+			SetEnvironmentVariableA("ASTROHYBRID_CUDA_HOLE", "1");
+			std::printf("DLSS-G: launcher FSR Frame Generation toggle selected Streamline 2x; CUDA address hole enabled\n");
+			std::fflush(stdout);
+		}
+		return dlssg || fsrfg_alias;
 	}();
 	return requested;
 }
-} // namespace
 
 bool Requested() {
 	return StreamlineRequested() || Fsr::FrameGenRequested();
@@ -280,9 +290,15 @@ PFN_vkGetInstanceProcAddr LoaderBeforeInstance() {
 		return nullptr;
 	}
 	auto&        s          = Get();
-	const char*  path_value = std::getenv("ASTROHYBRID_DLSS_PATH");
-	std::string  dir        = path_value != nullptr ? path_value
-	                                                : "E:\\AstroHybrid-Work\\sdk\\streamline-v2.14.16\\bin\\x64";
+	const char* path_value = std::getenv("ASTROHYBRID_DLSS_PATH");
+	if ((path_value == nullptr || path_value[0] == '\0') && StreamlineRequested()) {
+		// The launcher writes FSR_PATH when its FSR FG toggle is enabled; reuse that folder
+		// for the Streamline runtime without adding a launcher setting.
+		path_value = std::getenv("ASTROHYBRID_FSR_PATH");
+	}
+	std::string dir = path_value != nullptr && path_value[0] != '\0'
+	                      ? path_value
+	                      : "E:\\AstroHybrid-Work\\sdk\\streamline-v2.14.16\\bin\\x64";
 	const auto   dll        = dir + "\\sl.interposer.dll";
 	s.api.module            = LoadLibraryA(dll.c_str());
 	if (s.api.module == nullptr) {
