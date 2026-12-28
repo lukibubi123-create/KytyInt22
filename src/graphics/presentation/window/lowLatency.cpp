@@ -34,7 +34,7 @@ struct State {
 	std::atomic<uint64_t> guest_frame {0};
 	std::atomic<uint64_t> gpu_frame {0};
 	// Presenter.
-	uint64_t next_present_frame = 0;
+	std::atomic<uint64_t> next_present_frame {0};
 	uint64_t last_present_id    = 0;
 	int64_t  report_ns          = 0;
 	// Statistics (any thread).
@@ -371,15 +371,13 @@ thread_local uint64_t t_frame_gen_present = 0;
 
 void SetNextPresentFrame(uint64_t frame) {
 	if (Counting()) {
-		Get().next_present_frame = frame;
+		Get().next_present_frame.store(frame, std::memory_order_release);
 	}
 }
 
 uint64_t BeginPresent(VkSwapchainKHR swapchain) {
 	if (FrameGen::Active()) {
-		auto& s              = Get();
-		t_frame_gen_present  = s.next_present_frame;
-		s.next_present_frame = 0;
+		t_frame_gen_present = Get().next_present_frame.exchange(0, std::memory_order_acq_rel);
 		FrameGen::PresentStart(t_frame_gen_present);
 		return 0;
 	}
@@ -387,12 +385,11 @@ uint64_t BeginPresent(VkSwapchainKHR swapchain) {
 		return 0;
 	}
 	auto& s = Get();
-	s.mutex.lock();
+	std::lock_guard<std::mutex> lock(s.mutex);
 	if (s.swapchain != swapchain) {
 		return 0;
 	}
-	const auto frame     = s.next_present_frame;
-	s.next_present_frame = 0;
+	const auto frame = s.next_present_frame.exchange(0, std::memory_order_acq_rel);
 	if (frame == 0 || frame <= s.last_present_id) {
 		return 0;
 	}
@@ -411,12 +408,12 @@ void EndPresent(VkSwapchainKHR swapchain, uint64_t present_id) {
 	if (!Enabled()) {
 		return;
 	}
-	auto& s = Get();
+	auto&                       s = Get();
+	std::lock_guard<std::mutex> lock(s.mutex);
 	if (s.swapchain == swapchain) {
 		MarkLocked(s, present_id, VK_LATENCY_MARKER_PRESENT_END_NV);
 		Report(s);
 	}
-	s.mutex.unlock();
 }
 
 } // namespace Libs::Graphics::LowLatency
