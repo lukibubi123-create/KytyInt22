@@ -1,0 +1,188 @@
+name: Build Kyty Windows DLL (int21)
+
+on:
+  workflow_dispatch:
+    inputs:
+      use_pgo:
+        description: "Use the pinned int21 PGO profile when available"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-kyty-gpu:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - name: Checkout int21 patch set
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+
+      - name: Set up MSVC x64 environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Set up Python and Ninja
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ninja
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) {
+            choco install ninja --yes --no-progress
+          }
+          ninja --version
+          cmake --version
+          python --version
+
+      - name: Install LLVM 22.1.3
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP "LLVM-22.1.3-win64.exe"
+          Invoke-WebRequest "https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.3/LLVM-22.1.3-win64.exe" -OutFile $installer
+          Start-Process -FilePath $installer -ArgumentList "/S", "/D=$env:RUNNER_TEMP\LLVM" -Wait -NoNewWindow
+          $llvmBin = Join-Path $env:RUNNER_TEMP "LLVM\bin"
+          if (!(Test-Path (Join-Path $llvmBin "clang-cl.exe"))) { throw "clang-cl.exe not found in LLVM installation" }
+          "LLVM_BIN=$llvmBin" >> $env:GITHUB_ENV
+          "$llvmBin" >> $env:GITHUB_PATH
+          & (Join-Path $llvmBin "clang-cl.exe") --version
+          & (Join-Path $llvmBin "lld-link.exe") --version
+
+      - name: Install Vulkan SDK
+        shell: pwsh
+        run: |
+          $version = "1.4.363.0"
+          $installer = Join-Path $env:RUNNER_TEMP "vulkansdk-windows-X64-$version.exe"
+          $url = "https://sdk.lunarg.com/sdk/download/$version/windows/vulkansdk-windows-X64-$version.exe"
+          Invoke-WebRequest $url -OutFile $installer
+          $sdk = Join-Path $env:RUNNER_TEMP "VulkanSDK"
+          $installArgs = @("install", "--accept-licenses", "--accept-messages", "--confirm-command", "--root", $sdk)
+          $process = Start-Process -FilePath $installer -ArgumentList $installArgs -Wait -NoNewWindow -PassThru
+          if ($process.ExitCode -ne 0) { throw "Vulkan SDK installer failed with exit code $($process.ExitCode)" }
+          if (!(Test-Path (Join-Path $sdk "Include\vulkan\vulkan.h"))) { throw "Vulkan SDK installation failed" }
+          "VULKAN_SDK=$sdk" >> $env:GITHUB_ENV
+          "$sdk\Bin" >> $env:GITHUB_PATH
+
+      - name: Fetch pinned Kyty int21 source
+        shell: pwsh
+        run: |
+          $src = Join-Path $env:GITHUB_WORKSPACE "Build\KytyPS5-int21"
+          git clone https://github.com/Jetsku/KytyPS5.git $src
+          git -C $src fetch --quiet origin 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7
+          git -C $src checkout --detach 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7
+          git -C $src submodule update --init --recursive --depth 1
+          "KYTY_SRC=$src" >> $env:GITHUB_ENV
+          git -C $src rev-parse HEAD
+
+      - name: Apply int21-compatible hybrid patches
+        shell: pwsh
+        run: |
+          $src = $env:KYTY_SRC
+          $patchDir = Join-Path $env:GITHUB_WORKSPACE "Source\kyty-hybrid"
+          git -C $src config user.name "KytyInt22 CI"
+          git -C $src config user.email "ci@localhost"
+          $patches = Get-ChildItem $patchDir -Filter "*.patch" | Sort-Object Name
+          $applied = 0
+          $skipped = @("0094-perf-int22-eager-write-readbacks.patch", "0095-fix-int22-bda-store-overflow.patch", "0098-perf-context-hash-reuse.patch")
+          $normalizedDir = Join-Path $env:RUNNER_TEMP "kyty-patches-lf"
+          New-Item -ItemType Directory -Force $normalizedDir | Out-Null
+          foreach ($patch in $patches) {
+            if ($skipped -contains $patch.Name) {
+              Write-Host "SKIP int22-specific/custom patch: $($patch.Name)"
+              continue
+            }
+            Write-Host "APPLY $($patch.Name)"
+            $raw = [System.IO.File]::ReadAllText($patch.FullName)
+            $normalized = $raw -replace "`r`n", "`n" -replace "`r", "`n"
+            $normalizedPath = Join-Path $normalizedDir $patch.Name
+            [System.IO.File]::WriteAllText($normalizedPath, $normalized, [System.Text.UTF8Encoding]::new($false))
+            git -C $src am $normalizedPath
+            if ($LASTEXITCODE -ne 0) {
+              git -C $src am --abort
+              throw "Patch application failed: $($patch.Name)"
+            }
+            $applied++
+          }
+          "PATCHES_APPLIED=$applied" >> $env:GITHUB_ENV
+          Write-Host "Applied $applied mail patches; int22-specific 0094/0095 excluded."
+          $contextPatch = Join-Path $env:GITHUB_WORKSPACE "Tools\hybrid\apply_0098_context_hash.py"
+          python $contextPatch $src
+          if ($LASTEXITCODE -ne 0) { throw "OPT_98 application failed" }
+          $bindingPatch = Join-Path $env:GITHUB_WORKSPACE "Tools\hybrid\apply_0099_binding_state_diff.py"
+          python $bindingPatch $src
+          if ($LASTEXITCODE -ne 0) { throw "OPT_99 application failed" }
+          git -C $src log -1 --oneline
+
+      - name: Configure Kyty GPU runtime
+        shell: pwsh
+        env:
+          USE_PGO: ${{ inputs.use_pgo }}
+        run: |
+          $src = $env:KYTY_SRC
+          $build = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-pgo"
+          $cmakeArgs = @(
+            "-S", $src, "-B", $build, "-G", "Ninja",
+            "-DCMAKE_BUILD_TYPE=Release",
+            "-DCMAKE_C_COMPILER=$env:LLVM_BIN/clang-cl.exe",
+            "-DCMAKE_CXX_COMPILER=$env:LLVM_BIN/clang-cl.exe",
+            "-DCMAKE_LINKER=$env:LLVM_BIN/lld-link.exe",
+            "-DCMAKE_AR=$env:LLVM_BIN/llvm-lib.exe",
+            "-DKYTY_BUILD_LAUNCHER=OFF",
+            "-DKYTY_EMULATOR_IPO=ON",
+            "-DKYTY_CP_DIAGNOSTICS=OFF",
+            "-DKYTY_BUILD_ORIGIN=Source",
+            "-DKYTY_MARCH="
+          )
+          $profile = Join-Path $src "tools\pgo\u59-int21-1.profdata"
+          if ($env:USE_PGO -eq "true" -and (Test-Path $profile)) {
+            $cmakeArgs += "-DKYTY_PGO_USE=$profile"
+            Write-Host "Using pinned int21 PGO profile: $profile"
+          } else {
+            $cmakeArgs += "-DKYTY_PGO_USE="
+            $cmakeArgs += "-DKYTY_EMULATOR_IPO=OFF"
+            Write-Host "Building without PGO profile."
+          }
+          cmake @cmakeArgs
+          if ($LASTEXITCODE -ne 0) { throw "CMake configure failed" }
+
+      - name: Build kyty_emulator objects
+        shell: pwsh
+        run: |
+          $build = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-pgo"
+          cmake --build $build --target kyty_emulator --parallel 4
+          if ($LASTEXITCODE -ne 0) { throw "Kyty emulator object build failed" }
+
+      - name: Link kyty_gpu.dll
+        shell: pwsh
+        run: |
+          $src = $env:KYTY_SRC
+          $build = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-pgo"
+          $out = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-gpu"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $vsPatch = Join-Path $env:GITHUB_WORKSPACE "Tools\hybrid\patch_kyty_vs_env.py"
+          python $vsPatch $src
+          if ($LASTEXITCODE -ne 0) { throw "Kyty MSVC environment compatibility patch failed" }
+          python -I (Join-Path $src "tools\hybrid\build_kyty_gpu.py") $build $out
+          if ($LASTEXITCODE -ne 0) { throw "kyty_gpu.dll link step failed" }
+          $dll = Join-Path $out "kyty_gpu.dll"
+          if (!(Test-Path $dll)) { throw "kyty_gpu.dll was not produced" }
+          Get-Item $dll | Format-List Name,Length,LastWriteTime
+          Get-FileHash $dll -Algorithm SHA256
+
+      - name: Upload testable DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: kyty-gpu-windows-int21
+          path: |
+            Build/kyty-gpu/kyty_gpu.dll
+            Build/kyty-gpu/kyty_gpu.pdb
+          if-no-files-found: error
+          retention-days: 14
