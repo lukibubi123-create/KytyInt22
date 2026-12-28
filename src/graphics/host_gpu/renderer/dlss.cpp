@@ -38,6 +38,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -217,6 +218,8 @@ struct State {
 	float    jitter_sign = 1.0f;
 	bool     depth_inverted = false;
 	int      quality = 0; // 0 quality, 1 balanced, 2 performance, 3 dlaa
+	uint32_t render_preset = 0; // NGX render hint; 0 preserves the runtime default.
+	const char* preset_name = "default";
 	std::array<DepthPair, 16> depth_pairs {};
 	uint32_t depth_next = 0;
 	bool     init_tried = false;
@@ -261,6 +264,37 @@ State& Get() {
 			            : std::strcmp(value, "performance") == 0 ? 2
 			            : std::strcmp(value, "dlaa") == 0        ? 3
 			                                                     : 0;
+		}
+		// Launcher contract: ASTROHYBRID_DLSS_PRESET=default|E|F|J|K|L|M.
+		// NGX render-preset hint IDs: E=5, F=6, J=10, K=11, L=12, M=13.
+		if (const char* value = std::getenv("ASTROHYBRID_DLSS_PRESET"); value != nullptr && value[0] != '\0') {
+			std::string preset;
+			for (const char* p = value; *p != '\0'; ++p) {
+				if (*p != ' ' && *p != '\t' && *p != '-' && *p != '_') {
+					preset.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(*p))));
+				}
+			}
+			if (preset.rfind("PRESET", 0) == 0 && preset.size() > 6) {
+				preset.erase(0, 6);
+			}
+			if (preset == "DEFAULT" || preset == "AUTO" || preset == "NGXDEFAULT" || preset == "0") {
+				s.render_preset = 0;
+				s.preset_name = "default";
+			} else if (preset == "E") {
+				s.render_preset = 5; s.preset_name = "E";
+			} else if (preset == "F") {
+				s.render_preset = 6; s.preset_name = "F";
+			} else if (preset == "J") {
+				s.render_preset = 10; s.preset_name = "J";
+			} else if (preset == "K") {
+				s.render_preset = 11; s.preset_name = "K";
+			} else if (preset == "L") {
+				s.render_preset = 12; s.preset_name = "L";
+			} else if (preset == "M") {
+				s.render_preset = 13; s.preset_name = "M";
+			} else {
+				std::printf("DLSS: unrecognised ASTROHYBRID_DLSS_PRESET='%s', using default\n", value);
+			}
 		}
 		return s;
 	}();
@@ -684,6 +718,13 @@ bool RenderExecutor::TryDlssUpscale(CommandBuffer& buffer, PreparedBindings& pix
 		                              NVSDK_NGX_DLSS_Feature_Flags_MVJittered |
 		                              NVSDK_NGX_DLSS_Feature_Flags_AutoExposure |
 		                              (s.depth_inverted ? NVSDK_NGX_DLSS_Feature_Flags_DepthInverted : 0);
+		if (s.render_preset != 0) {
+			const char* preset_key = s.quality == 1   ? "DLSS.Hint.Render.Preset.Balanced"
+			                         : s.quality == 2 ? "DLSS.Hint.Render.Preset.Performance"
+			                         : s.quality == 3 ? "DLSS.Hint.Render.Preset.DLAA"
+			                                          : "DLSS.Hint.Render.Preset.Quality";
+			NVSDK_NGX_Parameter_SetUI(s.params, preset_key, s.render_preset);
+		}
 		NVSDK_NGX_Handle* created = nullptr;
 		const auto result = NGX_VULKAN_CREATE_DLSS_EXT(static_cast<VkCommandBuffer>(cmd), 1, 1,
 		                                               &created, s.params, &create);
@@ -700,9 +741,9 @@ bool RenderExecutor::TryDlssUpscale(CommandBuffer& buffer, PreparedBindings& pix
 		slot->in_h    = max_h;
 		slot->out_w   = out_w;
 		slot->out_h   = out_h;
-		std::printf("DLSS: Super Resolution feature created, up to %ux%u -> %ux%u, preset family %d, "
+		std::printf("DLSS: Super Resolution feature created, up to %ux%u -> %ux%u, quality %d, render preset %s, "
 		            "depth inverted %d, jitter sign %+.0f\n",
-		            max_w, max_h, out_w, out_h, s.quality, s.depth_inverted ? 1 : 0,
+		            max_w, max_h, out_w, out_h, s.quality, s.preset_name, s.depth_inverted ? 1 : 0,
 		            static_cast<double>(s.jitter_sign));
 		std::fflush(stdout);
 	}
