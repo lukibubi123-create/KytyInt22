@@ -10,7 +10,7 @@
 // compatibility alias. That route reuses ASTROHYBRID_FSR_PATH and enables the CUDA address hole
 // internally, so no launcher edits or user-supplied environment variables are needed.
 // Requires a build with KYTY_STREAMLINE_DIR and the Streamline runtime DLLs in the selected folder.
-// through Streamline (frameGen.cpp).
+// Implementation: frameGen.cpp.
 //
 // Streamline is initialised before Kyty's Vulkan instance (Vulkan, features DLSS-G, Reflex and PC
 // latency; no over-the-air updates or downloaded plugins) and Kyty's dispatcher then takes its
