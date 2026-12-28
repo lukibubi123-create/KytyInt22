@@ -187,6 +187,7 @@ jobs:
           if (Test-Path (Join-Path $env:KYTY_STREAMLINE_DIR "license.txt")) {
             Copy-Item (Join-Path $env:KYTY_STREAMLINE_DIR "license.txt") $runtime
           }
+          Get-ChildItem -Path $sdkBin -Filter "*.license.txt" -File | Copy-Item -Destination $runtime
           Get-ChildItem $runtime | Get-FileHash -Algorithm SHA256
 
       - name: Upload testable DLL
