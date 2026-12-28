@@ -72,6 +72,25 @@ jobs:
           "VULKAN_SDK=$sdk" >> $env:GITHUB_ENV
           "$sdk\Bin" >> $env:GITHUB_PATH
 
+      - name: Install NVIDIA Streamline SDK 2.14.16
+        shell: pwsh
+        run: |
+          $version = "2.14.16"
+          $archive = Join-Path $env:RUNNER_TEMP "streamline-sdk-v$version.zip"
+          $url = "https://github.com/NVIDIA-RTX/Streamline/releases/download/v$version/streamline-sdk-v$version.zip"
+          Invoke-WebRequest $url -OutFile $archive
+          $expected = "32041e51db0cab709a271b72a352281b690c2abbd669a827809401a5dd23956b"
+          $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Streamline SDK SHA256 mismatch: $actual" }
+          $sdk = Join-Path $env:RUNNER_TEMP "Streamline-$version"
+          Expand-Archive -LiteralPath $archive -DestinationPath $sdk -Force
+          foreach ($file in @("include\sl.h", "bin\x64\sl.interposer.dll", "bin\x64\sl.common.dll",
+                              "bin\x64\sl.dlss_g.dll", "bin\x64\sl.reflex.dll", "bin\x64\sl.pcl.dll")) {
+            if (!(Test-Path (Join-Path $sdk $file))) { throw "Streamline SDK file missing: $file" }
+          }
+          "KYTY_STREAMLINE_DIR=$sdk" >> $env:GITHUB_ENV
+          Write-Host "Using pinned NVIDIA Streamline SDK $version ($actual)"
+
       - name: Prepare integrated source and stable PGO path
         shell: pwsh
         run: |
@@ -115,7 +134,8 @@ jobs:
             "-DKYTY_CP_DIAGNOSTICS=OFF",
             "-DKYTY_BUILD_ORIGIN=Source",
             "-DKYTY_MARCH=",
-            "-DKYTY_PGO_SOURCE_DIR=$env:KYTY_PGO_SOURCE"
+            "-DKYTY_PGO_SOURCE_DIR=$env:KYTY_PGO_SOURCE",
+            "-DKYTY_STREAMLINE_DIR=$env:KYTY_STREAMLINE_DIR"
           )
           $profile = Join-Path $src "tools\pgo\u59-int21-1.profdata"
           if ($env:USE_PGO -eq "true" -and (Test-Path $profile)) {
@@ -153,6 +173,23 @@ jobs:
           Get-Item $dll | Format-List Name,Length,LastWriteTime
           Get-FileHash $dll -Algorithm SHA256
 
+      - name: Stage Streamline runtime beside the test DLL
+        shell: pwsh
+        run: |
+          $sdkBin = Join-Path $env:KYTY_STREAMLINE_DIR "bin\x64"
+          $runtime = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-gpu\streamline-runtime"
+          New-Item -ItemType Directory -Force $runtime | Out-Null
+          foreach ($name in @("sl.interposer.dll", "sl.common.dll", "sl.dlss_g.dll", "sl.reflex.dll", "sl.pcl.dll")) {
+            $source = Join-Path $sdkBin $name
+            if (!(Test-Path $source)) { throw "Required Streamline runtime missing: $source" }
+            Copy-Item -LiteralPath $source -Destination $runtime
+          }
+          if (Test-Path (Join-Path $env:KYTY_STREAMLINE_DIR "license.txt")) {
+            Copy-Item (Join-Path $env:KYTY_STREAMLINE_DIR "license.txt") $runtime
+          }
+          Get-ChildItem -Path $sdkBin -Filter "*.license.txt" -File | Copy-Item -Destination $runtime
+          Get-ChildItem $runtime | Get-FileHash -Algorithm SHA256
+
       - name: Upload testable DLL
         uses: actions/upload-artifact@v4
         with:
@@ -160,5 +197,6 @@ jobs:
           path: |
             Build/kyty-gpu/kyty_gpu.dll
             Build/kyty-gpu/kyty_gpu.pdb
+            Build/kyty-gpu/streamline-runtime/**
           if-no-files-found: error
           retention-days: 14
