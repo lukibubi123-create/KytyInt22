@@ -238,7 +238,7 @@ void Marker(sl::PCLMarker marker, uint64_t frame) {
 	}
 }
 
-void ApplyOptions() {
+bool ApplyOptions() {
 	auto&              s = Get();
 	std::scoped_lock   lock(s.options_mutex);
 	sl::ViewportHandle viewport {0};
@@ -248,9 +248,15 @@ void ApplyOptions() {
 	options.mvecDepthWidth      = s.mvec_width;
 	options.mvecDepthHeight     = s.mvec_height;
 	const auto result           = s.api.dlssg_set_options(viewport, options);
-	std::printf("DLSS-G: options mode on, %u generated frame(s) per frame, mvec/depth %ux%u -> %d\n",
-	            s.frames_generated, s.mvec_width, s.mvec_height, static_cast<int>(result));
+	const bool  applied         = result == sl::Result::eOk;
+	std::printf("DLSS-G: options mode on, %u generated frame(s) per frame, mvec/depth %ux%u -> %d%s\\n",
+	            s.frames_generated, s.mvec_width, s.mvec_height, static_cast<int>(result),
+	            applied ? "" : " (disabled)");
 	std::fflush(stdout);
+	if (!applied) {
+		s.active.store(false, std::memory_order_release);
+	}
+	return applied;
 }
 
 void Summary() {
@@ -399,7 +405,17 @@ void OnDeviceReady() {
 	            static_cast<int>(reflex_result), static_cast<int>(state_result),
 	            static_cast<unsigned>(state.status), state.numFramesToGenerateMax,
 	            static_cast<int>(state.bIsDynamicMFGSupported));
-	if (state.numFramesToGenerateMax != 0 && s.frames_generated > state.numFramesToGenerateMax) {
+	if (state_result != sl::Result::eOk || state.numFramesToGenerateMax == 0) {
+		std::printf("DLSS-G: runtime state is unavailable or reports no supported generated frames; off\\n");
+		std::fflush(stdout);
+		return;
+	}
+	if (reflex_result != sl::Result::eOk) {
+		std::printf("DLSS-G: Reflex options could not be applied; frame generation stays off\\n");
+		std::fflush(stdout);
+		return;
+	}
+	if (s.frames_generated > state.numFramesToGenerateMax) {
 		std::printf("DLSS-G: %u generated frames requested, the runtime allows %u\n", s.frames_generated,
 		            state.numFramesToGenerateMax);
 		s.frames_generated = state.numFramesToGenerateMax;
@@ -411,8 +427,12 @@ void OnDeviceReady() {
 		std::printf("DLSS-G: adaptive multiplier, at least %u FPS on screen, up to %ux\n", s.target_fps,
 		            s.max_frames + 1);
 	}
+	if (!ApplyOptions()) {
+		std::printf("DLSS-G: initial options rejected by Streamline; off\\n");
+		std::fflush(stdout);
+		return;
+	}
 	s.active.store(true, std::memory_order_release);
-	ApplyOptions();
 }
 
 bool Loaded() {
@@ -605,7 +625,9 @@ bool TagFrame(VkCommandBuffer cmd, const ImageInput& depth, const ImageInput& mo
 	if (s.mvec_width != width || s.mvec_height != height) {
 		s.mvec_width  = width;
 		s.mvec_height = height;
-		ApplyOptions();
+		if (!ApplyOptions()) {
+			return false;
+		}
 	}
 	const auto resource = [](const ImageInput& in) {
 		sl::Resource r(sl::ResourceType::eTex2d, reinterpret_cast<void*>(in.image), nullptr,
