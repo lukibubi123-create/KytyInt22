@@ -36,7 +36,7 @@
 namespace Libs::Graphics::FrameGen {
 
 // True for native DLSS-G or the launcher's FSRFG compatibility alias.
-[[nodiscard] bool StreamlineRequested();
+[[nodiscard]] bool StreamlineRequested();
 [[nodiscard]] bool Requested();
 // Before the Vulkan instance: Streamline's vkGetInstanceProcAddr, or null (not requested, not
 // built in or initialisation failed: the normal loader is used and DLSS-G stays off).
