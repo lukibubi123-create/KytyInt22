@@ -93,7 +93,7 @@ static size_t CountExports(HMODULE module, int (*visit)(const char* name, void* 
 
 static int VisitExport(const char* name, void* context) {
 	const KytyGpuApi* api = (const KytyGpuApi*)context;
-	if (strcmp(name, "KytyGpuGetApi") == 0) return 0;
+	if (strcmp(name, "KytyGpuGetApi") == 0 || strcmp(name, "KytyGpuQueuePadAudio") == 0) return 0;
 	CHECK(api->find_nid(name) != NULL, "export %s is not in the NID table", name);
 	return 0;
 }
@@ -136,6 +136,7 @@ int main(int argc, char** argv) {
 
 	KytyGpuGetApiFn get_api = (KytyGpuGetApiFn)(void*)GetProcAddress(dll, "KytyGpuGetApi");
 	CHECK(get_api != NULL, "KytyGpuGetApi is not exported");
+	CHECK(GetProcAddress(dll, "KytyGpuQueuePadAudio") != NULL, "KytyGpuQueuePadAudio is not exported");
 	if (get_api == NULL) return 1;
 	CHECK(get_api((KYTY_GPU_ABI_VERSION_MAJOR + 1u) << 16u) == NULL, "an unsupported major version was accepted");
 	const KytyGpuApi* api = get_api(KYTY_GPU_ABI_VERSION);
@@ -181,7 +182,8 @@ int main(int argc, char** argv) {
 	CHECK(per_library[0] == 66 && per_library[1] == 7 && per_library[2] == 11 && per_library[3] == 17, "per library %u/%u/%u/%u, expected 66/7/11/17", per_library[0], per_library[1], per_library[2], per_library[3]);
 	CHECK(api->nid_info(count) == NULL, "nid_info past the end is not null");
 	CHECK(api->find_nid("UglJIZjGssM") != NULL && api->find_nid("notAnExport") == NULL, "find_nid");
-	CHECK(CountExports(dll, VisitExport, (void*)api) == count + 1, "the DLL exports %zu names, expected %u NIDs + KytyGpuGetApi", CountExports(dll, NULL, NULL), count);
+	const size_t export_count = CountExports(dll, VisitExport, (void*)api);
+	CHECK(export_count == count + 2, "the DLL exports %zu names, expected %u NIDs + KytyGpuGetApi + KytyGpuQueuePadAudio", export_count, count);
 
 	KytyGpuHostCallbacks host;
 	memset(&host, 0, sizeof(host));
