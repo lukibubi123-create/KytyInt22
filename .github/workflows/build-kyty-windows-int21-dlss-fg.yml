@@ -1,0 +1,202 @@
+name: Build Kyty Windows DLL (int21 DLSS-FG prototype)
+
+on:
+  workflow_dispatch:
+    inputs:
+      use_pgo:
+        description: "Use the pinned int21 PGO profile when available"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-kyty-gpu:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - name: Checkout integrated int21 source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Set up MSVC x64 environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Set up Python and Ninja
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ninja
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) {
+            choco install ninja --yes --no-progress
+          }
+          ninja --version
+          cmake --version
+          python --version
+
+      - name: Install LLVM 22.1.3
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP "LLVM-22.1.3-win64.exe"
+          Invoke-WebRequest "https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.3/LLVM-22.1.3-win64.exe" -OutFile $installer
+          Start-Process -FilePath $installer -ArgumentList "/S", "/D=$env:RUNNER_TEMP\LLVM" -Wait -NoNewWindow
+          $llvmBin = Join-Path $env:RUNNER_TEMP "LLVM\bin"
+          if (!(Test-Path (Join-Path $llvmBin "clang-cl.exe"))) { throw "clang-cl.exe not found in LLVM installation" }
+          "LLVM_BIN=$llvmBin" >> $env:GITHUB_ENV
+          "$llvmBin" >> $env:GITHUB_PATH
+          & (Join-Path $llvmBin "clang-cl.exe") --version
+          & (Join-Path $llvmBin "lld-link.exe") --version
+
+      - name: Install Vulkan SDK
+        shell: pwsh
+        run: |
+          $version = "1.4.363.0"
+          $installer = Join-Path $env:RUNNER_TEMP "vulkansdk-windows-X64-$version.exe"
+          $url = "https://sdk.lunarg.com/sdk/download/$version/windows/vulkansdk-windows-X64-$version.exe"
+          Invoke-WebRequest $url -OutFile $installer
+          $sdk = Join-Path $env:RUNNER_TEMP "VulkanSDK"
+          $installArgs = @("install", "--accept-licenses", "--accept-messages", "--confirm-command", "--root", $sdk)
+          $process = Start-Process -FilePath $installer -ArgumentList $installArgs -Wait -NoNewWindow -PassThru
+          if ($process.ExitCode -ne 0) { throw "Vulkan SDK installer failed with exit code $($process.ExitCode)" }
+          if (!(Test-Path (Join-Path $sdk "Include\vulkan\vulkan.h"))) { throw "Vulkan SDK installation failed" }
+          "VULKAN_SDK=$sdk" >> $env:GITHUB_ENV
+          "$sdk\Bin" >> $env:GITHUB_PATH
+
+      - name: Install NVIDIA Streamline SDK 2.14.16
+        shell: pwsh
+        run: |
+          $version = "2.14.16"
+          $archive = Join-Path $env:RUNNER_TEMP "streamline-sdk-v$version.zip"
+          $url = "https://github.com/NVIDIA-RTX/Streamline/releases/download/v$version/streamline-sdk-v$version.zip"
+          Invoke-WebRequest $url -OutFile $archive
+          $expected = "32041e51db0cab709a271b72a352281b690c2abbd669a827809401a5dd23956b"
+          $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Streamline SDK SHA256 mismatch: $actual" }
+          $sdk = Join-Path $env:RUNNER_TEMP "Streamline-$version"
+          Expand-Archive -LiteralPath $archive -DestinationPath $sdk -Force
+          foreach ($file in @("include\sl.h", "bin\x64\sl.interposer.dll", "bin\x64\sl.common.dll",
+                              "bin\x64\sl.dlss_g.dll", "bin\x64\sl.reflex.dll", "bin\x64\sl.pcl.dll")) {
+            if (!(Test-Path (Join-Path $sdk $file))) { throw "Streamline SDK file missing: $file" }
+          }
+          "KYTY_STREAMLINE_DIR=$sdk" >> $env:GITHUB_ENV
+          Write-Host "Using pinned NVIDIA Streamline SDK $version ($actual)"
+
+      - name: Prepare integrated source and stable PGO path
+        shell: pwsh
+        run: |
+          $src = $env:GITHUB_WORKSPACE
+          $pgoSrc = "C:\kyty-src19"
+          if (Test-Path $pgoSrc) { throw "$pgoSrc already exists; refusing to replace it" }
+          New-Item -ItemType Junction -Path $pgoSrc -Target $src | Out-Null
+          if (!(Test-Path (Join-Path $pgoSrc "CMakeLists.txt"))) {
+            throw "Could not create the stable PGO source junction"
+          }
+          git -C $src submodule update --init --recursive --depth 1
+          if ($LASTEXITCODE -ne 0) { throw "Submodule initialization failed" }
+          if (!(Test-Path (Join-Path $src "src\graphics\host_gpu\renderer\dlss.cpp"))) {
+            throw "Integrated DLSS source is missing"
+          }
+          if (!(Test-Path (Join-Path $src "src\hybrid\kytyGpuBridge.cpp"))) {
+            throw "Integrated kyty_gpu bridge source is missing"
+          }
+          "KYTY_SRC=$src" >> $env:GITHUB_ENV
+          "KYTY_PGO_SOURCE=$pgoSrc" >> $env:GITHUB_ENV
+          Write-Host "Building the checked-out int21 source directly; Source/kyty-hybrid is retained as patch provenance and is not replayed."
+          git -C $src rev-parse HEAD
+          git -C $src status --short
+
+      - name: Configure Kyty GPU runtime
+        shell: pwsh
+        env:
+          USE_PGO: ${{ inputs.use_pgo }}
+        run: |
+          $src = $env:KYTY_SRC
+          $build = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-pgo"
+          $cmakeArgs = @(
+            "-S", $env:KYTY_PGO_SOURCE, "-B", $build, "-G", "Ninja",
+            "-DCMAKE_BUILD_TYPE=Release",
+            "-DCMAKE_C_COMPILER=$env:LLVM_BIN/clang-cl.exe",
+            "-DCMAKE_CXX_COMPILER=$env:LLVM_BIN/clang-cl.exe",
+            "-DCMAKE_LINKER=$env:LLVM_BIN/lld-link.exe",
+            "-DCMAKE_AR=$env:LLVM_BIN/llvm-lib.exe",
+            "-DKYTY_BUILD_LAUNCHER=OFF",
+            "-DKYTY_EMULATOR_IPO=ON",
+            "-DKYTY_CP_DIAGNOSTICS=OFF",
+            "-DKYTY_BUILD_ORIGIN=Source",
+            "-DKYTY_MARCH=",
+            "-DKYTY_PGO_SOURCE_DIR=$env:KYTY_PGO_SOURCE",
+            "-DKYTY_STREAMLINE_DIR=$env:KYTY_STREAMLINE_DIR"
+          )
+          $profile = Join-Path $src "tools\pgo\u59-int21-1.profdata"
+          if ($env:USE_PGO -eq "true" -and (Test-Path $profile)) {
+            $cmakeArgs += "-DKYTY_PGO_USE=$profile"
+            Write-Host "Using pinned int21 PGO profile: $profile"
+          } else {
+            $cmakeArgs += "-DKYTY_PGO_USE="
+            $cmakeArgs += "-DKYTY_EMULATOR_IPO=OFF"
+            Write-Host "Building without PGO profile."
+          }
+          cmake @cmakeArgs
+          if ($LASTEXITCODE -ne 0) { throw "CMake configure failed" }
+
+      - name: Build kyty_emulator objects
+        shell: pwsh
+        run: |
+          $build = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-pgo"
+          cmake --build $build --target kyty_emulator --parallel 4
+          if ($LASTEXITCODE -ne 0) { throw "Kyty emulator object build failed" }
+
+      - name: Link kyty_gpu.dll
+        shell: pwsh
+        run: |
+          $src = $env:KYTY_SRC
+          $build = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-pgo"
+          $out = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-gpu"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $vsPatch = Join-Path $src "Tools\hybrid\patch_kyty_vs_env.py"
+          python $vsPatch $src
+          if ($LASTEXITCODE -ne 0) { throw "Kyty MSVC environment compatibility patch failed" }
+          python -I (Join-Path $src "tools\hybrid\build_kyty_gpu.py") $build $out
+          if ($LASTEXITCODE -ne 0) { throw "kyty_gpu.dll link step failed" }
+          $dll = Join-Path $out "kyty_gpu.dll"
+          if (!(Test-Path $dll)) { throw "kyty_gpu.dll was not produced" }
+          Get-Item $dll | Format-List Name,Length,LastWriteTime
+          Get-FileHash $dll -Algorithm SHA256
+
+      - name: Stage Streamline runtime beside the test DLL
+        shell: pwsh
+        run: |
+          $sdkBin = Join-Path $env:KYTY_STREAMLINE_DIR "bin\x64"
+          $runtime = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-gpu\streamline-runtime"
+          New-Item -ItemType Directory -Force $runtime | Out-Null
+          foreach ($name in @("sl.interposer.dll", "sl.common.dll", "sl.dlss_g.dll", "sl.reflex.dll", "sl.pcl.dll")) {
+            $source = Join-Path $sdkBin $name
+            if (!(Test-Path $source)) { throw "Required Streamline runtime missing: $source" }
+            Copy-Item -LiteralPath $source -Destination $runtime
+          }
+          if (Test-Path (Join-Path $env:KYTY_STREAMLINE_DIR "license.txt")) {
+            Copy-Item (Join-Path $env:KYTY_STREAMLINE_DIR "license.txt") $runtime
+          }
+          Get-ChildItem -Path $sdkBin -Filter "*.license.txt" -File | Copy-Item -Destination $runtime
+          Get-ChildItem $runtime | Get-FileHash -Algorithm SHA256
+
+      - name: Upload testable DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: kyty-gpu-windows-int21
+          path: |
+            Build/kyty-gpu/kyty_gpu.dll
+            Build/kyty-gpu/kyty_gpu.pdb
+            Build/kyty-gpu/streamline-runtime/**
+          if-no-files-found: error
+          retention-days: 14
