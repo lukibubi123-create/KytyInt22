@@ -162,6 +162,12 @@ uint64_t ActivityEpoch() noexcept {
 	return g_activity.load(std::memory_order_relaxed);
 }
 
+void CacheContextHash(const HW::Context& context) {
+	(void)context.GetOrComputeStructureHash([](const void* data, std::size_t size) {
+		return HashBytes(0x9e3779b97f4a7c15ull, data, size);
+	});
+}
+
 uint64_t StructureKey(const HW::Context& context, const HW::UserConfig& user_config,
                       const DrawPrep::PreparedDraw& prepared, uint64_t* targets_key,
                       uint64_t* swap_key) {
@@ -176,7 +182,9 @@ uint64_t StructureKey(const HW::Context& context, const HW::UserConfig& user_con
 		return 0;
 	}
 	// Every context register (targets, depth/stencil, blend, raster, viewports, shader registers).
-	uint64_t hash = HashBytes(0x9e3779b97f4a7c15ull, &context, sizeof(context));
+	uint64_t hash = context.GetOrComputeStructureHash([](const void* data, std::size_t size) {
+		return HashBytes(0x9e3779b97f4a7c15ull, data, size);
+	});
 	// The user-config registers but the per-draw index offset and object id.
 	auto config = user_config;
 	config.SetIndexOffset(0);

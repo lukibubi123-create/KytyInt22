@@ -267,6 +267,8 @@ void NoteForeignActivity(const char* what = "other") noexcept;
 // the preparation failed.
 // targets_key (optional): the hash of the registers alone (KYTY_DRAW_RUN_TARGETS); swap_key
 // (optional): the key without the vertex program (KYTY_DRAW_RUN_PIPESWAP); 0 with the key.
+void CacheContextHash(const HW::Context& context);
+
 [[nodiscard]] uint64_t StructureKey(const HW::Context& context, const HW::UserConfig& user_config,
                                     const DrawPrep::PreparedDraw& prepared,
                                     uint64_t* targets_key = nullptr, uint64_t* swap_key = nullptr);
