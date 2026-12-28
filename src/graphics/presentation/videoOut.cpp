@@ -939,10 +939,10 @@ std::atomic<bool> g_fixed_physics_step {false};
 // ASTROHYBRID_GAME_SPEED=1 (default off): Astro Bot advances a fixed 1/FrameRate per frame from one
 // global (eboot 0x8ff0040: f64 frame rate, f32 1/rate, u64 microseconds per frame; image +0x400000),
 // so below 60 FPS the game runs in slow motion (30 FPS = half speed). With the switch on, every
-// present writes the measured frame rate there; ASTROHYBRID_GAME_SPEED_PERCENT (25..150, default 100)
-// scales the result (90 = 10% slower). Every
-// present writes the measured frame rate there (the limit itself when the cadence holds it), clamped
-// to 20..120. ASTROHYBRID_GAME_STEP_ADDR overrides the address; the block is checked first.
+// present writes the measured frame rate there; the limit is used when the cadence is stable.
+// ASTROHYBRID_GAME_SPEED_PERCENT (25..150, default 100) scales the result (90 = 10% slower).
+// The base rate is clamped to 30..120 Hz before scaling. ASTROHYBRID_GAME_STEP_ADDR overrides the
+// address; the complete 24-byte block is checked before it is read or written.
 void UpdateGameStep(GameStep& step, uint64_t now, uint64_t frequency, uint32_t limit) {
 	static const bool enabled = [] {
 		const char* value = std::getenv("ASTROHYBRID_GAME_SPEED");
@@ -955,10 +955,20 @@ void UpdateGameStep(GameStep& step, uint64_t now, uint64_t frequency, uint32_t l
 		const char* custom = std::getenv("ASTROHYBRID_GAME_STEP_ADDR");
 		const auto  addr   = custom != nullptr ? std::strtoull(custom, nullptr, 0) : 0x93F0040ull;
 		MEMORY_BASIC_INFORMATION info {};
-		if (VirtualQuery(reinterpret_cast<void*>(addr), &info, sizeof(info)) != sizeof(info) ||
-		    info.State != MEM_COMMIT || (info.Protect & (PAGE_READWRITE | PAGE_WRITECOPY)) == 0) {
+		const auto queried = VirtualQuery(reinterpret_cast<void*>(addr), &info, sizeof(info));
+		const auto region_start = reinterpret_cast<uintptr_t>(info.BaseAddress);
+		const auto address = static_cast<uintptr_t>(addr);
+		const auto offset = address >= region_start ? address - region_start : UINTPTR_MAX;
+		const auto region_size = static_cast<uintptr_t>(info.RegionSize);
+		const DWORD protection = info.Protect & 0xffu;
+		const bool writable = protection == PAGE_READWRITE || protection == PAGE_WRITECOPY ||
+		                      protection == PAGE_EXECUTE_READWRITE || protection == PAGE_EXECUTE_WRITECOPY;
+		const bool block_fits = offset <= region_size && region_size - offset >= 24;
+		if (queried != sizeof(info) || info.State != MEM_COMMIT || !writable ||
+		    (info.Protect & PAGE_GUARD) != 0 || (addr & (alignof(uint64_t) - 1)) != 0 || !block_fits) {
 			step.dead = true;
-			std::printf("Game speed: no frame-rate block at 0x%llx, switch ignored\n", static_cast<unsigned long long>(addr));
+			std::printf("Game speed: no aligned, writable 24-byte frame-rate block at 0x%llx, switch ignored\n",
+			            static_cast<unsigned long long>(addr));
 			return;
 		}
 		auto* fps = reinterpret_cast<double*>(addr);
@@ -974,7 +984,13 @@ void UpdateGameStep(GameStep& step, uint64_t now, uint64_t frequency, uint32_t l
 		step.us    = reinterpret_cast<uint64_t*>(addr + 16);
 		step.ready = true;
 		if (const char* speed = std::getenv("ASTROHYBRID_GAME_SPEED_PERCENT"); speed != nullptr) {
-			step.scale = std::clamp(std::strtod(speed, nullptr), 25.0, 150.0) / 100.0;
+			char* end = nullptr;
+			const double percent = std::strtod(speed, &end);
+			if (end != speed && *end == '\0' && std::isfinite(percent)) {
+				step.scale = std::clamp(percent, 25.0, 150.0) / 100.0;
+			} else {
+				std::printf("Game speed: invalid ASTROHYBRID_GAME_SPEED_PERCENT='%s'; using 100%%\n", speed);
+			}
 		}
 		std::printf("Game speed: frame-rate block at 0x%llx (game rate %g), real-time step on\n",
 		       static_cast<unsigned long long>(addr), *fps);
