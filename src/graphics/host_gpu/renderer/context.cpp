@@ -701,6 +701,9 @@ void CommandBuffer::NoteDrawRecorded() const {
 void CommandBuffer::Begin() {
 	EXIT_IF(m_rendering || IsInvalid());
 	m_bound_pipelines = {};
+	// Native vertex/index binding state is undefined for each newly begun command buffer.
+	m_vertex_binding_shadow_valid = false;
+	m_index_binding_shadow_valid = false;
 	for (auto& state: m_descriptor_states) {
 		state.layout    = nullptr;
 		state.bound_set = nullptr;
