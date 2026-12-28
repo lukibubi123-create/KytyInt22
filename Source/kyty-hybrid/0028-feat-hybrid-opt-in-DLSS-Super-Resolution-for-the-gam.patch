@@ -15,13 +15,13 @@ and ASTROHYBRID_DLSS_SKIP_EXT are the diagnostics used to establish it.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  CMakeLists.txt                                |   8 +
- src/graphics/host_gpu/renderer/dlss.cpp       | 526 ++++++++++++++++++
+ src/graphics/host_gpu/renderer/dlss.cpp       | 568 ++++++++++++++++++
  src/graphics/host_gpu/renderer/dlss.h         |  40 ++
  src/graphics/host_gpu/renderer/render.h       |  13 +
  src/graphics/host_gpu/renderer/renderDraw.cpp |  19 +
  .../presentation/window/vulkanWindow.cpp      |  40 ++
  src/hybrid/kytyGpuBridge.cpp                  |   2 +
- 7 files changed, 648 insertions(+)
+ 7 files changed, 690 insertions(+)
  create mode 100644 src/graphics/host_gpu/renderer/dlss.cpp
  create mode 100644 src/graphics/host_gpu/renderer/dlss.h
 
@@ -49,7 +49,7 @@ new file mode 100644
 index 00000000..7cf7cdd4
 --- /dev/null
 +++ b/src/graphics/host_gpu/renderer/dlss.cpp
-@@ -0,0 +1,526 @@
+@@ -0,0 +1,568 @@
 +#include "graphics/host_gpu/renderer/dlss.h"
 +
 +#include "graphics/host_gpu/renderer/cache/textureCache.h"
@@ -76,6 +76,7 @@ index 00000000..7cf7cdd4
 +#include <array>
 +#include <atomic>
 +#include <chrono>
++#include <cctype>
 +#include <cstdio>
 +#include <cstdlib>
 +#include <cstring>
@@ -253,6 +254,8 @@ index 00000000..7cf7cdd4
 +	float    jitter_sign = 1.0f;
 +	bool     depth_inverted = true;
 +	int      quality = 0; // 0 quality, 1 balanced, 2 performance, 3 dlaa
++	uint32_t render_preset = 0; // NGX DLSS render preset hint; 0 leaves the runtime default intact.
++	const char* preset_name = "default";
 +	std::array<DepthPair, 16> depth_pairs {};
 +	uint32_t depth_next = 0;
 +	bool     init_tried = false;
@@ -286,6 +289,37 @@ index 00000000..7cf7cdd4
 +			            : std::strcmp(value, "performance") == 0 ? 2
 +			            : std::strcmp(value, "dlaa") == 0        ? 3
 +			                                                     : 0;
++		}
++		// Launcher contract: ASTROHYBRID_DLSS_PRESET=default|E|F|J|K|L|M.
++		// NGX render-preset hint IDs from nvsdk_ngx_defs.h: E=5, F=6, J=10, K=11, L=12, M=13.
++		if (const char* value = std::getenv("ASTROHYBRID_DLSS_PRESET"); value != nullptr && value[0] != '\0') {
++			std::string preset;
++			for (const char* p = value; *p != '\0'; ++p) {
++				if (*p != ' ' && *p != '\t' && *p != '-' && *p != '_') {
++					preset.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(*p))));
++				}
++			}
++			if (preset.rfind("PRESET", 0) == 0 && preset.size() > 6) {
++				preset.erase(0, 6);
++			}
++			if (preset == "DEFAULT" || preset == "AUTO" || preset == "0") {
++				s.render_preset = 0;
++				s.preset_name = "default";
++			} else if (preset == "E") {
++				s.render_preset = 5; s.preset_name = "E";
++			} else if (preset == "F") {
++				s.render_preset = 6; s.preset_name = "F";
++			} else if (preset == "J") {
++				s.render_preset = 10; s.preset_name = "J";
++			} else if (preset == "K") {
++				s.render_preset = 11; s.preset_name = "K";
++			} else if (preset == "L") {
++				s.render_preset = 12; s.preset_name = "L";
++			} else if (preset == "M") {
++				s.render_preset = 13; s.preset_name = "M";
++			} else {
++				std::printf("DLSS: unrecognised ASTROHYBRID_DLSS_PRESET='%s', using default\\n", value);
++			}
 +		}
 +		return s;
 +	}();
@@ -470,6 +504,13 @@ index 00000000..7cf7cdd4
 +		                              NVSDK_NGX_DLSS_Feature_Flags_MVJittered |
 +		                              NVSDK_NGX_DLSS_Feature_Flags_AutoExposure |
 +		                              (s.depth_inverted ? NVSDK_NGX_DLSS_Feature_Flags_DepthInverted : 0);
++		if (s.render_preset != 0) {
++			const char* preset_key = s.quality == 1   ? "DLSS.Hint.Render.Preset.Balanced"
++			                         : s.quality == 2 ? "DLSS.Hint.Render.Preset.Performance"
++			                         : s.quality == 3 ? "DLSS.Hint.Render.Preset.DLAA"
++			                                          : "DLSS.Hint.Render.Preset.Quality";
++			NVSDK_NGX_Parameter_SetUI(s.params, preset_key, s.render_preset);
++		}
 +		const auto result = NGX_VULKAN_CREATE_DLSS_EXT(static_cast<VkCommandBuffer>(cmd), 1, 1,
 +		                                               &s.feature, s.params, &create);
 +		buffer.ForgetBoundState();
@@ -485,9 +526,9 @@ index 00000000..7cf7cdd4
 +		s.feature_in_h  = in_h;
 +		s.feature_out_w = out_w;
 +		s.feature_out_h = out_h;
-+		std::printf("DLSS: Super Resolution feature created, %ux%u -> %ux%u, preset family %d, "
++		std::printf("DLSS: Super Resolution feature created, %ux%u -> %ux%u, quality %d, render preset %s, "
 +		            "depth inverted %d, jitter sign %+.0f\n",
-+		            in_w, in_h, out_w, out_h, s.quality, s.depth_inverted ? 1 : 0,
++		            in_w, in_h, out_w, out_h, s.quality, s.preset_name, s.depth_inverted ? 1 : 0,
 +		            static_cast<double>(s.jitter_sign));
 +		std::fflush(stdout);
 +	}
@@ -607,8 +648,9 @@ index 00000000..31e311c7
 +// Anything missing or inconsistent (no NGX, DLSS unavailable, another size, no depth, the game
 +// not using motion vectors this frame) leaves the game's pass to run as before.
 +//
-+// Options: ASTROHYBRID_DLSS_QUALITY=quality|balanced|performance|dlaa (the DLSS preset family;
-+// default quality); ASTROHYBRID_DLSS_JITTER_SIGN=1|-1 (default 1); ASTROHYBRID_DLSS_DEPTH_INVERTED=1|0
++// Options: ASTROHYBRID_DLSS_QUALITY=quality|balanced|performance|dlaa (the DLSS quality mode;
++// default quality); ASTROHYBRID_DLSS_PRESET=default|E|F|J|K|L|M (NGX render hint; default runtime choice);
++// ASTROHYBRID_DLSS_JITTER_SIGN=1|-1 (default 1); ASTROHYBRID_DLSS_DEPTH_INVERTED=1|0
 +// (default 1); ASTROHYBRID_DLSS_PATH: the folder holding nvngx_dlss.dll.
 +// One "DLSS 10s:" console line every 10 s with evaluations and fallbacks by reason.
 +namespace Libs::Graphics::Dlss {
