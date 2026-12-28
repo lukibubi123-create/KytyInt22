@@ -3,10 +3,18 @@
 #include "common/abi.h"
 
 #include <algorithm>
+#include <array>
+#include <atomic>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <list>
+#include <thread>
+#include <vector>
+
+#include <fmt/format.h>
 
 #include "common/assert.h"
 #include "common/common.h"
@@ -41,16 +49,6 @@
 #include "libs/hmd2.h"
 #include "libs/libs.h"
 #include "loader/systemContent.h"
-
-#include <algorithm>
-#include <array>
-#include <atomic>
-#include <cstdlib>
-#include <cstring>
-#include <fmt/format.h>
-#include <list>
-#include <thread>
-#include <vector>
 
 namespace Libs::Graphics {
 struct GraphicContext;
