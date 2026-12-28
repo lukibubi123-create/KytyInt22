@@ -2,13 +2,16 @@
 
 #include "graphics/host_gpu/renderer/frameGen.h"
 #include "graphics/host_gpu/vulkanCommon.h"
+#include "graphics/presentation/window/latencyInterval.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <string>
 #include <vector>
 
 namespace Libs::Graphics::LowLatency {
@@ -114,6 +117,16 @@ void EndGuestFrame(uint64_t frame) {
 	Mark(frame + 1, VK_LATENCY_MARKER_SIMULATION_START_NV);
 }
 
+std::string Describe(const LatencyInterval& interval) {
+	const auto average = interval.AverageMs();
+	if (!average) {
+		return "n/a";
+	}
+	char description[64] {};
+	std::snprintf(description, sizeof(description), "%.2f ms (%u samples)", *average, interval.samples);
+	return description;
+}
+
 void Report(State& s) {
 	// Called with s.mutex held, from the presenter.
 	const auto now = NowNs();
@@ -137,38 +150,23 @@ void Report(State& s) {
 	if (!reports.empty()) {
 		s.timings(s.device, s.swapchain, &query);
 	}
-	uint64_t filled = 0, total = 0, sim = 0, queue = 0, gpu = 0;
-	uint64_t with_present = 0, with_gpu = 0;
-	for (uint32_t i = 0; i < query.timingCount; i++) {
+	LatencyInterval sim_to_gpu_end, simulation, driver_queue, gpu, present;
+	const auto report_count = std::min<size_t>(query.timingCount, reports.size());
+	for (size_t i = 0; i < report_count; ++i) {
 		const auto& r = reports[i];
-		with_present += r.presentEndTimeUs != 0 ? 1u : 0u;
-		with_gpu += r.gpuRenderEndTimeUs != 0 ? 1u : 0u;
-		if (r.simStartTimeUs == 0 || r.gpuRenderEndTimeUs < r.simStartTimeUs) {
-			continue;
-		}
-		filled++;
-		total += r.gpuRenderEndTimeUs - r.simStartTimeUs;
-		if (r.simEndTimeUs >= r.simStartTimeUs) {
-			sim += r.simEndTimeUs - r.simStartTimeUs;
-		}
-		if (r.gpuRenderStartTimeUs >= r.presentEndTimeUs && r.presentEndTimeUs != 0) {
-			queue += r.gpuRenderStartTimeUs - r.presentEndTimeUs;
-		}
-		if (r.gpuRenderEndTimeUs >= r.gpuRenderStartTimeUs && r.gpuRenderStartTimeUs != 0) {
-			gpu += r.gpuRenderEndTimeUs - r.gpuRenderStartTimeUs;
-		}
+		sim_to_gpu_end.Record(r.simStartTimeUs, r.gpuRenderEndTimeUs);
+		simulation.Record(r.simStartTimeUs, r.simEndTimeUs);
+		driver_queue.Record(r.osRenderQueueStartTimeUs, r.osRenderQueueEndTimeUs);
+		gpu.Record(r.gpuRenderStartTimeUs, r.gpuRenderEndTimeUs);
+		present.Record(r.presentStartTimeUs, r.presentEndTimeUs);
 	}
 	const auto sleeps = s.sleeps.exchange(0, std::memory_order_relaxed);
 	const auto sleep_us = s.sleep_us.exchange(0, std::memory_order_relaxed);
-	const double d = static_cast<double>(filled == 0 ? 1 : filled);
-	std::printf("LowLatency 10s: driver reports %u (present times %llu, GPU times %llu, full %llu), "
-	            "sim start -> GPU end "
-	            "%.2f ms, guest frame %.2f ms, present -> GPU start %.2f ms, GPU %.2f ms | sleeps "
+	std::printf("LowLatency 10s: driver reports %zu | sim start -> GPU end %s, "
+	            "guest simulation %s, OS render queue %s, GPU %s, present call %s | sleeps "
 	            "%llu avg %.2f ms, %llu timeouts | presents with ID %llu | flip packets %llu, frames guest %llu CP %llu\n",
-	            query.timingCount, static_cast<unsigned long long>(with_present),
-	            static_cast<unsigned long long>(with_gpu), static_cast<unsigned long long>(filled),
-	            static_cast<double>(total) / d / 1000.0, static_cast<double>(sim) / d / 1000.0,
-	            static_cast<double>(queue) / d / 1000.0, static_cast<double>(gpu) / d / 1000.0,
+	            report_count, Describe(sim_to_gpu_end).c_str(), Describe(simulation).c_str(),
+	            Describe(driver_queue).c_str(), Describe(gpu).c_str(), Describe(present).c_str(),
 	            static_cast<unsigned long long>(sleeps),
 	            sleeps == 0 ? 0.0 : static_cast<double>(sleep_us) / static_cast<double>(sleeps) / 1000.0,
 	            static_cast<unsigned long long>(s.sleep_timeouts.exchange(0)),
