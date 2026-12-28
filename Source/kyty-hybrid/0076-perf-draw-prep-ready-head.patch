@@ -1,0 +1,108 @@
+From 4c4bc63c38b296fb6858f124c22f1a89e96a30fa Mon Sep 17 00:00:00 2001
+From: AstroHybrid <noreply@localhost>
+Date: Thu, 26 Nov 2026 11:42:58 +0000
+Subject: [PATCH] perf(draw prep): avoid locked claim attempts for ready heads
+
+---
+ .../host_gpu/renderer/drawPrep/drawPrep.cpp     |  5 +++--
+ .../host_gpu/renderer/drawPrep/window.h         | 17 +++++++++++++++++
+ tests/DrawPrepTests.cpp                         | 16 ++++++++++++----
+ 3 files changed, 32 insertions(+), 6 deletions(-)
+
+diff --git a/src/graphics/host_gpu/renderer/drawPrep/drawPrep.cpp b/src/graphics/host_gpu/renderer/drawPrep/drawPrep.cpp
+index 8ec061a6..e207ee4e 100644
+--- a/src/graphics/host_gpu/renderer/drawPrep/drawPrep.cpp
++++ b/src/graphics/host_gpu/renderer/drawPrep/drawPrep.cpp
+@@ -1491,7 +1491,8 @@ Engine::Slot& Engine::ReadyHead() {
+ 	auto& slot = window.HeadPayload();
+ 	CommitStats::StepMark(CommitStats::Step::GapDrawOp);
+ 	const auto stats_start = CommitStats::Now();
+-	if (window.TryClaimHead()) {
++	const auto head_result = window.ClaimOrObserveHead();
++	if (head_result == Window<Slot>::HeadResult::SelfClaimed) {
+ 		// No worker has started it: prepare it here, with the exact clean predicate.
+ 		const CpGaps::Scope gap(CpGaps::Cat::HeadSelf);
+ 		PrepareSlot(m_renderer.GetPipelineCache(), slot, true);
+@@ -1500,7 +1501,7 @@ Engine::Slot& Engine::ReadyHead() {
+ 		if (stats_start != 0) {
+ 			CommitStats::NoteHead(CommitStats::Now() - stats_start, 0);
+ 		}
+-	} else if (window.HeadDone()) {
++	} else if (head_result == Window<Slot>::HeadResult::Done || window.HeadDone()) {
+ 		Profiler::CountFrameEvent(Profiler::FrameEvent::DrawPrepReady);
+ 	} else {
+ 		Profiler::CountFrameEvent(Profiler::FrameEvent::DrawPrepCommitWaits);
+diff --git a/src/graphics/host_gpu/renderer/drawPrep/window.h b/src/graphics/host_gpu/renderer/drawPrep/window.h
+index be1aaab4..bb2a4e8b 100644
+--- a/src/graphics/host_gpu/renderer/drawPrep/window.h
++++ b/src/graphics/host_gpu/renderer/drawPrep/window.h
+@@ -64,6 +64,23 @@ public:
+ 		return m_slots[seq & m_mask].payload;
+ 	}
+ 
++	// A completed/claimed slot needs only an acquire load, not a locked
++	// read-modify-write on a worker's cache line. On a racing claim the
++	// failed CAS acquires the observed state, including Done.
++	enum class HeadResult { SelfClaimed, Done, Pending };
++
++	[[nodiscard]] HeadResult ClaimOrObserveHead() noexcept {
++		const auto head = Head();
++		auto& state = m_slots[head & m_mask].state;
++		auto observed = state.load(std::memory_order_acquire);
++		if (observed == Encode(head, State::Published) &&
++		    state.compare_exchange_strong(observed, Encode(head, State::Claimed),
++		                                  std::memory_order_acq_rel, std::memory_order_acquire)) {
++			return HeadResult::SelfClaimed;
++		}
++		return observed == Encode(head, State::Done) ? HeadResult::Done : HeadResult::Pending;
++	}
++
+ 	// Claims the head for the producer when no worker has; true when it did.
+ 	[[nodiscard]] bool TryClaimHead() noexcept {
+ 		const auto head     = Head();
+diff --git a/tests/DrawPrepTests.cpp b/tests/DrawPrepTests.cpp
+index e11cbd97..bdf8a492 100644
+--- a/tests/DrawPrepTests.cpp
++++ b/tests/DrawPrepTests.cpp
+@@ -780,11 +780,16 @@ void TestWindowSingleThread() {
+ 	auto*    item = window.TryClaim(seq);
+ 	Check(item != nullptr && seq == 0 && item->input == 0, "a worker claims the oldest slot");
+ 	Check(!window.TryClaimHead(), "the producer cannot claim a worker's slot");
++	Check(window.ClaimOrObserveHead() == DrawPrep::Window<Item>::HeadResult::Pending,
++	      "observing a worker's claimed slot reports pending");
+ 	Check(!window.HeadDone(), "a claimed slot is not done");
+ 	window.Complete(seq);
+ 	Check(window.HeadDone(), "a completed head is done");
++	Check(window.ClaimOrObserveHead() == DrawPrep::Window<Item>::HeadResult::Done,
++	      "observing a completed slot does not claim it again");
+ 	window.Retire();
+-	Check(window.TryClaimHead(), "the producer claims an unclaimed head");
++	Check(window.ClaimOrObserveHead() == DrawPrep::Window<Item>::HeadResult::SelfClaimed,
++	      "the producer claims an unclaimed head");
+ 	window.Retire();
+ 	auto* third = window.TryClaim(seq);
+ 	Check(third != nullptr && seq == 2, "workers skip positions the producer took");
+@@ -832,14 +837,17 @@ void TestWindowConcurrent(uint32_t capacity, uint32_t workers, uint64_t items) {
+ 	bool     result_ok    = true;
+ 	const auto retire_head = [&] {
+ 		auto& item = window.HeadPayload();
+-		if (window.TryClaimHead()) {
++		const auto result = window.ClaimOrObserveHead();
++		if (result == DrawPrep::Window<Item>::HeadResult::SelfClaimed) {
+ 			item.output      = Work(item.input);
+ 			item.prepared_by = 0;
+ 			item.preparations++;
+ 			self++;
+ 		} else {
+-			while (!window.HeadDone()) {
+-				std::this_thread::yield();
++			if (result != DrawPrep::Window<Item>::HeadResult::Done) {
++				while (!window.HeadDone()) {
++					std::this_thread::yield();
++				}
+ 			}
+ 			by_workers++;
+ 		}
+-- 
+2.55.0.windows.5
+
