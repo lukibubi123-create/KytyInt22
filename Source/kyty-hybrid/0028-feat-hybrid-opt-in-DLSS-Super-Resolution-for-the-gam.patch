@@ -622,7 +622,7 @@ new file mode 100644
 index 00000000..31e311c7
 --- /dev/null
 +++ b/src/graphics/host_gpu/renderer/dlss.h
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,41 @@
 +#ifndef EMULATOR_SRC_GRAPHICS_HOST_GPU_RENDERER_DLSS_H_
 +#define EMULATOR_SRC_GRAPHICS_HOST_GPU_RENDERER_DLSS_H_
 +
