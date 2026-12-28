@@ -1,0 +1,34 @@
+From a079ec0e6e9efa0aa6575757d66640e4cb116b20 Mon Sep 17 00:00:00 2001
+From: imnotsharingmyname <imnotsharingmyname@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 01:51:51 +0000
+Subject: [PATCH] Scale DualSense speaker independently from haptics
+
+---
+ src/hybrid/kytyGpuBridge.cpp | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/src/hybrid/kytyGpuBridge.cpp b/src/hybrid/kytyGpuBridge.cpp
+index 8a77c88f..5d9aa65f 100644
+--- a/src/hybrid/kytyGpuBridge.cpp
++++ b/src/hybrid/kytyGpuBridge.cpp
+@@ -969,8 +969,16 @@ extern "C" KYTY_GPU_EXPORT uint64_t KytyGpuQueuePadAudio(uint32_t freq, int is_s
+ 	const float setting_scale = Libs::Controller::GetSettingScale(
+ 	    is_speaker != 0 ? Libs::Controller::Setting::SpeakerVolume
+ 	                    : Libs::Controller::Setting::VibrationIntensity);
++	static const float speaker_scale = [] {
++		const char* value = std::getenv("ASTROHYBRID_DS_SPEAKER_VOLUME");
++		if (value == nullptr || *value == '\0') return 1.0f;
++		char* end = nullptr;
++		const long percent = std::strtol(value, &end, 10);
++		if (end == value || *end != '\0') return 1.0f;
++		return static_cast<float>(std::clamp(percent, 0L, 100L)) / 100.0f;
++	}();
+ 	static constexpr int kUnityVolume[8] = {32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768};
+ 	return Libs::Controller::DualSenseHaptics::Queue(
+ 	    stream_slot, controller, data, frames, channels, is_float != 0, kUnityVolume,
+-	    gain * setting_scale, nullptr);
++	    gain * setting_scale * (is_speaker != 0 ? speaker_scale : 1.0f), nullptr);
+ }
+-- 
+2.55.0.windows.5
+
