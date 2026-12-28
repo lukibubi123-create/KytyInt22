@@ -1,4 +1,4 @@
-name: Build Kyty Windows DLL (int21)
+name: Build Kyty Windows DLL (int21 source)
 
 on:
   workflow_dispatch:
@@ -17,11 +17,12 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 180
     steps:
-      - name: Checkout int21 patch set
+      - name: Checkout integrated int21 source
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
-          fetch-depth: 1
+          fetch-depth: 0
+          submodules: recursive
 
       - name: Set up MSVC x64 environment
         uses: ilammy/msvc-dev-cmd@v1
@@ -71,55 +72,29 @@ jobs:
           "VULKAN_SDK=$sdk" >> $env:GITHUB_ENV
           "$sdk\Bin" >> $env:GITHUB_PATH
 
-      - name: Fetch pinned Kyty int21 source
+      - name: Prepare integrated source and stable PGO path
         shell: pwsh
         run: |
-          $src = Join-Path $env:GITHUB_WORKSPACE "Build\KytyPS5-int21"
-          git clone https://github.com/Jetsku/KytyPS5.git $src
-          git -C $src fetch --quiet origin 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7
-          git -C $src checkout --detach 744705ee1df4b0acb1af382ff5c32ca4a20aa5f7
-          git -C $src submodule update --init --recursive --depth 1
-          "KYTY_SRC=$src" >> $env:GITHUB_ENV
-          git -C $src rev-parse HEAD
-
-      - name: Apply int21-compatible hybrid patches
-        shell: pwsh
-        run: |
-          $src = $env:KYTY_SRC
-          $patchDir = Join-Path $env:GITHUB_WORKSPACE "Source\kyty-hybrid"
-          git -C $src config user.name "KytyInt22 CI"
-          git -C $src config user.email "ci@localhost"
-          $patches = Get-ChildItem $patchDir -Filter "*.patch" | Sort-Object Name
-          $applied = 0
-          $skipped = @("0094-perf-int22-eager-write-readbacks.patch", "0095-fix-int22-bda-store-overflow.patch", "0098-perf-context-hash-reuse.patch")
-          $normalizedDir = Join-Path $env:RUNNER_TEMP "kyty-patches-lf"
-          New-Item -ItemType Directory -Force $normalizedDir | Out-Null
-          foreach ($patch in $patches) {
-            if ($skipped -contains $patch.Name) {
-              Write-Host "SKIP int22-specific/custom patch: $($patch.Name)"
-              continue
-            }
-            Write-Host "APPLY $($patch.Name)"
-            $raw = [System.IO.File]::ReadAllText($patch.FullName)
-            $normalized = $raw -replace "`r`n", "`n" -replace "`r", "`n"
-            $normalizedPath = Join-Path $normalizedDir $patch.Name
-            [System.IO.File]::WriteAllText($normalizedPath, $normalized, [System.Text.UTF8Encoding]::new($false))
-            git -C $src am $normalizedPath
-            if ($LASTEXITCODE -ne 0) {
-              git -C $src am --abort
-              throw "Patch application failed: $($patch.Name)"
-            }
-            $applied++
+          $src = $env:GITHUB_WORKSPACE
+          $pgoSrc = "C:\kyty-src19"
+          if (Test-Path $pgoSrc) { throw "$pgoSrc already exists; refusing to replace it" }
+          New-Item -ItemType Junction -Path $pgoSrc -Target $src | Out-Null
+          if (!(Test-Path (Join-Path $pgoSrc "CMakeLists.txt"))) {
+            throw "Could not create the stable PGO source junction"
           }
-          "PATCHES_APPLIED=$applied" >> $env:GITHUB_ENV
-          Write-Host "Applied $applied mail patches; int22-specific 0094/0095 excluded."
-          $contextPatch = Join-Path $env:GITHUB_WORKSPACE "Tools\hybrid\apply_0098_context_hash.py"
-          python $contextPatch $src
-          if ($LASTEXITCODE -ne 0) { throw "OPT_98 application failed" }
-          $bindingPatch = Join-Path $env:GITHUB_WORKSPACE "Tools\hybrid\apply_0099_binding_state_diff.py"
-          python $bindingPatch $src
-          if ($LASTEXITCODE -ne 0) { throw "OPT_99 application failed" }
-          git -C $src log -1 --oneline
+          git -C $src submodule update --init --recursive --depth 1
+          if ($LASTEXITCODE -ne 0) { throw "Submodule initialization failed" }
+          if (!(Test-Path (Join-Path $src "src\graphics\host_gpu\renderer\dlss.cpp"))) {
+            throw "Integrated DLSS source is missing"
+          }
+          if (!(Test-Path (Join-Path $src "src\hybrid\kytyGpuBridge.cpp"))) {
+            throw "Integrated kyty_gpu bridge source is missing"
+          }
+          "KYTY_SRC=$src" >> $env:GITHUB_ENV
+          "KYTY_PGO_SOURCE=$pgoSrc" >> $env:GITHUB_ENV
+          Write-Host "Building the checked-out int21 source directly; Source/kyty-hybrid is retained as patch provenance and is not replayed."
+          git -C $src rev-parse HEAD
+          git -C $src status --short
 
       - name: Configure Kyty GPU runtime
         shell: pwsh
@@ -129,7 +104,7 @@ jobs:
           $src = $env:KYTY_SRC
           $build = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-pgo"
           $cmakeArgs = @(
-            "-S", $src, "-B", $build, "-G", "Ninja",
+            "-S", $env:KYTY_PGO_SOURCE, "-B", $build, "-G", "Ninja",
             "-DCMAKE_BUILD_TYPE=Release",
             "-DCMAKE_C_COMPILER=$env:LLVM_BIN/clang-cl.exe",
             "-DCMAKE_CXX_COMPILER=$env:LLVM_BIN/clang-cl.exe",
@@ -139,7 +114,8 @@ jobs:
             "-DKYTY_EMULATOR_IPO=ON",
             "-DKYTY_CP_DIAGNOSTICS=OFF",
             "-DKYTY_BUILD_ORIGIN=Source",
-            "-DKYTY_MARCH="
+            "-DKYTY_MARCH=",
+            "-DKYTY_PGO_SOURCE_DIR=$env:KYTY_PGO_SOURCE"
           )
           $profile = Join-Path $src "tools\pgo\u59-int21-1.profdata"
           if ($env:USE_PGO -eq "true" -and (Test-Path $profile)) {
@@ -167,7 +143,7 @@ jobs:
           $build = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-pgo"
           $out = Join-Path $env:GITHUB_WORKSPACE "Build\kyty-gpu"
           New-Item -ItemType Directory -Force $out | Out-Null
-          $vsPatch = Join-Path $env:GITHUB_WORKSPACE "Tools\hybrid\patch_kyty_vs_env.py"
+          $vsPatch = Join-Path $src "Tools\hybrid\patch_kyty_vs_env.py"
           python $vsPatch $src
           if ($LASTEXITCODE -ne 0) { throw "Kyty MSVC environment compatibility patch failed" }
           python -I (Join-Path $src "tools\hybrid\build_kyty_gpu.py") $build $out
