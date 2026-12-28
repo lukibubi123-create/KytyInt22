@@ -5,7 +5,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-// ASTROHYBRID_DLSSG=1 (default 0; needs a build with KYTY_STREAMLINE_DIR and the Streamline runtime
+// ASTROHYBRID_DLSSG=1, or the launcher's ASTROHYBRID_FSRFG switch as a fixed-2x prototype alias\n// (the latter also reuses ASTROHYBRID_FSR_PATH); needs a build with KYTY_STREAMLINE_DIR and the Streamline runtime
 // in ASTROHYBRID_DLSS_PATH, plus ASTROHYBRID_CUDA_HOLE=1 like DLSS): NVIDIA DLSS Frame Generation
 // through Streamline (frameGen.cpp).
 //
@@ -32,7 +32,7 @@
 // One "DLSS-G 10s:" console line every 10 s with the runtime's status and frames presented.
 namespace Libs::Graphics::FrameGen {
 
-[[nodiscard]] bool Requested();
+// True for native DLSS-G or the launcher's FSRFG compatibility alias.\n[[nodiscard]] bool StreamlineRequested();\n[[nodiscard]] bool Requested();
 // Before the Vulkan instance: Streamline's vkGetInstanceProcAddr, or null (not requested, not
 // built in or initialisation failed: the normal loader is used and DLSS-G stays off).
 [[nodiscard]] PFN_vkGetInstanceProcAddr LoaderBeforeInstance();
