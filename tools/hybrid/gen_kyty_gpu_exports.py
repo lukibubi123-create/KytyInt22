@@ -3,7 +3,7 @@
 Inputs: the AnyPS5 relink registry of AstroBot.exe (every NID the game imports, with the prx it
 imports it from) and Kyty's HLE registrations (LIB_FUNC lines in src/libs). Outputs:
   src/hybrid/kytyGpuNids.inc  KYTY_GPU_NID(index, "nid", "library", "function", binding) rows
-  src/hybrid/kyty_gpu.def     the DLL's exports: KytyGpuGetApi and one thunk per NID
+  src/hybrid/kyty_gpu.def     the DLL's exports: KytyGpuGetApi, bridge helpers and one thunk per NID
 
 Usage: python tools/hybrid/gen_kyty_gpu_exports.py <AstroBot.registry.json> [<module registry.json> ...]
 (AstroBot.exe's own registry, then those of the game modules it bundles, e.g. the guest libc)
@@ -17,6 +17,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LIBRARIES = ("libSceAgc.prx", "libSceAgcDriver.prx", "libSceVideoOut.prx", "libkernel.prx")
+# Named C exports that are bridge helpers, not game-imported NIDs.
+EXTRA_EXPORTS = ("KytyGpuQueuePadAudio",)
 KYTY_SOURCES = ("src/libs/libAgcDriver.cpp", "src/libs/libVideoOut.cpp", "src/libs/libKernel.cpp")
 # libkernel: only the direct-memory side moves to Kyty (it owns GPU-visible memory in the hybrid);
 # flexible memory, files, threads and the rest stay in AnyPS5's libkernel.
@@ -85,6 +87,7 @@ def main():
     inc += [f'KYTY_GPU_NID({i}, "{nid}", "{library}", "{function}", {binding})' for i, (nid, library, function, binding) in enumerate(rows)]
     (ROOT / "src/hybrid/kytyGpuNids.inc").write_text("\n".join(inc) + "\n", encoding="utf-8")
     exports = ["LIBRARY kyty_gpu", "EXPORTS", "    KytyGpuGetApi"]
+    exports += [f"    {name}" for name in EXTRA_EXPORTS]
     exports += [f'    "{nid}"=kyty_gpu_nid_{i}' for i, (nid, *_rest) in enumerate(rows)]
     (ROOT / "src/hybrid/kyty_gpu.def").write_text("\n".join(exports) + "\n", encoding="ascii")
     counts = collections.Counter(binding for *_rest, binding in rows)
