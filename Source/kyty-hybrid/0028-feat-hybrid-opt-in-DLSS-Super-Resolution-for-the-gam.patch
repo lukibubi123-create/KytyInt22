@@ -15,8 +15,8 @@ and ASTROHYBRID_DLSS_SKIP_EXT are the diagnostics used to establish it.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  CMakeLists.txt                                |   8 +
- src/graphics/host_gpu/renderer/dlss.cpp       | 568 ++++++++++++++++++
- src/graphics/host_gpu/renderer/dlss.h         |  40 ++
+ src/graphics/host_gpu/renderer/dlss.cpp       | 567 ++++++++++++++++++
+ src/graphics/host_gpu/renderer/dlss.h         |  41 ++
  src/graphics/host_gpu/renderer/render.h       |  13 +
  src/graphics/host_gpu/renderer/renderDraw.cpp |  19 +
  .../presentation/window/vulkanWindow.cpp      |  40 ++
@@ -49,7 +49,7 @@ new file mode 100644
 index 00000000..7cf7cdd4
 --- /dev/null
 +++ b/src/graphics/host_gpu/renderer/dlss.cpp
-@@ -0,0 +1,568 @@
+@@ -0,0 +1,567 @@
 +#include "graphics/host_gpu/renderer/dlss.h"
 +
 +#include "graphics/host_gpu/renderer/cache/textureCache.h"
@@ -318,7 +318,7 @@ index 00000000..7cf7cdd4
 +			} else if (preset == "M") {
 +				s.render_preset = 13; s.preset_name = "M";
 +			} else {
-+				std::printf("DLSS: unrecognised ASTROHYBRID_DLSS_PRESET='%s', using default\\n", value);
++				std::printf("DLSS: unrecognised ASTROHYBRID_DLSS_PRESET='%s', using default\n", value);
 +			}
 +		}
 +		return s;
