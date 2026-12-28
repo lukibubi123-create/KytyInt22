@@ -45,9 +45,10 @@ bool EnvIs(const char* name, const char* expected) {
 } // namespace
 
 bool FrameGenRequested() {
-	// DLSS Frame Generation owns the swapchain through Streamline when it is requested.
-	static const bool requested = EnvIs("ASTROHYBRID_FSRFG", "1") && !EnvIs("ASTROHYBRID_DLSSG", "1");
-	return requested;
+	// The launcher's FSRFG switch is reserved as a Streamline/DLSS-G alias on the MFG
+	// prototype branch. Do not initialise AMD's FSR swapchain alongside Streamline.
+	return EnvIs("ASTROHYBRID_FSRFG", "1") && !EnvIs("ASTROHYBRID_DLSSG", "1") &&
+	       !FrameGen::StreamlineRequested();
 }
 
 #if !KYTY_FFX
