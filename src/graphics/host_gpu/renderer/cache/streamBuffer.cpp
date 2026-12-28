@@ -77,7 +77,8 @@ constexpr size_t WATCHES_RESERVE_CHUNK   = 0x1000;
 
 Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsage usage,
                uint64_t cpu_address, vk::BufferUsageFlags flags, uint64_t size,
-               bool transfer_shared, bool host_cached, bool sparse_residency)
+               bool transfer_shared, bool host_cached, bool sparse_residency,
+               bool device_local_readback, bool device_local_upload)
     : m_graphics(&graphics), m_scheduler(&scheduler), m_usage(usage), m_cpu_address(cpu_address),
       m_size(size) {
 	KYTY_PROFILER_FUNCTION();
@@ -95,7 +96,8 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 	if (sparse_residency) {
 		// No memory here: the owner binds pages to the ranges it uses (unbound ranges read zero).
 		EXIT_IF(!graphics.sparse_residency_buffer_enabled || usage != MemoryUsage::DeviceLocal ||
-		        host_cached || static_cast<bool>(flags & vk::BufferUsageFlagBits::eShaderDeviceAddress));
+		        host_cached || device_local_readback || device_local_upload ||
+		            static_cast<bool>(flags & vk::BufferUsageFlagBits::eShaderDeviceAddress));
 		buffer_info.flags =
 		    vk::BufferCreateFlagBits::eSparseBinding | vk::BufferCreateFlagBits::eSparseResidency;
 		vk::Buffer sparse_buffer = nullptr;
@@ -134,6 +136,28 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 	allocation_info.preferredFlags = usage == MemoryUsage::DeviceLocal
 	                                     ? VkMemoryPropertyFlags {}
 	                                     : VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+	if (device_local_upload) {
+		// CPU-written staging prefers a host-visible device-local BAR heap; never evict guest VRAM
+		// just to promote this ring. The host-memory fallback below preserves the original path.
+		allocation_info.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT |
+		                        VMA_ALLOCATION_CREATE_MAPPED_BIT |
+		                        VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT;
+		allocation_info.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
+		allocation_info.requiredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT |
+		                                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+		allocation_info.preferredFlags = VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+	}
+	if (device_local_readback) {
+		// ReBAR readback is useful only when the device-local heap is host-visible and budgeted.
+		allocation_info.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT |
+		                        VMA_ALLOCATION_CREATE_MAPPED_BIT |
+		                        VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT;
+		allocation_info.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
+		allocation_info.requiredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT |
+		                                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+		allocation_info.preferredFlags = VK_MEMORY_PROPERTY_HOST_CACHED_BIT |
+		                                 VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+	}
 	if (host_cached) {
 		allocation_info.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT | bda_flag |
 		                        VMA_ALLOCATION_CREATE_MAPPED_BIT |
@@ -174,7 +198,35 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 		    &native_buffer, &m_allocation, &allocation_result));
 	};
 	auto result = create();
-	if (result != vk::Result::eSuccess) {
+	if (result != vk::Result::eSuccess && device_local_upload) {
+		allocation_info.usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
+		allocation_info.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+		allocation_info.preferredFlags = VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+		allocation_info.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT |
+		                        VMA_ALLOCATION_CREATE_MAPPED_BIT |
+		                        VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT;
+		result = create();
+	}
+	if (result != vk::Result::eSuccess && device_local_upload) {
+		allocation_info.flags &= ~static_cast<VmaAllocationCreateFlags>(
+		    VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT);
+		result = create();
+	}
+	if (result != vk::Result::eSuccess && device_local_readback) {
+		allocation_info.usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
+		allocation_info.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
+		allocation_info.preferredFlags = VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+		allocation_info.flags = VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT |
+		                        VMA_ALLOCATION_CREATE_MAPPED_BIT |
+		                        VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT;
+		result = create();
+	}
+	if (result != vk::Result::eSuccess && device_local_readback) {
+		allocation_info.flags &= ~static_cast<VmaAllocationCreateFlags>(
+		    VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT);
+		result = create();
+	}
+	if (result != vk::Result::eSuccess && !device_local_readback && !device_local_upload) {
 		// Out of budget (VRAM full: a big texture pack, a smaller card). Not fatal: release what is
 		// only retained for reuse and retry, then retry past the budget. Windows (WDDM) then pages
 		// the allocation to system memory, slower but running.
@@ -391,9 +443,9 @@ void Buffer::Fill(uint64_t offset, uint64_t size, uint32_t value) {
 
 StreamBuffer::StreamBuffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsage usage,
                            uint64_t size, bool transfer_shared, vk::BufferUsageFlags extra_flags,
-                           bool host_cached)
+                           bool host_cached, bool device_local_upload)
     : Buffer(graphics, scheduler, usage, 0, AllFlags | extra_flags, size, transfer_shared,
-             host_cached),
+             host_cached, false, false, device_local_upload),
       m_current_watches(WATCHES_INITIAL_RESERVE), m_previous_watches(WATCHES_INITIAL_RESERVE) {}
 
 bool StreamBuffer::NormalizeReservation(bool coherent, uint64_t atom, uint64_t& size,

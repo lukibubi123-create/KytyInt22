@@ -46,7 +46,8 @@ public:
 	// uses, the others read as zero (KYTY_BDA_PAGETABLE_SPARSE, BufferCache).
 	Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsage usage,
 	       uint64_t cpu_address, vk::BufferUsageFlags flags, uint64_t size,
-	       bool transfer_shared = false, bool host_cached = false, bool sparse_residency = false);
+	       bool transfer_shared = false, bool host_cached = false, bool sparse_residency = false,
+	       bool device_local_readback = false, bool device_local_upload = false);
 	~Buffer();
 	KYTY_CLASS_NO_COPY(Buffer);
 
@@ -120,7 +121,8 @@ public:
 	// shaders reach by device address).
 	StreamBuffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsage usage,
 	             uint64_t size, bool transfer_shared = false,
-	             vk::BufferUsageFlags extra_flags = {}, bool host_cached = false);
+	             vk::BufferUsageFlags extra_flags = {}, bool host_cached = false,
+	             bool device_local_upload = false);
 
 	[[nodiscard]] std::pair<uint8_t*, uint64_t> Map(uint64_t size, uint64_t alignment = 0,
 	                                                bool allow_wait = true);
