@@ -249,7 +249,7 @@ bool ApplyOptions() {
 	options.mvecDepthHeight     = s.mvec_height;
 	const auto result           = s.api.dlssg_set_options(viewport, options);
 	const bool  applied         = result == sl::Result::eOk;
-	std::printf("DLSS-G: options mode on, %u generated frame(s) per frame, mvec/depth %ux%u -> %d%s\\n",
+	std::printf("DLSS-G: options mode on, %u generated frame(s) per frame, mvec/depth %ux%u -> %d%s\n",
 	            s.frames_generated, s.mvec_width, s.mvec_height, static_cast<int>(result),
 	            applied ? "" : " (disabled)");
 	std::fflush(stdout);
@@ -406,7 +406,7 @@ void OnDeviceReady() {
 	            static_cast<unsigned>(state.status), state.numFramesToGenerateMax,
 	            static_cast<int>(state.bIsDynamicMFGSupported));
 	if (state_result != sl::Result::eOk || state.numFramesToGenerateMax == 0) {
-		std::printf("DLSS-G: runtime state is unavailable or reports no supported generated frames; off\\n");
+		std::printf("DLSS-G: runtime state is unavailable or reports no supported generated frames; off\n");
 		std::fflush(stdout);
 		return;
 	}
@@ -428,7 +428,7 @@ void OnDeviceReady() {
 		            s.max_frames + 1);
 	}
 	if (!ApplyOptions()) {
-		std::printf("DLSS-G: initial options rejected by Streamline; off\\n");
+		std::printf("DLSS-G: initial options rejected by Streamline; off\n");
 		std::fflush(stdout);
 		return;
 	}
