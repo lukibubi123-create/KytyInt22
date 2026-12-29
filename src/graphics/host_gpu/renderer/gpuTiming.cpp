@@ -173,7 +173,7 @@ void LogTraceSampleLocked(const Sample& sample, TraceRequest& request) {
 	const auto duration_ns = static_cast<double>(duration) * g_device.period_ns;
 	std::printf("ReadbackGpuTrace target=%llu tick=%llu rel=%+lld gpu_ns=%.1f "
 	            "gpu_start=0x%llx gpu_end=0x%llx record_ms=%.3f submit_ms=%.3f "
-	            "dispatch_ms=%.3f observed_ms=%.3f\\n",
+	            "dispatch_ms=%.3f observed_ms=%.3f\n",
 	            static_cast<unsigned long long>(request.target),
 	            static_cast<unsigned long long>(sample.tick),
 	            static_cast<long long>(relative), duration_ns,
