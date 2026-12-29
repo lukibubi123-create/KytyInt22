@@ -1,0 +1,185 @@
+[time] scheduler tick raised to 0.5 ms (was 0.50 ms, now 0.50 ms, timed waits fine)
+[astrohybrid 0] init: 101 graphics NIDs bound (Kyty 9f628b43)
+[astrohybrid 0] start_graphics: Kyty's guest memory window 0xec00000000 + 64 GiB, driver memory 0xfe0000000
+[astrohybrid 0] start_graphics: Kyty renderer running (736 ms)
+[astrohybrid 0] input relay: Kyty pad 1 for user 1000 -> host port 0, rumble, light bar and trigger effects <- host
+[astrohybrid 0] input relay: motion sensors -> host
+[astrohybrid 0] controller 2: 'Xbox One Controller' (Xbox, type xboxone, 045e:02ff), rumble yes, motion no (Back/View toggles right-stick tilt)
+GuestProtect: addr=0x000000030096c000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+GuestProtect: addr=0x0000000300aa4000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+GuestProtect: addr=0x0000000300abc000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+GuestProtect: addr=0x0000000300cc4000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+GuestProtect: addr=0x0000000300ecc000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+GuestProtect: addr=0x00000003010d4000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+GuestProtect: addr=0x00000003012dc000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+GuestProtect: addr=0x00000003014e4000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+GuestProtect: addr=0x00000003016ec000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+GuestProtect: addr=0x00000003018f4000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+[SAVEDATA:native] setupMemory2 user=268435456 slot=0 size=2097152 -> 0x00000000 existed=0
+GuestProtect: addr=0x0000000313624000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+GuestProtect: addr=0x000000031363c000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+GuestProtect: addr=0x00000003136a4000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+GuestProtect: addr=0x00000003136bc000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+GuestProtect: addr=0x00000003136d4000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+GuestProtect: addr=0x00000003136ec000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
+[SAVEDATA:native] getMemory2 user=268435456 slot=0 -> 0x00000000
+[SAVEDATA:native] getMemory2 user=268435456 slot=0 -> 0x00000000
+[SAVEDATA:native] getMemory2 user=268435456 slot=0 -> 0x00000000
+[SAVEDATA:native] transferringMount user=268435456 title=PPSA01325 dir=sce_sdmemory
+[SAVEDATA:native] transferringMount -> 0x00000000
+[SAVEDATA:native] setMemory2 user=268435456 slot=0 num=0 -> 0x00000000
+[SAVEDATA:native] setMemory2 user=268435456 slot=0 num=0 -> 0x00000000
+[trophy] /app0/sce_sys/trophy2/trophy00.ucp: 63 trophies, 5 groups, texts in de-DE
+[trophy] /app0/sce_sys/uds/uds00.ucp: 14 stats, 28 rules for 15 events
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 1 has aggregation "collection"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 2 has aggregation "collection"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 3 has aggregation "eachLatest"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 4 has aggregation "eachLatest"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 5 has aggregation "collection"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 6 has aggregation "collection"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 7 has aggregation "eachLatest"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 8 has aggregation "eachLatest"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 9 has aggregation "eachLatest"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 10 has aggregation "eachLatest"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 11 has aggregation "collection"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 12 has aggregation "collection"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 13 has dataType "enum"; only "uint32", "uint64" and "int32" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 14 has dataType "enumSet"; only "uint32", "uint64" and "int32" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 15 has aggregation "collection"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 16 has aggregation "collection"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 17 has dataType "enum"; only "uint32", "uint64" and "int32" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 18 has aggregation "collection"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 80 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 81 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 82 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 83 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 84 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 125 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 126 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 178 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 234 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 238 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 241 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 274 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 290 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 291 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 293 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 307 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 308 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 309 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 322 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 325 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 328 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 329 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 330 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 332 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 333 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 335 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 336 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 337 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 338 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 339 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 341 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 351 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 352 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 354 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 355 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 356 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 357 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 358 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 359 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 360 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 361 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 362 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 363 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 364 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 366 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 367 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 368 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 369 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 370 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 386 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 387 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 388 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 389 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stat 390 has aggregation "count"; only "latest" and "max" are supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[0] for _matchStart writes stat 1, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[1] for _matchEnd writes stat 1, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[2] filters _matchEnd by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[3] filters _matchAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[4] filters _matchAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[5] filters _matchAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[6] filters _matchAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[7] filters _matchAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[8] filters _matchAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[9] for _UnlockTrophy writes stat 80, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[10] for _UnlockTrophy writes stat 81, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[11] for _UnlockTrophy writes stat 82, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[12] for _UnlockTrophy writes stat 83, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[13] for _UnlockTrophy writes stat 84, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[14] for _UnlockTrophy writes stat 125, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[15] for _UnlockTrophy writes stat 126, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[16] for _UnlockTrophy writes stat 178, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[26] for _UnlockTrophy writes stat 234, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[27] for _UnlockTrophy writes stat 238, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[28] for _UnlockTrophy writes stat 241, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[48] for ActivityStart writes stat 1, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[49] for ActivityEnd writes stat 1, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[50] filters ActivityEnd by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[51] filters ActivityAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[52] filters ActivityAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[53] filters ActivityAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[54] filters ActivityAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[55] filters ActivityAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[56] filters ActivityAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[57] filters ActivityAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[58] filters ActivityAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[59] filters ActivityAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[60] filters ActivityAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[61] filters ActivityAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[62] filters ActivityAvailabilityChange by more than its eventName; only an eventName with one "$.name" property equal to an unsigned integer is supported
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[63] for _UnlockTrophy writes stat 274, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[64] for _UnlockTrophy writes stat 290, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[65] for _UnlockTrophy writes stat 291, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[66] for _UnlockTrophy writes stat 293, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[67] for _UnlockTrophy writes stat 307, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[68] for _UnlockTrophy writes stat 308, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[69] for _UnlockTrophy writes stat 309, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[70] for _UnlockTrophy writes stat 322, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[71] for _UnlockTrophy writes stat 325, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[72] for _UnlockTrophy writes stat 328, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[73] for _UnlockTrophy writes stat 329, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[74] for _UnlockTrophy writes stat 330, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[75] for _UnlockTrophy writes stat 332, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[76] for _UnlockTrophy writes stat 333, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[77] for _UnlockTrophy writes stat 335, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[78] for _UnlockTrophy writes stat 336, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[79] for _UnlockTrophy writes stat 337, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[80] for _UnlockTrophy writes stat 338, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[81] for _UnlockTrophy writes stat 339, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[82] for _UnlockTrophy writes stat 341, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[83] for _UnlockTrophy writes stat 351, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[84] for _UnlockTrophy writes stat 352, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[85] for _UnlockTrophy writes stat 354, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[86] for _UnlockTrophy writes stat 355, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[87] for _UnlockTrophy writes stat 356, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[88] for _UnlockTrophy writes stat 357, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[89] for _UnlockTrophy writes stat 358, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[90] for _UnlockTrophy writes stat 359, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[91] for _UnlockTrophy writes stat 360, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[92] for _UnlockTrophy writes stat 361, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[93] for _UnlockTrophy writes stat 362, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[94] for _UnlockTrophy writes stat 363, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[95] for _UnlockTrophy writes stat 364, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[96] for _UnlockTrophy writes stat 366, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[97] for _UnlockTrophy writes stat 367, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[98] for _UnlockTrophy writes stat 368, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[99] for _UnlockTrophy writes stat 369, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[100] for _UnlockTrophy writes stat 370, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[101] for _UnlockTrophy writes stat 386, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[102] for _UnlockTrophy writes stat 387, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[103] for _UnlockTrophy writes stat 388, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[104] for _UnlockTrophy writes stat 389, which has no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[105] for _UnlockTrophy writes stat 390, which has no supported definition
+[SAVEDATA:native] setMemory2 user=268435456 slot=0 num=0 -> 0x00000000
+[astrohybrid 0] renderer: the window was closed, asking the host to exit
