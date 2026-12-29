@@ -27,6 +27,7 @@
 #include "graphics/host_gpu/renderer/drawPrep/commitStats.h"
 #include "graphics/host_gpu/renderer/drawPrep/cpGaps.h"
 #include "graphics/host_gpu/renderer/gpuOpProfiler.h"
+#include "graphics/host_gpu/renderer/gpuTiming.h"
 #include "graphics/host_gpu/renderer/render.h"
 #include "graphics/host_gpu/renderer/renderContext.h"
 #include "graphics/host_gpu/syncEpoch.h"
@@ -2506,6 +2507,11 @@ BufferCache::SideIssueResult BufferCache::TryIssueSideReadback(
 		producer = std::max(producer, m_unbounded_write_tick);
 	}
 	readback->producer = producer;
+	// Correlate this readback's producer with its command-buffer timestamp and the three
+	// neighbouring scheduler ticks on either side. The trace is bounded and never waits.
+	if (ReadFaultDiag::Enabled()) {
+		GpuTiming::TraceTick(producer);
+	}
 	const auto                      master     = m_scheduler.GetMasterSemaphore().Handle();
 	const uint64_t                  wait_value = producer;
 	const vk::PipelineStageFlags    wait_stage = vk::PipelineStageFlagBits::eTransfer;
