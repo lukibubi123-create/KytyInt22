@@ -47,10 +47,15 @@ void NoteCalibrationExtensionEnabled(const char* name);
 // samples collected since the previous flip and publishes them to HangTrace and Profiler.
 void OnGuestFlip();
 
+// Diagnostic only: retain and print the GPU timestamp samples for [tick-3, tick+3]. The request
+// is bounded and does not wait; already-collected and subsequently-collected samples are handled.
+void TraceTick(uint64_t tick);
+
 } // namespace GpuTiming
 
 // One collected command buffer: raw device ticks and steady_clock nanoseconds (GpuTiming::NowNs).
 struct GpuTimingSample {
+	uint64_t tick       = 0; // MasterSemaphore tick signalled by this command buffer
 	uint64_t gpu_start   = 0;
 	uint64_t gpu_end     = 0;
 	uint64_t record_ns   = 0; // BeginCommand: recording of this buffer started
