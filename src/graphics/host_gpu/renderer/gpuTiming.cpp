@@ -69,6 +69,21 @@ std::vector<Sample> g_pending;
 std::atomic<uint64_t> g_dropped {0};
 std::atomic<uint64_t> g_unavailable {0};
 
+// Small diagnostic history: enough to retain the neighbouring command buffers around a slow
+// readback producer without extending the normal per-flip aggregation queue.
+constexpr size_t kTraceHistorySize = 8192;
+constexpr size_t kTraceRequestCount = 64;
+struct TraceRequest {
+	uint64_t target = 0;
+	uint8_t  logged = 0;
+	bool     active = false;
+};
+std::array<Sample, kTraceHistorySize> g_trace_history {};
+size_t g_trace_history_next  = 0;
+size_t g_trace_history_count = 0;
+std::array<TraceRequest, kTraceRequestCount> g_trace_requests {};
+size_t g_trace_request_next = 0;
+
 struct Span {
 	int64_t       start  = 0; // device ticks relative to the aggregation reference
 	int64_t       end    = 0;
@@ -138,6 +153,56 @@ uint64_t ToUnsignedNs(double value) {
 	return value > 0.0 ? static_cast<uint64_t>(value) : 0;
 }
 
+// g_mutex must be held. One line per sample in the seven-tick window around a requested producer.
+void LogTraceSampleLocked(const Sample& sample, TraceRequest& request) {
+	const auto first = request.target > 3 ? request.target - 3 : 0;
+	const auto last  = request.target + 3;
+	if (sample.tick < first || sample.tick > last) {
+		return;
+	}
+	const auto relative = sample.tick >= request.target
+	                          ? static_cast<int64_t>(sample.tick - request.target)
+	                          : -static_cast<int64_t>(request.target - sample.tick);
+	const auto bit = static_cast<uint8_t>(1u << static_cast<uint32_t>(relative + 3));
+	if ((request.logged & bit) != 0) {
+		return;
+	}
+	request.logged = static_cast<uint8_t>(request.logged | bit);
+	const auto duration = (sample.gpu_end - sample.gpu_start) & g_device.mask;
+	const auto duration_ns = static_cast<double>(duration) * g_device.period_ns;
+	std::printf("ReadbackGpuTrace target=%llu tick=%llu rel=%+lld gpu_ns=%.1f "
+	            "gpu_start=0x%llx gpu_end=0x%llx record_ms=%.3f submit_ms=%.3f "
+	            "dispatch_ms=%.3f observed_ms=%.3f\\n",
+	            static_cast<unsigned long long>(request.target),
+	            static_cast<unsigned long long>(sample.tick),
+	            static_cast<long long>(relative), duration_ns,
+	            static_cast<unsigned long long>(sample.gpu_start),
+	            static_cast<unsigned long long>(sample.gpu_end),
+	            static_cast<double>(sample.record_ns) / 1e6,
+	            static_cast<double>(sample.submit_ns) / 1e6,
+	            static_cast<double>(sample.dispatch_ns) / 1e6,
+	            static_cast<double>(sample.observed_ns) / 1e6);
+	std::fflush(stdout);
+	if (request.logged == 0x7fu) {
+		request.active = false;
+	}
+}
+
+void StoreTraceSampleLocked(const Sample& sample) {
+	g_trace_history[g_trace_history_next] = sample;
+	g_trace_history_next = (g_trace_history_next + 1) % kTraceHistorySize;
+	g_trace_history_count = std::min(g_trace_history_count + 1, kTraceHistorySize);
+	for (auto& request: g_trace_requests) {
+		if (!request.active) {
+			continue;
+		}
+		LogTraceSampleLocked(sample, request);
+		if (sample.tick > request.target + 3) {
+			request.active = false;
+		}
+	}
+}
+
 } // namespace
 
 namespace GpuTiming {
@@ -157,6 +222,38 @@ uint64_t NowNs() noexcept {
 	return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
 	                                 std::chrono::steady_clock::now().time_since_epoch())
 	                                 .count());
+}
+
+void TraceTick(uint64_t tick) {
+	if (!Enabled() || tick == 0) {
+		return;
+	}
+	std::lock_guard lock(g_mutex);
+	if (g_device.valid_bits == 0) {
+		return;
+	}
+	for (const auto& request: g_trace_requests) {
+		if (request.active && request.target == tick) {
+			return;
+		}
+	}
+	auto& request = g_trace_requests[g_trace_request_next];
+	g_trace_request_next = (g_trace_request_next + 1) % kTraceRequestCount;
+	request = {tick, 0, true};
+	// Samples can already have been collected by BeginCommand before the CPU read fault asks
+	// for them. Replay the bounded history immediately; future samples arrive via CollectRun.
+	const auto oldest = (g_trace_history_next + kTraceHistorySize - g_trace_history_count) %
+	                    kTraceHistorySize;
+	for (size_t i = 0; i < g_trace_history_count && request.active; ++i) {
+		LogTraceSampleLocked(g_trace_history[(oldest + i) % kTraceHistorySize], request);
+	}
+	if (g_trace_history_count != 0) {
+		const auto latest = g_trace_history[(g_trace_history_next + kTraceHistorySize - 1) %
+		                                    kTraceHistorySize].tick;
+		if (latest > tick + 3) {
+			request.active = false;
+		}
+	}
 }
 
 const char* SelectCalibrationExtension(const std::vector<vk::ExtensionProperties>& available) {
@@ -514,7 +611,7 @@ void GpuTimestampRing::CollectRun(uint32_t first, uint32_t count, uint64_t obser
 			auto& slot = m_slots[first + i];
 			EXIT_IF(slot.state != SlotState::Submitted);
 			if (read && results[i * 4 + 1] != 0 && results[i * 4 + 3] != 0) {
-				samples[valid++] = {results[i * 4], results[i * 4 + 2], slot.record_ns,
+				samples[valid++] = {slot.tick, results[i * 4], results[i * 4 + 2], slot.record_ns,
 				                    slot.submit_ns, slot.dispatch_ns, observed_ns};
 			}
 			slot.state = SlotState::Free;
@@ -524,6 +621,9 @@ void GpuTimestampRing::CollectRun(uint32_t first, uint32_t count, uint64_t obser
 		}
 		if (valid != 0) {
 			std::lock_guard lock(g_mutex);
+			for (uint32_t i = 0; i < valid; ++i) {
+				StoreTraceSampleLocked(samples[i]);
+			}
 			const auto room = kMaxPending - std::min(kMaxPending, g_pending.size());
 			const auto kept = std::min<size_t>(room, valid);
 			g_pending.insert(g_pending.end(), samples.begin(), samples.begin() + kept);
