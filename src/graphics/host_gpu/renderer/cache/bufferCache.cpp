@@ -2507,11 +2507,6 @@ BufferCache::SideIssueResult BufferCache::TryIssueSideReadback(
 		producer = std::max(producer, m_unbounded_write_tick);
 	}
 	readback->producer = producer;
-	// Correlate this readback's producer with its command-buffer timestamp and the three
-	// neighbouring scheduler ticks on either side. The trace is bounded and never waits.
-	if (ReadFaultDiag::Covers(chosen->begin, chosen->end - chosen->begin)) {
-		GpuTiming::TraceTick(producer);
-	}
 	const auto                      master     = m_scheduler.GetMasterSemaphore().Handle();
 	const uint64_t                  wait_value = producer;
 	const vk::PipelineStageFlags    wait_stage = vk::PipelineStageFlagBits::eTransfer;
@@ -2627,6 +2622,9 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback) {
 		auto&      master = m_scheduler.GetMasterSemaphore();
 		const auto tick   = readback.eager ? readback.value : readback.producer;
 		diag->wait_tick   = tick;
+		// Capture the producer (or eager completion) tick before waiting. This also covers
+		// readbacks that were already pending when the diagnosed fault arrived.
+		GpuTiming::TraceTick(tick);
 		diag->byte_known  = true;
 		for (const auto& range: readback.ranges) {
 			diag->byte_dirty |= diag->fault_vaddr >= range.address &&
