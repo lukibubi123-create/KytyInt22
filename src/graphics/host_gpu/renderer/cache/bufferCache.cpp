@@ -2509,7 +2509,7 @@ BufferCache::SideIssueResult BufferCache::TryIssueSideReadback(
 	readback->producer = producer;
 	// Correlate this readback's producer with its command-buffer timestamp and the three
 	// neighbouring scheduler ticks on either side. The trace is bounded and never waits.
-	if (ReadFaultDiag::Enabled()) {
+	if (ReadFaultDiag::Covers(chosen->begin, chosen->end - chosen->begin)) {
 		GpuTiming::TraceTick(producer);
 	}
 	const auto                      master     = m_scheduler.GetMasterSemaphore().Handle();
