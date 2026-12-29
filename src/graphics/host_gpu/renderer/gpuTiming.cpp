@@ -57,7 +57,7 @@ struct DeviceInfo {
 
 const char* g_calibration_extension = nullptr;
 
-// Guards g_device and g_pending. Producers hold it only to append one collected batch.
+// Guards device state, pending samples, and the bounded readback-trace history/requests.
 std::mutex          g_mutex;
 // Cumulative totals of every aggregated flip (Live::GpuTotals).
 std::atomic<uint64_t> g_total_busy_ns {0};
