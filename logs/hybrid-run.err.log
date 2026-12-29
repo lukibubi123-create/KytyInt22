@@ -1,9 +1,9 @@
 [time] scheduler tick raised to 0.5 ms (was 0.50 ms, now 0.50 ms, timed waits fine)
 [astrohybrid 0] init: 101 graphics NIDs bound (Kyty 9f628b43)
 [astrohybrid 0] start_graphics: Kyty's guest memory window 0xec00000000 + 64 GiB, driver memory 0xfe0000000
+[astrohybrid 0] start_graphics: Kyty renderer running (706 ms)
 [astrohybrid 0] input relay: Kyty pad 1 for user 1000 -> host port 0, rumble, light bar and trigger effects <- host
 [astrohybrid 0] input relay: motion sensors -> host
-[astrohybrid 0] start_graphics: Kyty renderer running (736 ms)
 [astrohybrid 0] controller 2: 'Xbox One Controller' (Xbox, type xboxone, 045e:02ff), rumble yes, motion no (Back/View toggles right-stick tilt)
 GuestProtect: addr=0x000000030096c000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
 GuestProtect: addr=0x0000000300aa4000 size=0x4000 read=0 write=0 on GPU memory: 0 write-watched and 0 access-watched page(s), 0 whose tracking protection it replaces
@@ -27,7 +27,6 @@ GuestProtect: addr=0x00000003136ec000 size=0x4000 read=0 write=0 on GPU memory: 
 [SAVEDATA:native] getMemory2 user=268435456 slot=0 -> 0x00000000
 [SAVEDATA:native] transferringMount user=268435456 title=PPSA01325 dir=sce_sdmemory
 [SAVEDATA:native] transferringMount -> 0x00000000
-[SAVEDATA:native] setMemory2 user=268435456 slot=0 num=0 -> 0x00000000
 [SAVEDATA:native] setMemory2 user=268435456 slot=0 num=0 -> 0x00000000
 [trophy] /app0/sce_sys/trophy2/trophy00.ucp: 63 trophies, 5 groups, texts in de-DE
 [trophy] /app0/sce_sys/uds/uds00.ucp: 14 stats, 28 rules for 15 events
@@ -181,5 +180,6 @@ GuestProtect: addr=0x00000003136ec000 size=0x4000 read=0 write=0 on GPU memory: 
 [trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[103] for _UnlockTrophy writes stat 388, which has no supported definition
 [trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[104] for _UnlockTrophy writes stat 389, which has no supported definition
 [trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[105] for _UnlockTrophy writes stat 390, which has no supported definition
+[SAVEDATA:native] setMemory2 user=268435456 slot=0 num=0 -> 0x00000000
 [SAVEDATA:native] setMemory2 user=268435456 slot=0 num=0 -> 0x00000000
 [astrohybrid 0] renderer: the window was closed, asking the host to exit
