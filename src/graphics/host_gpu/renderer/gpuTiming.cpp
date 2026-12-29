@@ -83,6 +83,7 @@ size_t g_trace_history_next  = 0;
 size_t g_trace_history_count = 0;
 std::array<TraceRequest, kTraceRequestCount> g_trace_requests {};
 size_t g_trace_request_next = 0;
+size_t g_trace_active_count = 0;
 
 struct Span {
 	int64_t       start  = 0; // device ticks relative to the aggregation reference
@@ -185,6 +186,7 @@ void LogTraceSampleLocked(const Sample& sample, TraceRequest& request) {
 	std::fflush(stdout);
 	if (request.logged == 0x7fu) {
 		request.active = false;
+		--g_trace_active_count;
 	}
 }
 
@@ -192,13 +194,17 @@ void StoreTraceSampleLocked(const Sample& sample) {
 	g_trace_history[g_trace_history_next] = sample;
 	g_trace_history_next = (g_trace_history_next + 1) % kTraceHistorySize;
 	g_trace_history_count = std::min(g_trace_history_count + 1, kTraceHistorySize);
+	if (g_trace_active_count == 0) {
+		return;
+	}
 	for (auto& request: g_trace_requests) {
 		if (!request.active) {
 			continue;
 		}
 		LogTraceSampleLocked(sample, request);
-		if (sample.tick > request.target + 3) {
+		if (request.active && sample.tick > request.target + 3) {
 			request.active = false;
+			--g_trace_active_count;
 		}
 	}
 }
@@ -237,8 +243,21 @@ void TraceTick(uint64_t tick) {
 			return;
 		}
 	}
-	auto& request = g_trace_requests[g_trace_request_next];
-	g_trace_request_next = (g_trace_request_next + 1) % kTraceRequestCount;
+	size_t slot = kTraceRequestCount;
+	for (size_t i = 0; i < kTraceRequestCount; ++i) {
+		const auto candidate = (g_trace_request_next + i) % kTraceRequestCount;
+		if (!g_trace_requests[candidate].active) {
+			slot = candidate;
+			break;
+		}
+	}
+	if (slot == kTraceRequestCount) {
+		slot = g_trace_request_next; // bounded replacement if more than 64 traces overlap
+	} else {
+		++g_trace_active_count;
+	}
+	g_trace_request_next = (slot + 1) % kTraceRequestCount;
+	auto& request = g_trace_requests[slot];
 	request = {tick, 0, true};
 	// Samples can already have been collected by BeginCommand before the CPU read fault asks
 	// for them. Replay the bounded history immediately; future samples arrive via CollectRun.
@@ -250,8 +269,9 @@ void TraceTick(uint64_t tick) {
 	if (g_trace_history_count != 0) {
 		const auto latest = g_trace_history[(g_trace_history_next + kTraceHistorySize - 1) %
 		                                    kTraceHistorySize].tick;
-		if (latest > tick + 3) {
+		if (latest > tick + 3 && request.active) {
 			request.active = false;
+			--g_trace_active_count;
 		}
 	}
 }
