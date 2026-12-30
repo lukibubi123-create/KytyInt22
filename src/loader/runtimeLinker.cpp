@@ -894,19 +894,23 @@ static bool KytyExceptionHandler(const Common::HostException::ExceptionInfo& exc
 			}
 		}
 		append("--- Kyty crash report ---\n");
+#if KYTY_PLATFORM == KYTY_PLATFORM_WINDOWS
 		append("process id: {}  thread id: {}\n", GetCurrentProcessId(), GetCurrentThreadId());
-		append("exception: type={} code=0x{:08x} ({})\\n",
+#else
+		append("process/thread id: unavailable on this platform\n");
+#endif
+		append("exception: type={} code=0x{:08x} ({})\n",
 		       static_cast<unsigned>(info->type), info->native_code,
 		       info->type == Common::HostException::ExceptionType::AccessViolation ? "access violation" :
 		       info->type == Common::HostException::ExceptionType::IllegalInstruction ? "illegal instruction" :
 		       "unhandled host exception");
-		append("access: {} at 0x{:016x}\\n",
+		append("access: {} at 0x{:016x}\n",
 		       info->access_violation_type == Common::HostException::AccessViolationType::Read ? "read" :
 		       info->access_violation_type == Common::HostException::AccessViolationType::Write ? "write" :
 		       info->access_violation_type == Common::HostException::AccessViolationType::Execute ? "execute" : "unknown",
 		       info->access_violation_vaddr);
-		append("thread: {}\\n", thread_name);
-		append("pc: 0x{:016x} in {}\\n", info->exception_address, pc_module);
+		append("thread: {}\n", thread_name);
+		append("pc: 0x{:016x} in {}\n", info->exception_address, pc_module);
 		{
 			// The driver call this thread was in (a pipeline build: its guest shader hashes).
 			char doing[160] = {};
