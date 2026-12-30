@@ -2095,9 +2095,24 @@ private:
 			EXIT_IF(VirtualQuery(reinterpret_cast<const void*>(start), &info, sizeof(info)) == 0);
 			EXIT_IF(info.State != MEM_RESERVE || reinterpret_cast<uint64_t>(info.BaseAddress) != start ||
 			        static_cast<uint64_t>(info.RegionSize) < size);
+
+			// A donated range must be one exact placeholder before MapViewOfFile3 can replace it.
+			// The host normally splits it when donating; normalize a larger placeholder here too,
+			// while preserving the host-owned tail outside the donated range.
+			if (static_cast<uint64_t>(info.RegionSize) > size) {
+				EXIT_IF(VirtualFree(reinterpret_cast<void*>(start), size,
+				                    MEM_RELEASE | MEM_PRESERVE_PLACEHOLDER) == 0);
+				EXIT_IF(VirtualQuery(reinterpret_cast<const void*>(start), &info, sizeof(info)) == 0);
+				EXIT_IF(info.State != MEM_RESERVE ||
+				        reinterpret_cast<uint64_t>(info.BaseAddress) != start ||
+				        static_cast<uint64_t>(info.RegionSize) != size);
+			}
+
 			AddFreeUnlocked(start, size);
 			m_owned.emplace_back(start, size);
 			m_adopted.emplace_back(start, size);
+			LOGF("\t adopted host placeholder = 0x%016" PRIx64 " + 0x%016" PRIx64 "\n",
+			     start, size);
 		}
 		if (!g_host_placeholders.empty()) {
 			next_addr = guest_end;
