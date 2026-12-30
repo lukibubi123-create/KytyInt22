@@ -384,6 +384,25 @@ public:
 		return true;
 	}
 
+	// Snapshot every live fragment owned by one exact resource generation. The result is
+	// metadata only; callers resolve claims after this method releases the registry lock.
+	[[nodiscard]] bool QueryOwner(const Owner& owner, std::vector<Entry>& result,
+	                              uint64_t& generation) const {
+		result.clear();
+		generation = 0;
+		if (!owner.Valid()) {
+			return false;
+		}
+		std::scoped_lock lock {m_mutex};
+		for (const auto& entry: m_entries) {
+			if (entry.owner.SameResource(owner)) {
+				result.push_back(entry);
+			}
+		}
+		generation = m_generation;
+		return true;
+	}
+
 	// Returns clipped owner intervals for one backing query. The caller must release this
 	// snapshot's lock scope before waiting or calling BufferCache/TextureCache, then validate
 	// the generation before committing a state transition.
