@@ -1043,6 +1043,10 @@ void TestBackingOwnershipIntervals() {
 	                snapshot[2].guest_address == 0x510040 &&
 	                snapshot[2].state == Ownership::State::GpuOwned,
 	      "partial publication changed ownership outside the selected backing interval");
+	const auto before_duplicate_begin = ownership.Generation();
+	Check(test, !ownership.BeginPublication(partial_owner, partial_owner_claim, 62) &&
+	                ownership.Generation() == before_duplicate_begin,
+	      "full publication restarted a claim with a partial readback already in flight");
 	const std::array outside_claim_range {Ownership::Interval {0xd000, 0x10}};
 	const auto before_rejected_partial = ownership.Generation();
 	Check(test, !ownership.BeginPublication(partial_owner, partial_owner_claim,
