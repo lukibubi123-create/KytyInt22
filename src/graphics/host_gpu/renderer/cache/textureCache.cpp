@@ -5087,7 +5087,8 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 	}
 
 	for (const auto& alias: alias_views) {
-		m_buffer_cache.m_memory_tracker.MarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
+		m_buffer_cache.m_memory_tracker.MarkRegionAsGpuModifiedAfterBackingUpload(
+		    alias.alias_vaddr, alias.size);
 	}
 	return true;
 }
