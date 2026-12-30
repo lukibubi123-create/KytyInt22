@@ -82,6 +82,49 @@ void TestHandoffAcrossMoreThanEightOwners() {
 	      "multi-owner handoff did not leave exactly the new owner");
 }
 
+void TestLargeDisjointClaimLookupAndHandoff() {
+	BackingOwnership ownership;
+	const BackingOwnership::Owner previous {BackingOwnership::ResourceKind::Buffer, 401, 3};
+	const BackingOwnership::Owner next {BackingOwnership::ResourceKind::Image, 402, 5};
+	std::vector<BackingOwnership::ClaimRange> ranges;
+	ranges.reserve(1024);
+	for (uint64_t i = 0; i < 1024; ++i) {
+		ranges.push_back({{0x100000 + i * 0x100, 0x40}, 0x400000 + i * 0x100});
+	}
+	uint64_t previous_claim = 0;
+	Check(ownership.Claim(previous, ranges, 10, previous_claim),
+	      "large disjoint claim failed");
+
+	std::vector<BackingOwnership::Entry> entries;
+	uint64_t generation = 0;
+	Check(ownership.Query({0x11f000, 0x40}, entries, generation) && entries.size() == 1 &&
+	          entries[0].owner.SameResource(previous),
+	      "indexed range query did not isolate one fragment");
+	Check(ownership.Query({0x11f040, 0x80}, entries, generation) && entries.empty(),
+	      "range query returned an adjacent non-overlapping fragment");
+
+	const std::array target {
+	    BackingOwnership::ClaimRange {{0x11f000, 0x40}, 0x900000}};
+	uint64_t next_claim = 0;
+	uint32_t resolver_calls = 0;
+	Check(ownership.ClaimWithHandoff(
+	          next, target, 20, next_claim,
+	          [&](const BackingOwnership::Owner& owner, uint64_t claim_id, uint64_t tick,
+	              std::span<const BackingOwnership::Entry> claim_entries) {
+		          ++resolver_calls;
+		          Check(owner.SameResource(previous) && claim_id == previous_claim,
+		                "large handoff selected the wrong previous claim");
+		          Check(claim_entries.size() == ranges.size(),
+		                "handoff did not collect every disjoint fragment exactly once");
+		          Check(ownership.BeginPublication(owner, claim_id, tick),
+		                "large previous claim could not enter publication");
+		          return ownership.CompletePublication(owner, claim_id);
+	          }),
+	      "large disjoint handoff failed");
+	Check(resolver_calls == 1, "large claim was resolved more than once");
+	Check(next_claim != 0, "large handoff did not install the new owner");
+}
+
 void TestPartialActivationAndCancellation() {
 	BackingOwnership ownership;
 	const BackingOwnership::Owner owner {BackingOwnership::ResourceKind::Buffer, 7, 3};
@@ -149,6 +192,7 @@ void TestPartialActivationAndCancellation() {
 int main() {
 	try {
 		TestPartialActivationAndCancellation();
+		TestLargeDisjointClaimLookupAndHandoff();
 		TestHandoffAcrossMoreThanEightOwners();
 		TestHandoffRejectsResolverWithoutRetiringClaim();
 	} catch (const std::exception& exception) {
