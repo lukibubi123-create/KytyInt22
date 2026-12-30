@@ -451,7 +451,8 @@ private:
 	// the rectangle covers the whole image (claim it all).
 	[[nodiscard]] bool BlocksUnderRect(const Image& image, vk::Rect2D& rect, RangeSet& blocks) const;
 	// The destination of a copy owns what the source owned there (and the source no longer).
-	void TakeOverOwnedBytes(Image& destination, Image& source);
+	void TakeOverOwnedBytes(ImageId destination_id, ImageId source_id, Image& destination,
+	                         Image& source);
 	[[nodiscard]] TextureTransfer
 	BuildTextureTransfer(const Image& image, BindingType binding, TransferDirection direction) const;
 	[[nodiscard]] static TextureTransfer BuildTextureTransfer(const ImageInfo& info,
