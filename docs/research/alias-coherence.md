@@ -199,3 +199,31 @@ This is why the next patch should not simply loop over aliases in
 still fail to identify the actual GPU resource owner and could silently lose
 conflicting GPU writes. The ownership bridge belongs between resource write intent,
 backing interval state, and the existing buffer/image-specific readback machinery.
+
+## First alias-aware synchronization consumer
+
+`RenderContext::SynchronizeGpuBackingForRead` now consumes the same backing
+snapshot when a strict clean read falls back to GPU synchronization:
+
+- It retains the full requested VA range (including any holes) and adds every
+  other alias view returned by the backing query.
+- It completes side readbacks and waits for pending backing publications for
+  each view without holding the mapping/cache/tracker locks.
+- It checks image ownership through every view. A GPU-modified image alias is
+  still a fail-closed result: the existing helper does not yet have a safe
+  generic image-to-backing readback operation.
+- For buffer ownership, it can read back a unique dirty alias through that
+  alias's existing VA-indexed BufferCache entry.
+- If the source VA and another alias are both dirty, or two distinct aliases
+  claim overlapping dirty backing intervals, it refuses to choose a winner.
+  It never resolves conflicting owners by iteration order.
+- It rechecks every view and the backing-map generation after synchronization.
+
+This is a constrained bridge, not yet the central owner manager. It safely
+handles the unambiguous single-buffer-owner case while leaving image owners and
+conflicting writers on the existing fallback. The query snapshot is copied
+before any waits; no mapping lock is held while resource caches or GPU work are
+entered. Cache lookups are allowed on partially GPU-mapped alias ranges, so an
+alias crossing a GPU-map boundary cannot be silently omitted merely because
+the whole view is not mapped.
+
