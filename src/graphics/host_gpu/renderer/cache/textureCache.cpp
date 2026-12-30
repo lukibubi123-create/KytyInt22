@@ -6516,7 +6516,7 @@ bool TextureCache::TouchMeta(uint64_t address, uint32_t slice, bool is_clear) {
 }
 
 bool TextureCache::ScheduleUniqueBackingReadback(std::span<const GuestRange> ranges,
-                                                        ImageId& id, GuestRange& image_range) {
+                                                 ImageId& id, GuestRange& image_range) {
 	id          = {};
 	image_range = {};
 	std::scoped_lock lock {m_lock};
@@ -6537,7 +6537,7 @@ bool TextureCache::ScheduleUniqueBackingReadback(std::span<const GuestRange> ran
 		}
 	}
 	if (owners.empty()) {
-		return true;
+		return false;
 	}
 	// Until image byte ownership is keyed by backing offset, even two non-overlapping
 	// virtual views may refer to overlapping bytes. Do not pick a readback order here.
