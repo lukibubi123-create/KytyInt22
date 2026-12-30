@@ -237,25 +237,6 @@ public:
 		return false;
 	}
 
-	// Marks a claim as in-flight publication. The owner remains authoritative until the
-	// publication completes; readers can wait for timeline_tick without guessing a VA owner.
-	[[nodiscard]] bool BeginPublication(const Owner& owner, uint64_t claim_id,
-	                                    uint64_t timeline_tick) {
-		std::scoped_lock lock {m_mutex};
-		bool found = false;
-		for (auto& entry: m_entries) {
-			if (entry.owner.SameResource(owner) && entry.claim_id == claim_id) {
-				entry.state         = State::Publishing;
-				entry.timeline_tick = timeline_tick;
-				found               = true;
-			}
-		}
-		if (found) {
-			++m_generation;
-		}
-		return found;
-	}
-
 	// Marks the complete claim as in-flight publication. The owner remains authoritative
 	// until the publication completes; readers can wait for timeline_tick without guessing a VA.
 	[[nodiscard]] bool BeginPublication(const Owner& owner, uint64_t claim_id,
