@@ -5006,20 +5006,15 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 	bool handed_off = false;
 	if (!m_backing_ownership.ClaimWithHandoff(
 	        owner, backing_ranges, m_scheduler.CurrentTick(), claim_id,
-	        [this, &handed_off, &alias_ranges, map_generation](
-	            const BackingOwnership::Owner& previous, uint64_t previous_claim, uint64_t tick,
-	            std::span<const BackingOwnership::Entry> entries) {
+	        [this, &handed_off](const BackingOwnership::Owner& previous,
+	                            uint64_t previous_claim, uint64_t tick,
+	                            std::span<const BackingOwnership::Entry> entries) {
 		        handed_off = true;
 		        if (previous.kind == BackingOwnership::ResourceKind::Buffer) {
-			        const bool resolved = m_buffer_cache.ResolveBackingOwner(
-			            previous, previous_claim, tick, entries, true, alias_ranges, map_generation);
-			        if (resolved) {
-				        InvalidateBackingAliasesLocked(alias_ranges);
-			        }
-			        return resolved;
+			        return m_buffer_cache.ResolveBackingOwner(previous, previous_claim, tick,
+			                                                  entries, true);
 		        }
-		        return ResolveImageBackingOwnerLocked(previous, previous_claim, tick, entries,
-		                                               alias_ranges, map_generation);
+		        return ResolveImageBackingOwnerLocked(previous, previous_claim, tick, entries);
 	        }, 8, BackingOwnership::State::Reserved)) {
 		return false;
 	}
