@@ -168,3 +168,34 @@ The even generation identifies a committed mapping-operation boundary. This
 covers Guest backing map/unmap mutations routed through `MapFixed` and `Unmap`;
 new mutation paths must use the same transaction guard. The query still invokes no
 renderer, cache, or tracker callback while holding the backing-table lock.
+
+## Clean-verdict cache and backing-map lifetime
+
+The clean-read verdict table is tagged by `Coherence::Generation()`. Before
+this change, a Guest backing remap advanced only the separate backing-map
+generation. A clean page cached before a remap could therefore remain tagged
+with the current coherence generation even though the set of virtual aliases
+had changed.
+
+The outermost `GuestBackingStore::MappingTransaction` now invalidates the
+clean-verdict/coherence generation around the mapping publication:
+
+- Invalidate before publishing the odd backing-map generation, then invalidate
+  again immediately after it. The pair closes the entry race: a cached clean
+  hit in the interval before the odd generation is retired by the second bump.
+- On transaction completion, publish the even backing-map generation and
+  invalidate once more. A clean verdict computed against the newly committed
+  map in the small publication window is thereby retired too.
+- Nested `MapFixed` operations inside a partial-unmap transaction do not add
+  extra invalidations; only the outer transaction publishes these boundaries.
+
+This is deliberately conservative and uses the existing universe invalidation,
+because the mapping transaction currently does not expose a complete affected
+Guest-VA range set at its boundary. It adds work only to map/unmap transactions,
+not to the read hot path. The alias query still validates its own backing-map
+generation before returning a snapshot.
+
+`TestGuestBackingAliasQuery` now also checks that successful direct map and
+unmap operations advance the clean-verdict generation. The test is added but
+has not been executed in this environment.
+
