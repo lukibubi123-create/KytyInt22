@@ -844,6 +844,26 @@ void TestGuestBackingAliasQuery() {
 		saw_alias |= range.alias_vaddr == base + SceKernelPageSize * 2;
 	}
 	Check(test, saw_source && saw_alias, "source or alias view was omitted");
+
+	std::vector<Memory::GuestBackingInterval> backing_intervals;
+	uint64_t interval_generation = 0;
+	Check(test, Memory::QueryGuestBackingIntervals(base, SceKernelPageSize * 2,
+	                                              &backing_intervals, &interval_generation) &&
+	                backing_intervals.size() == 1 &&
+	                backing_intervals[0].offset == static_cast<uint64_t>(physical) +
+	                                                   SceKernelPageSize &&
+	                backing_intervals[0].size == SceKernelPageSize * 2 &&
+	                interval_generation == generation,
+	      "complete VA translation did not merge adjacent backing intervals");
+	Check(test, Memory::QueryGuestBackingIntervals(base + SceKernelPageSize,
+	                                              SceKernelPageSize, &backing_intervals,
+	                                              &interval_generation) &&
+	                backing_intervals.size() == 1 &&
+	                backing_intervals[0].offset == static_cast<uint64_t>(physical) +
+	                                                   SceKernelPageSize * 2 &&
+	                backing_intervals[0].size == SceKernelPageSize,
+	      "partial source translation returned the wrong backing offset");
+
 	const auto original_generation = generation;
 	const auto clean_generation_before_unmap = Libs::Graphics::CleanVerdict::Generation();
 	CheckOk(test, Memory::KernelMunmap(base + SceKernelPageSize, SceKernelPageSize),
@@ -854,6 +874,13 @@ void TestGuestBackingAliasQuery() {
 	                ranges.size() == 1 && ranges[0].source_vaddr == base &&
 	                ranges[0].alias_vaddr == base,
 	      "query across an unmapped source hole returned stale aliases");
+	Check(test, !Memory::QueryGuestBackingIntervals(base, SceKernelPageSize * 2,
+	                                               &backing_intervals, &interval_generation) &&
+	                interval_generation != 0 && backing_intervals.size() == 1 &&
+	                backing_intervals[0].offset == static_cast<uint64_t>(physical) +
+	                                                   SceKernelPageSize &&
+	                backing_intervals[0].size == SceKernelPageSize,
+	      "stable source hole was treated as complete backing coverage");
 	void* remapped = reinterpret_cast<void*>(base + SceKernelPageSize);
 	CheckOk(test, Memory::KernelMapNamedDirectMemory(&remapped, SceKernelPageSize,
 	                                                SceKernelProtCpuRw, SceKernelMapFixed,
@@ -865,6 +892,14 @@ void TestGuestBackingAliasQuery() {
 	                generation != original_generation &&
 	                generation == Memory::GuestBackingMapGeneration(),
 	      "query did not observe the remapped backing offset and generation");
+	Check(test, Memory::QueryGuestBackingIntervals(base, SceKernelPageSize * 2,
+	                                               &backing_intervals, &interval_generation) &&
+	                backing_intervals.size() == 1 &&
+	                backing_intervals[0].offset == static_cast<uint64_t>(physical) +
+	                                                   SceKernelPageSize &&
+	                backing_intervals[0].size == SceKernelPageSize * 2 &&
+	                interval_generation == generation,
+	      "complete backing translation did not recover after remapping");
 	Check(test, Memory::QueryGuestBackingAliases(base, SceKernelPageSize * 2, &ranges, &generation) &&
 	                ranges.size() == 3,
 	      "split adjacent mappings were not translated independently after remap");
