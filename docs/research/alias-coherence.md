@@ -442,6 +442,10 @@ but coverage and lifecycle validation are still incomplete.
 - A handoff resolves the previous buffer or image owner outside the registry mutex. Readback keeps
   the old claim live in Publishing until the corresponding backing publication has completed.
   Mapping correspondence is revalidated before the claim is retired.
+- Image-to-buffer alias materialization has a separate GPU-to-GPU ownership transfer: after exact
+  image bytes are copied into the destination buffer, the registry atomically moves those intervals
+  from the image SlotId generation to the buffer SlotId generation. Partial source claims are split,
+  so untouched image-owned bytes remain with the image. This is not a Guest-backing publication.
 - Buffer and image cache slots attempt to publish outstanding claims before their SlotVector
   generation is released.
 - CPU read/write faults query the central owner registry before taking the old VA-indexed fallback.
@@ -456,8 +460,9 @@ but coverage and lifecycle validation are still incomplete.
 The registry is not yet authoritative for every producer. In particular, audit and integrate these
 families before describing the normal path as complete:
 
-1. Buffer data producers outside writable descriptor acquisition: FillBuffer, TryWriteDataGpu,
-   CopyBuffer, and image-to-buffer materialization/commit paths.
+1. FillBuffer, TryWriteDataGpu, and CopyBuffer route through ObtainBuffer and its backing claim
+   hook. Image-to-buffer materialization now transfers exact backing ownership after its GPU copy.
+   These call paths still need producer-level integration tests and scheduler-order verification.
 2. Texture producers outside the four hooks above: alias materialization/copy paths, stencil
    associations, helper-generated writes, and any direct image upload/clear paths that can leave
    the Guest backing newer than the registry says.
@@ -503,19 +508,19 @@ families before describing the normal path as complete:
   GPU command lane.
 - Recheck lock order for BufferCache -> TextureCache and TextureCache -> BufferCache paths. In
   particular, resolver callbacks must not reacquire a cache lock already held by the producer.
-- Add tests for producer integration itself. The current ownership unit tests do not prove that the
-  renderer's real producer call sites use the registry correctly.
+- Add tests for producer integration itself, including image-to-buffer partial transfers. The
+  ownership unit tests prove the registry transfer primitive but not the renderer call sites or
+  command scheduling.
 
 ### Next implementation order
 
-1. Close the post-map-transaction alias-watcher refresh gap without blocking a mapping writer on
-   the GPU thread.
-2. Trace the remaining producer families and add exact reservations at their last common
-   pre-command boundary. Do not blanket-claim a whole resource when the actual write is narrower.
-3. Make BDA/address writes participate in the same owner transfer protocol.
-4. Add integration tests for fault -> handoff -> CPU mutation -> next GPU read, plus remap and
-   eviction cases.
-5. Build and run the focused memory/renderer tests, then the full target build. Until those checks
+1. Trace the remaining texture producers (alias materialization/copy, stencil associations, helper
+   writes and direct upload/clear paths) and add exact ownership transitions.
+2. Make BDA/address writes participate in the same owner transfer protocol. The BDA write-set is
+   page-granular, so reserve/transfer in batches rather than once per store.
+3. Add producer-level integration tests for writable bindings, image-to-buffer transfer, BDA,
+   fault -> handoff -> CPU mutation -> next GPU read, remap and eviction.
+4. Build and run the focused memory/renderer tests, then the full target build. Until those checks
    are available, this branch must be treated as unverified.
 
 ### Performance notes
