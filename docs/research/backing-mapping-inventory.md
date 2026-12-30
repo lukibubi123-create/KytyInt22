@@ -106,10 +106,9 @@ The first runtime primitive is now present:
   discovery primitive, not yet a hot-path index. Before frequent normal-path use,
   measure mapping counts and add an interval index only if the measured fanout/cost
   warrants it.
-- The generation identifies a mapping-table snapshot; it is not yet a transaction
-  token for concurrent OS view replacement. Do not use it to authorize GPU coherence
-  fan-out until map/unmap publication ordering is made transactional across both the
-  OS views and `m_maps`.
+- The generation now identifies a committed map/unmap transaction. The query fails
+  fast with generation zero while a mapping transaction is in progress; callers must
+  retry or use the defined fallback rather than treating that as an empty alias set.
 
 A focused test now covers clipped partial overlap, unrelated backing intervals,
 source holes, remapping to an overlapping backing offset, split adjacent source
