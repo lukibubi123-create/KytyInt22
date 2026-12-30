@@ -331,9 +331,9 @@ bool RenderContext::SynchronizeGpuBackingForRead(uint64_t vaddr, uint64_t size) 
 	// Side readbacks are published by their faulting guest thread; finish any overlapping one
 	// here (already submitted, so this never waits for the current recording).
 	for (const auto& view: views) {
-		if (!IsMapped(view.address, view.size)) {
-			continue;
-		}
+		// Cache queries are safe for ranges that are only partly GPU-mapped; they simply
+		// report the registered portions. Requiring full IsMapped() coverage here would
+		// miss an owner when an alias view crosses a GPU-map boundary.
 		m_buffer_cache.CompleteSideReadbacks(view.address, view.size);
 		if (const auto tick = m_buffer_cache.PendingBackingPublicationTick(view.address, view.size)) {
 			m_command_scheduler.Wait(*tick);
@@ -345,8 +345,7 @@ bool RenderContext::SynchronizeGpuBackingForRead(uint64_t vaddr, uint64_t size) 
 	// report success when the image is registered through a different VA; the normal image
 	// writeback path remains the fallback until image owners join the backing-owner model.
 	for (const auto& view: views) {
-		if (IsMapped(view.address, view.size) &&
-		    m_texture_cache.IsRegionGpuModified(view.address, view.size)) {
+		if (m_texture_cache.IsRegionGpuModified(view.address, view.size)) {
 			return false;
 		}
 	}
@@ -354,8 +353,7 @@ bool RenderContext::SynchronizeGpuBackingForRead(uint64_t vaddr, uint64_t size) 
 	const bool source_dirty = m_buffer_cache.HasGpuDirtyBytes(vaddr, size);
 	std::vector<const View*> dirty_aliases;
 	for (const auto& view: views) {
-		if (!view.has_backing || !IsMapped(view.address, view.size) ||
-		    !m_buffer_cache.HasGpuDirtyBytes(view.address, view.size)) {
+		if (!view.has_backing || !m_buffer_cache.HasGpuDirtyBytes(view.address, view.size)) {
 			continue;
 		}
 		// Two independently dirty VA owners of the same backing bytes have no defined
@@ -392,10 +390,9 @@ bool RenderContext::SynchronizeGpuBackingForRead(uint64_t vaddr, uint64_t size) 
 	// A publication may already have finished since the failed strict read. Every backing view
 	// must now be clean, and the same alias snapshot must still describe the mapping.
 	for (const auto& view: views) {
-		if (IsMapped(view.address, view.size) &&
-		    (m_buffer_cache.HasGpuDirtyBytes(view.address, view.size) ||
-		     m_texture_cache.IsRegionGpuModified(view.address, view.size) ||
-		     m_buffer_cache.HasPendingBackingPublication(view.address, view.size))) {
+		if (m_buffer_cache.HasGpuDirtyBytes(view.address, view.size) ||
+		    m_texture_cache.IsRegionGpuModified(view.address, view.size) ||
+		    m_buffer_cache.HasPendingBackingPublication(view.address, view.size)) {
 			return false;
 		}
 	}
