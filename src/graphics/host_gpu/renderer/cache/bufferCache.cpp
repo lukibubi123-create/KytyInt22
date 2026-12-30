@@ -1259,6 +1259,9 @@ void BufferCache::DeleteBuffer(BufferId id) {
 		const auto& buffer = m_slot_buffers[id];
 		CompleteSideReadbacks(buffer.CpuAddress(), buffer.Size());
 	}
+	// Retire the exact SlotVector generation before unregistering or deferring its storage erase.
+	EXIT_IF(!m_backing_ownership.ReleaseResource(
+	    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, id)));
 	Unregister(id);
 	if (m_scheduler.Active()) {
 		m_scheduler.DeferOperation([this, id] { m_slot_buffers.erase(id); });
@@ -5381,6 +5384,8 @@ void BufferCache::RunGarbageCollector() {
 			EXIT("BufferCache: garbage collection retained GPU ownership\n");
 		}
 		m_memory_tracker.UntrackMemory(buffer.CpuAddress(), buffer.Size());
+		EXIT_IF(!m_backing_ownership.ReleaseResource(
+		    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, id)));
 		Unregister(id);
 		m_slot_buffers.erase(id);
 	}
