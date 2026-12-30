@@ -4625,7 +4625,10 @@ vk::ImageView TextureCache::FindTexture(ImageId id, const ImageDesc& desc) {
 		case BindingType::Texture: break;
 		case BindingType::Storage:
 			if (!image.info.data.Empty()) {
+				uint64_t backing_claim = 0;
+				EXIT_IF(!ClaimImageBackingWrite(id, image, WriteClaim {}, backing_claim));
 				CommitGpuWrite(image);
+				ActivateImageBackingWrite(id, backing_claim);
 			}
 			TrackImageDownload(id, image);
 			break;
@@ -4673,7 +4676,10 @@ vk::ImageView TextureCache::FindRenderTarget(ImageId id, const ImageDesc& desc,
 			Profiler::CountFrameEvent(Profiler::FrameEvent::AliasBytesBoundedClaims);
 		}
 	}
+	uint64_t backing_claim = 0;
+	EXIT_IF(!ClaimImageBackingWrite(id, image, claim, backing_claim));
 	CommitGpuWrite(image, claim);
+	ActivateImageBackingWrite(id, backing_claim);
 	TrackImageDownload(id, image);
 	return image.FindView(desc.view_info);
 }
@@ -4724,7 +4730,10 @@ vk::ImageView TextureCache::FindDepthTarget(ImageId id, const ImageDesc& desc) {
 		}
 	}
 	RefreshImage(id, RefreshIntent::Write);
+	uint64_t backing_claim = 0;
+	EXIT_IF(!ClaimImageBackingWrite(id, image, WriteClaim {}, backing_claim));
 	CommitGpuWrite(image);
+	ActivateImageBackingWrite(id, backing_claim);
 	if (desc.info.HasStencil()) {
 		RefreshImage(AssociateStencil(id, desc.info.stencil), RefreshIntent::Write);
 	}
@@ -4740,7 +4749,10 @@ void TextureCache::MarkGpuWritten(ImageId id) {
 	// Before the caller records its write: levels it does not write must hold guest data.
 	RequireFullResidency(id);
 	TrackImage(id);
+	uint64_t backing_claim = 0;
+	EXIT_IF(!ClaimImageBackingWrite(id, image, WriteClaim {}, backing_claim));
 	CommitGpuWrite(image);
+	ActivateImageBackingWrite(id, backing_claim);
 	if (image.info.HasStencil()) {
 		const auto stencil_id = AssociateStencil(id, image.info.stencil);
 		TrackImage(stencil_id);
