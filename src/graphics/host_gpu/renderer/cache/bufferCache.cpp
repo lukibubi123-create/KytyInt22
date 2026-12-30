@@ -6992,7 +6992,29 @@ uint32_t BufferCache::ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> s
 	RangeSet refused;
 	dwords.ForEach([&](uint64_t start, uint64_t end) {
 		const auto bytes = end - start;
-		if (HasGpuDirtyBytes(start, bytes) || HasPendingBackingPublication(start, bytes) ||
+		// The store log writes backing directly, so VA-local dirty checks are insufficient:
+		// another Guest VA may expose the same backing bytes through a live buffer/image claim.
+		bool has_backing_owner = false;
+		std::vector<Libs::LibKernel::Memory::GuestBackingInterval> backing;
+		uint64_t map_generation = 0;
+		(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+		    start, bytes, &backing, &map_generation);
+		if (map_generation == 0) {
+			has_backing_owner = true; // Mapping transaction: fail closed for direct backing writes.
+		} else {
+			for (const auto& interval: backing) {
+				std::vector<BackingOwnership::Entry> owners;
+				uint64_t ownership_generation = 0;
+				if (!m_backing_ownership.Query({interval.offset, interval.size}, owners,
+				                               ownership_generation) ||
+				    !owners.empty()) {
+					has_backing_owner = true;
+					break;
+				}
+			}
+		}
+		if (has_backing_owner || HasGpuDirtyBytes(start, bytes) ||
+		    HasPendingBackingPublication(start, bytes) ||
 		    m_texture_cache.IsRegionGpuModified(start, bytes)) {
 			refused.Add(start, bytes);
 			return;
