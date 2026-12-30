@@ -443,9 +443,10 @@ but coverage and lifecycle validation are still incomplete.
   the old claim live in Publishing until the corresponding backing publication has completed.
   Mapping correspondence is revalidated before the claim is retired.
 - Once a buffer or image owner is published to Guest backing, every alias view is marked
-  CPU-dirty in the buffer tracker (after its GPU-dirty state is released). This forces any other
-  cached buffer representation of the same backing bytes to upload the newly-published common copy
-  before its next GPU use; clearing only the old owner's GPU-dirty bit was insufficient.
+  CPU-dirty in the buffer tracker (after its GPU-dirty state is released), and overlapping cached
+  image views are marked CPU-dirty with only the published byte ranges disowned. This forces other
+  buffer and image representations to refresh from the common backing copy before their next GPU
+  use; clearing only the old owner's GPU-dirty bit was insufficient.
 - Image-to-buffer alias materialization has a separate GPU-to-GPU ownership transfer: the
   backing interval and alias-view snapshot is taken before the copy is recorded, then after exact
   image bytes are copied into the destination buffer the registry atomically moves those intervals
