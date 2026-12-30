@@ -215,26 +215,48 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 	MemoryStats::Count(access == PageFaultAccess::Write ? MemoryStats::Counter::WriteFaults
 	                                                    : MemoryStats::Counter::ReadFaults);
 	bool backing_owner_resolved = false;
-	const auto backing_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
-	// The rollback switch must bypass the command-lane handoff itself, not only make the
-	// GPU-thread resolver a no-op; otherwise every CPU fault still pays SendCommandSync.
-	if (BackingCoherenceEnabled() && (backing_generation & 1u) == 0) {
-		const auto page = Common::AlignDown(fault_vaddr, TRACKER_PAGE_SIZE);
-		const auto resolve = [&] {
-			return m_buffer_cache.ResolveBackingForRead(page, TRACKER_PAGE_SIZE,
-			                                             &backing_owner_resolved);
-		};
-		bool resolved = false;
-		if (GuestGpu::IsGpuThread()) {
-			resolved = resolve();
-		} else if (m_gpu != nullptr && !m_gpu->IsStopping()) {
-			m_gpu->SendCommandSync([&] { resolved = resolve(); });
-		} else {
-			// Shutdown has stopped the command lane; retain the established fault fallback.
-			resolved = true;
-		}
-		if (!resolved) {
-			return false;
+	if (BackingCoherenceEnabled()) {
+		const bool gpu_thread = GuestGpu::IsGpuThread();
+		for (;;) {
+			const auto generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+			if (generation == 0 || (generation & 1u) != 0) {
+				// A mapping writer may be waiting for this command lane. Never wait here on
+				// the GPU thread; a guest fault can yield so the writer can drain and commit.
+				if (gpu_thread) {
+					break;
+				}
+				std::this_thread::yield();
+				continue;
+			}
+			const auto page = Common::AlignDown(fault_vaddr, TRACKER_PAGE_SIZE);
+			bool busy = false;
+			bool resolved = false;
+			const auto resolve = [&] {
+				return m_buffer_cache.ResolveBackingForRead(page, TRACKER_PAGE_SIZE,
+				                                             &backing_owner_resolved, &busy);
+			};
+			if (gpu_thread) {
+				resolved = resolve();
+			} else if (m_gpu != nullptr && !m_gpu->IsStopping()) {
+				m_gpu->SendCommandSync([&] { resolved = resolve(); });
+			} else {
+				// Shutdown has stopped the command lane; retain the established fault fallback.
+				resolved = true;
+			}
+			if (resolved && !busy) {
+				break;
+			}
+			if (!busy) {
+				return false;
+			}
+			if (gpu_thread) {
+				// Let the current GPU command finish. The mapping writer can then drain it;
+				// blocking or spinning here would deadlock that writer against this lane.
+				break;
+			}
+			// The synchronous callback has returned, so the GPU lane is free for the mapping
+			// transaction. Retry only from this guest thread after it can observe a stable map.
+			std::this_thread::yield();
 		}
 	}
 	if (access == PageFaultAccess::Write) {
