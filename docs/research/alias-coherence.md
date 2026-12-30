@@ -592,3 +592,91 @@ families before describing the normal path as complete:
   likely next steps if profiling shows registry scans or map queries are material.
 - Never call Vulkan memory-budget queries, wait for the GPU, or invoke cache callbacks while
   holding the backing-map or ownership-registry mutex.
+
+
+## BDA batch ownership handoff design (2026-12-30)
+
+The current BDA settle path is still outside the authoritative backing registry.
+`PrepareBdaWrites` runs before the dispatch, but only prepares the legacy fault/write
+log and preserves overlapping GPU-modified images. `SettleBdaWrites` waits for the
+dispatch, collects the written-page bitmap (or conservatively selects every cache
+buffer on bitmap overflow), and then calls `SettleBdaWrittenRange`. That function
+uses the legacy VA tracker and marks the buffer GPU-modified after the write. It does
+not reserve or activate a backing claim. Adding `ClaimBackingWrite` at that late
+point is incorrect: its handoff resolver may publish the previous owner's stale bytes
+over the BDA dispatch result.
+
+### Required protocol
+
+BDA needs a batch reservation whose lifetime spans the dispatch:
+
+1. Before recording the dispatch, enumerate the BDA-addressable cache-buffer pages
+   and snapshot their backing intervals, alias views, buffer SlotId generations and
+   mapping generation. The reservation granularity may be the BDA page (16 KiB),
+   because the hardware write bitmap reports pages, not byte ranges.
+2. Resolve every conflicting backing owner before the dispatch can execute. Use the
+   normal owner resolver and its lock-free callback discipline. A failed or unstable
+   reservation must prevent the BDA-writing dispatch from being recorded, or route
+   through an explicit legacy fallback that cannot overwrite a live owner.
+3. Publish a distinct pending-BDA state and protect every alias view before dispatch.
+   A CPU write fault arriving while the dispatch is pending must wait/retry behind the
+   GPU command lane; it must not treat a pending reservation as either clean backing
+   or a completed GPU publication. The existing generic Reserved state is not enough
+   unless the fault resolver explicitly recognizes and defers this batch state.
+4. After the dispatch has completed, collect the written-page bitmap. For each batch
+   reservation, promote only the actually written page intervals to GPU ownership and
+   cancel the untouched intervals. Bitmap overflow promotes every candidate page.
+   Partial activation/cancellation must preserve exact backing-to-Guest-VA correspondence
+   and must be atomic for the batch.
+5. Apply the existing buffer content revision, dirty-range, image invalidation and
+   alias CPU-dirty publication effects only to the promoted intervals. Keep each active
+   claim until its normal backing publication completes.
+6. Retire the batch token only after all promoted claims are active and all untouched
+   reservations are cancelled. On any failure, retain a fail-closed pending state or
+   perform a proven rollback; never silently drop a reservation while the dispatch may
+   still have written.
+
+The store-log path for addresses without a cache buffer remains a separate direct-backing
+producer. Its pre-write conflict checks must eventually query the central owner registry
+by backing interval as well as the legacy VA tracker; otherwise an alias owner registered
+through another VA can be missed. The store log's dword masks and ordering must remain
+intact when those checks are added.
+
+### Implementation prerequisites
+
+- Add batch-aware partial transitions to `BackingOwnership`: activate selected
+  subranges of a Reserved claim and cancel the complementary subranges, preserving
+  claim IDs and Guest VA correspondence on every fragment. The operations must reject
+  incomplete coverage, unexpected states and stale batch generations.
+- Add a pending-BDA resolver contract so CPU faults cannot fall through to ordinary
+  readback while the dispatch is in flight. It must not synchronously make the mapping
+  writer wait for the GPU thread.
+- Split backing-claim preparation from alias tracker protection in `BufferCache`.
+  The ordinary `ClaimBackingWrite` helper currently protects aliases immediately; that
+  side effect cannot be applied to unused BDA pages unless the matching tracker state
+  is later removed safely.
+- Keep cache locks out of owner handoff callbacks. In particular, collect candidate
+  BufferIds and image-overlap work under their respective locks, release them, then
+  resolve/prepare the batch.
+- Tie every reservation to the exact BufferId generation and backing-map snapshot.
+  Resource eviction, remap/unmap, dispatch failure and shutdown must either drain or
+  cancel the batch before the resource generation can be retired.
+
+### Required tests before enabling the path
+
+- A previous image owner is published before a BDA dispatch, and its bytes are not
+  published again over the BDA result afterward.
+- A previous buffer owner is handed off before dispatch; same-resource prior claims
+  remain ordered on the command timeline.
+- A CPU write through a second alias while the BDA dispatch is pending cannot pass
+  the pending reservation or deadlock the GPU command lane.
+- Written and untouched pages in one reservation split correctly; partial aliases
+  retain the correct Guest VA correspondence.
+- Bitmap overflow promotes every candidate page; dropped store-log entries do not
+  alter cache-buffer ownership.
+- Dispatch cancellation/failure, mapping-generation changes, cache eviction and
+  slot-generation reuse cannot leave orphaned Reserved claims.
+- The resulting bytes and registry/tracker state agree across BDA write -> alias CPU
+  read/write -> next buffer/image GPU use.
+
+This section is a design checkpoint only. No BDA runtime behavior is changed by it.
