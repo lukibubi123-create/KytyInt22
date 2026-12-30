@@ -69,6 +69,13 @@ namespace {
 
 Live::Switch g_cpu_copy_page_skip("KYTY_CPU_COPY_PAGE_SKIP", Live::ParseDefaultOff);
 Live::Switch g_shader_write_retick("KYTY_SHADER_WRITE_RETICK", Live::ParseDefaultOff);
+// ReadMemoryDrain can be called by ResolveBackingOwner itself. Suppress the outer owner lookup
+// during that exact nested readback; the current claim is already Publishing and must not recurse.
+thread_local uint32_t g_backing_owner_resolution_depth = 0;
+struct BackingOwnerResolutionScope {
+	BackingOwnerResolutionScope() { ++g_backing_owner_resolution_depth; }
+	~BackingOwnerResolutionScope() { --g_backing_owner_resolution_depth; }
+};
 
 constexpr uint64_t MiB           = 1024 * 1024;
 constexpr uint64_t GdsBufferSize = 64 * 1024;
@@ -4011,6 +4018,7 @@ bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint
 	if (!GuestGpu::IsGpuThread() || !owner.Valid() || claim_id == 0 || entries.empty()) {
 		return false;
 	}
+	const BackingOwnerResolutionScope resolution_scope;
 	std::vector<GuestRange> guest_ranges;
 	guest_ranges.reserve(entries.size());
 	const auto validate_mapping = [&] {
