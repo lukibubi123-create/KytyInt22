@@ -17,7 +17,7 @@ namespace Libs::Graphics {
 class BackingOwnership {
 public:
 	enum class ResourceKind : uint8_t { Buffer, Image };
-	enum class State : uint8_t { GpuOwned, Publishing };
+	enum class State : uint8_t { Reserved, GpuOwned, Publishing };
 
 	struct Interval {
 		uint64_t offset = 0;
@@ -82,7 +82,8 @@ public:
 	// cannot retire a newer GPU write. A false return must prevent the caller from committing
 	// the GPU write: otherwise the registry would retain a false single-owner view.
 	[[nodiscard]] bool Claim(const Owner& owner, std::span<const ClaimRange> ranges,
-	                         uint64_t timeline_tick, uint64_t& claim_id) {
+	                         uint64_t timeline_tick, uint64_t& claim_id,
+	                         State initial_state = State::GpuOwned) {
 		claim_id = 0;
 		if (!owner.Valid()) {
 			return false;
@@ -98,7 +99,7 @@ public:
 		for (const auto& current: m_entries) {
 			for (const auto& range: normalized) {
 				if (Overlaps(current.range, range.range) &&
-				    (!current.owner.SameResource(owner) || current.state == State::Publishing)) {
+				    (!current.owner.SameResource(owner) || current.state != State::GpuOwned)) {
 					// Even the same resource cannot start a newer overlapping write while an
 					// older publication is in flight: its worker could otherwise publish stale bytes.
 					return false;
@@ -140,7 +141,7 @@ public:
 		}
 		for (const auto& range: normalized) {
 			retained.push_back({range.range, owner, range.guest_address, next_claim,
-			                    timeline_tick, State::GpuOwned});
+			                    timeline_tick, initial_state});
 		}
 		m_entries = std::move(retained);
 		SortAndMerge();
@@ -158,7 +159,8 @@ public:
 	template <typename Resolver>
 	[[nodiscard]] bool ClaimWithHandoff(const Owner& owner, std::span<const ClaimRange> ranges,
 	                                    uint64_t timeline_tick, uint64_t& claim_id,
-	                                    Resolver&& resolver, uint32_t max_retries = 8) {
+	                                    Resolver&& resolver, uint32_t max_retries = 8,
+	                                    State initial_state = State::GpuOwned) {
 		claim_id = 0;
 		if (!owner.Valid()) {
 			return false;
@@ -205,7 +207,7 @@ public:
 				if (!IsCurrent(snapshot_generation)) {
 					continue;
 				}
-				return Claim(owner, normalized, timeline_tick, claim_id);
+				return Claim(owner, normalized, timeline_tick, claim_id, initial_state);
 			}
 			// A claim may have been split into multiple fragments. Invoke the resolver once
 			// per (resource generation, claim id), passing all its fragments together.
@@ -238,6 +240,35 @@ public:
 		return false;
 	}
 
+	// Activates a producer reservation after its destination buffer/tracker state has been
+	// prepared. CPU faults encountering Reserved claims must not treat them as published data.
+	[[nodiscard]] bool ActivateClaim(const Owner& owner, uint64_t claim_id, uint64_t timeline_tick) {
+		if (!owner.Valid() || claim_id == 0) {
+			return false;
+		}
+		std::scoped_lock lock {m_mutex};
+		bool found = false;
+		for (const auto& entry: m_entries) {
+			if (entry.owner.SameResource(owner) && entry.claim_id == claim_id) {
+				if (entry.state != State::Reserved) {
+					return false;
+				}
+				found = true;
+			}
+		}
+		if (!found) {
+			return false;
+		}
+		for (auto& entry: m_entries) {
+			if (entry.owner.SameResource(owner) && entry.claim_id == claim_id) {
+				entry.state = State::GpuOwned;
+				entry.timeline_tick = timeline_tick;
+			}
+		}
+		++m_generation;
+		return true;
+	}
+
 	// Marks the complete claim as in-flight publication. The owner remains authoritative
 	// until the publication completes; readers can wait for timeline_tick without guessing a VA.
 	[[nodiscard]] bool BeginPublication(const Owner& owner, uint64_t claim_id,
@@ -246,7 +277,7 @@ public:
 		bool found = false;
 		for (const auto& entry: m_entries) {
 			if (entry.owner.SameResource(owner) && entry.claim_id == claim_id) {
-				if (entry.state != State::GpuOwned) {
+				if (entry.state != State::Reserved) {
 					return false;
 				}
 				found = true;
