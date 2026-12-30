@@ -4217,7 +4217,7 @@ bool BufferCache::ClaimBackingWrite(
 			}
 			if (covered != range.range.size) {
 				cancel_reservation();
-				return true;
+				return false;
 			}
 			std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
 			uint64_t alias_generation = 0;
@@ -4242,7 +4242,7 @@ bool BufferCache::ClaimBackingWrite(
 		}
 		if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != current_generation) {
 			cancel_reservation();
-			return true;
+			return false;
 		}
 		alias_views = std::move(refreshed_views);
 		alias_ranges = std::move(refreshed_ranges);
