@@ -469,6 +469,14 @@ private:
 	                   uint64_t destination_capacity);
 	void CommitGpuWrite(Image& image);
 	void CommitGpuWrite(Image& image, const WriteClaim& claim);
+	// Reserve backing ownership for the exact bytes a texture producer can write. Called
+	// under m_lock before its GPU commands are recorded; activation follows CommitGpuWrite.
+	[[nodiscard]] bool ClaimImageBackingWrite(ImageId id, Image& image, const WriteClaim& claim,
+	                                          uint64_t& claim_id);
+	void ActivateImageBackingWrite(ImageId id, uint64_t claim_id);
+	[[nodiscard]] bool ResolveImageBackingOwnerLocked(
+	    const BackingOwnership::Owner& owner, uint64_t claim_id, uint64_t timeline_tick,
+	    std::span<const BackingOwnership::Entry> entries);
 	// Caller holds m_lock. Volume layer ranges select depth slices.
 	// Returns false, after reporting once per signature, when `id` cannot take the clear (a depth
 	// image for a colour range, a stencil plane record, a level or layer range beyond the image):
