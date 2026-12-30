@@ -121,6 +121,8 @@ RenderContext::RenderContext(GraphicContext& graphics)
       m_texture_cache(graphics, m_command_scheduler, m_page_manager, m_buffer_cache, m_backing_ownership),
       m_occlusion_counter(*this), m_lod_stats(*this) {
 	EXIT_NOT_IMPLEMENTED(!Common::Thread::IsMainThread());
+	EXIT_IF(&m_buffer_cache.GetBackingOwnership() != &m_backing_ownership ||
+	        &m_texture_cache.GetBackingOwnership() != &m_backing_ownership);
 	// What guest write tracking costs on this PC (faultCost.h), measured before the GPU caches
 	// take their first fault.
 	FaultCost::SetThreadDescriber([](char* name, uint64_t size) -> int {
