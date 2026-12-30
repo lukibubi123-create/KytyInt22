@@ -553,8 +553,11 @@ public:
 		// The index is derived from m_maps and tagged with the same even generation. Holding
 		// m_mutex shared prevents mutation while it is rebuilt or queried; the separate mutex
 		// only serializes first-use rebuilds between concurrent readers.
-		std::lock_guard index_lock(m_backing_index_mutex);
+		std::shared_lock index_lock(m_backing_index_mutex);
 		if (m_backing_index_generation != snapshot_generation) {
+			index_lock.unlock();
+			std::unique_lock rebuild_lock(m_backing_index_mutex);
+			if (m_backing_index_generation != snapshot_generation) {
 			m_backing_index.clear();
 			m_backing_index.reserve(m_maps.size());
 			for (const auto& [_, entry]: m_maps) {
@@ -582,6 +585,9 @@ public:
 				    std::max(m_backing_index_max_end[i * 2], m_backing_index_max_end[i * 2 + 1]);
 			}
 			m_backing_index_generation = snapshot_generation;
+			}
+			rebuild_lock.unlock();
+			index_lock.lock();
 		}
 		auto current = vaddr;
 		while (current < end) {
@@ -1333,7 +1339,7 @@ private:
 	std::shared_mutex            m_mutex;
 	std::map<uint64_t, MapEntry> m_maps;
 	// Backing-offset interval index, lazily rebuilt once per committed map generation.
-	mutable std::mutex m_backing_index_mutex;
+	mutable std::shared_mutex m_backing_index_mutex;
 	mutable uint64_t m_backing_index_generation = 0;
 	mutable size_t m_backing_index_tree_base = 1;
 	mutable std::vector<BackingIndexEntry> m_backing_index;
