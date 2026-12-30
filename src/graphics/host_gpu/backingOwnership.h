@@ -345,6 +345,15 @@ public:
 		return true;
 	}
 
+	// Activates only the selected backing intervals of a producer reservation. The
+	// operation is atomic: every requested byte must still belong to this exact Reserved
+	// claim, and unselected fragments retain their original claim id and Guest VA mapping.
+	[[nodiscard]] bool ActivateClaim(const Owner& owner, uint64_t claim_id,
+	                                 std::span<const Interval> ranges, uint64_t timeline_tick) {
+		return TransformPublication(owner, claim_id, ranges, State::Reserved,
+		                            State::GpuOwned, timeline_tick, false);
+	}
+
 	// Marks the complete claim as in-flight publication. The owner remains authoritative
 	// until the publication completes; readers can wait for timeline_tick without guessing a VA.
 	[[nodiscard]] bool BeginPublication(const Owner& owner, uint64_t claim_id,
@@ -468,6 +477,14 @@ public:
 		});
 		++m_generation;
 		return true;
+	}
+
+	// Cancels only selected intervals of an unsubmitted reservation. Remaining Reserved
+	// fragments keep their exact claim identity and Guest VA correspondence.
+	[[nodiscard]] bool CancelClaim(const Owner& owner, uint64_t claim_id,
+	                               std::span<const Interval> ranges) {
+		return TransformPublication(owner, claim_id, ranges, State::Reserved,
+		                            State::Reserved, 0, true);
 	}
 
 	// Permanently retires this exact slot generation. Retirement is atomic with Claim:
