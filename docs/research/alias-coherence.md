@@ -609,15 +609,12 @@ The new registry transition unit test is registered in CMake/CTest. A runtime bu
 
 ## BDA batch ownership handoff design (2026-12-30)
 
-The current BDA settle path is still outside the authoritative backing registry.
-`PrepareBdaWrites` runs before the dispatch, but only prepares the legacy fault/write
-log and preserves overlapping GPU-modified images. `SettleBdaWrites` waits for the
-dispatch, collects the written-page bitmap (or conservatively selects every cache
-buffer on bitmap overflow), and then calls `SettleBdaWrittenRange`. That function
-uses the legacy VA tracker and marks the buffer GPU-modified after the write. It does
-not reserve or activate a backing claim. Adding `ClaimBackingWrite` at that late
-point is incorrect: its handoff resolver may publish the previous owner's stale bytes
-over the BDA dispatch result.
+This section records the original design gap before the runtime follow-up below.
+The BDA path initially settled only through the legacy VA tracker; the later
+implementation now reserves unambiguous candidates and uses a saved alias snapshot
+plus exact post-dispatch producer claims for ambiguous candidates. The original
+protocol rationale remains useful, but the current behavior and remaining limits
+are summarized in the Runtime follow-up section at the end of this document.
 
 ### Required protocol
 
