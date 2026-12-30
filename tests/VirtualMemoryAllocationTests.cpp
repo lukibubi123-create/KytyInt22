@@ -808,6 +808,10 @@ void TestGuestBackingAliasQuery() {
 	Check(test, Memory::QueryGuestBackingAliases(base + SceKernelPageSize, SceKernelPageSize,
 	                                            &ranges, &generation) && ranges.size() == 2,
 	      "query did not observe the remapped backing offset");
+	const auto before_remap_generation = generation;
+	Check(test, Memory::QueryGuestBackingAliases(base, SceKernelPageSize * 2, &ranges, &generation) &&
+	                ranges.size() == 3 && generation != before_remap_generation,
+	      "split adjacent mappings were not translated independently after remap");
 	CheckOk(test, Memory::KernelMunmap(base, SceKernelPageSize), "KernelMunmap(source first page)");
 	CheckOk(test, Memory::KernelMunmap(base + SceKernelPageSize, SceKernelPageSize),
 	        "KernelMunmap(source remapped page)");
