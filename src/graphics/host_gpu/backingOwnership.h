@@ -277,7 +277,7 @@ public:
 		bool found = false;
 		for (const auto& entry: m_entries) {
 			if (entry.owner.SameResource(owner) && entry.claim_id == claim_id) {
-				if (entry.state != State::Reserved) {
+				if (entry.state != State::GpuOwned) {
 					return false;
 				}
 				found = true;
@@ -378,7 +378,7 @@ public:
 		bool found = false;
 		for (const auto& entry: m_entries) {
 			if (entry.owner.SameResource(owner) && entry.claim_id == claim_id) {
-				if (entry.state != State::GpuOwned) {
+				if (entry.state != State::Reserved) {
 					return false;
 				}
 				found = true;
