@@ -354,3 +354,36 @@ The ownership unit test covers two disjoint backing intervals mapped at unrelate
 VAs and verifies that a clipped query preserves each mapping independently. This is
 metadata groundwork only; no producer is allowed to ignore a rejected claim, and the
 runtime caches still do not submit claims.
+
+
+### Producer-path audit before runtime claims
+
+The buffer producer audit confirms that a single hook in `ObtainWrittenBuffer` would be incomplete:
+
+- `ObtainBufferNow(..., is_written=true)` is the whole-range writable-binding path.
+- `ObtainWrittenBufferNow` is the narrowed writable-binding path. It registers each proven written subrange after synchronizing the binding.
+- `ObtainWrittenEpoch` has a memoized hit path (`ApplyWrittenEpochHit`) that deliberately skips synchronization and image-overlap work when its recorded tracker signature proves those effects are unchanged. Any backing-owner integration must either include the backing-owner generation in that proof or disable the hit while backing ownership can change; adding claims only to the full path would silently miss writes on memo hits.
+- `FillBuffer` may perform a direct CPU fill when no GPU-dirty bytes exist, or a GPU buffer fill after obtaining a writable destination.
+- `TryWriteDataGpu` records a transfer update for ranges already GPU-dirty or awaiting backing publication.
+- `CopyBuffer` and image-byte materialization/commit are additional transfer producers; they must be traced to the exact point where destination bytes become authoritative.
+- BDA shader stores are a separate producer family. They are collected/settled through the BDA fault/write-log machinery and cannot be inferred from descriptor binding claims.
+
+The texture audit confirms that `CommitGpuWrite` is a common image ownership transition, but not every call means the entire image was written. `WriteClaim` can carry exact byte ranges and a rectangle; `AliasBytesEnabled` maintains per-byte ownership, while the whole-image path has different semantics. The registry producer must therefore translate the actual claimed byte ranges, not blindly claim `image.info.data` for every call. Stencil associations and helper/copy paths also call the common commit routine and need their own stable image identity.
+
+Both cache IDs are `Common::SlotId` values (index plus generation). The backing owner key must use both fields: index alone is unsafe after slot reuse. The Guest VA is not part of resource identity; it is retained per claimed interval as the readback view. A resource's cache lifetime must not end while its owner claims remain.
+
+#### Required transition ordering
+
+The current producer hooks run at different semantic points. In particular, buffer synchronization and image alias-byte disowning can themselves transfer or invalidate ownership. The central claim must not be published before those operations finish, nor may the actual GPU write be recorded before the prior backing owner has been resolved.
+
+For every producer, the implementation must establish this sequence:
+
+1. Determine the exact destination backing intervals and retain their source VA correspondence plus the Guest backing-map generation.
+2. Snapshot overlapping central owners and release all registry/cache/mapping locks.
+3. Resolve each previous owner through its concrete BufferId/ImageId and exact Guest VA range; wait for its publication without holding cache or mapping locks.
+4. Revalidate both owner-registry and Guest backing-map generations. If either changed, restart or take the explicit safe fallback; never continue with a stale snapshot.
+5. Establish the new claim before recording the GPU write. A rejected claim must stop that write from being recorded.
+6. Retire only that exact claim after its backing publication has completed.
+7. Prevent cache eviction/slot reuse while a claim is live.
+
+The initial integration must account for the written-epoch memo, Fill/WRITE_DATA/copy paths, image partial-byte claims, stencil associations, and BDA stores. Until those producers and their bypasses are covered, the registry remains metadata-only and must not be advertised as the runtime source of truth.
