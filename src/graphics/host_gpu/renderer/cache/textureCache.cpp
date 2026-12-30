@@ -1154,12 +1154,12 @@ void TextureCache::DeleteImage(ImageId id) {
 			}
 		}
 	}
+	// Resolve all shared backing claims while the image slot and its mapping are still live.
+	EXIT_IF(!RetireImageBackingOwnerLocked(
+	    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image, id)));
 	if (image->IsGpuModified()) {
 		EXIT("TextureCache: deleting a GPU-modified image without resolving its contents\n");
 	}
-	// Retire the exact SlotVector generation before unregistering or deferring its storage erase.
-	EXIT_IF(!m_backing_ownership.ReleaseResource(
-	    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image, id)));
 	m_download_images.erase(id);
 	if (image->info.HasMetadata()) {
 		const auto metadata = m_surface_metas.find(image->info.metadata.range.address);
@@ -5066,6 +5066,32 @@ bool TextureCache::ResolveImageBackingOwnerLocked(
 	}
 	rollback.committed = true;
 	return true;
+}
+
+bool TextureCache::RetireImageBackingOwnerLocked(const BackingOwnership::Owner& owner) {
+	for (uint32_t attempt = 0; attempt < 4096; ++attempt) {
+		std::vector<BackingOwnership::Entry> snapshot;
+		uint64_t generation = 0;
+		if (!m_backing_ownership.QueryOwner(owner, snapshot, generation)) {
+			return false;
+		}
+		if (snapshot.empty()) {
+			return m_backing_ownership.ReleaseResource(owner);
+		}
+		const auto claim_id = snapshot.front().claim_id;
+		std::vector<BackingOwnership::Entry> claim;
+		for (const auto& entry: snapshot) {
+			if (entry.claim_id == claim_id) {
+				claim.push_back(entry);
+			}
+		}
+		if (claim.empty() ||
+		    !ResolveImageBackingOwnerLocked(owner, claim_id, snapshot.front().timeline_tick, claim)) {
+			return false;
+		}
+		(void)generation;
+	}
+	return false;
 }
 
 void TextureCache::CommitGpuWrite(Image& image) {
