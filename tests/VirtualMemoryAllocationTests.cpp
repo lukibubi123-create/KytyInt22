@@ -1023,6 +1023,54 @@ void TestBackingOwnershipIntervals() {
 	uint64_t buffer_claim = 0;
 	Check(test, ownership.Claim(buffer, conflicting_range, 61, buffer_claim) && buffer_claim != 0,
 	      "buffer could not claim bytes after image publication");
+	const Ownership::Owner handoff_source {Ownership::ResourceKind::Buffer, 55, 1};
+	const Ownership::Owner handoff_target {Ownership::ResourceKind::Image, 56, 1};
+	const std::array handoff_range {Ownership::ClaimRange {{0x9000, 0x80}, 0x710000}};
+	uint64_t source_claim = 0;
+	Check(test, ownership.Claim(handoff_source, handoff_range, 81, source_claim),
+	      "handoff source claim could not be established");
+	uint64_t target_claim = 0;
+	bool resolver_called = false;
+	Check(test, ownership.ClaimWithHandoff(
+	                handoff_target, handoff_range, 82, target_claim,
+	                [&](const Ownership::Owner& old_owner, uint64_t old_claim, uint64_t old_tick,
+	                    std::span<const Ownership::Entry> fragments) {
+		                resolver_called = true;
+		                std::vector<Ownership::Entry> lock_probe;
+		                uint64_t probe_generation = 0;
+		                // Query from inside the callback proves no registry lock is held.
+		                Check(test, ownership.Query({0x9000, 0x80}, lock_probe, probe_generation),
+		                      "handoff resolver ran while registry lock was held");
+		                if (!old_owner.SameResource(handoff_source) || old_claim != source_claim ||
+		                    old_tick != 81 || fragments.size() != 1 ||
+		                    fragments[0].range.offset != 0x9000 || fragments[0].range.size != 0x80 ||
+		                    !ownership.BeginPublication(old_owner, old_claim, 83)) {
+			                return false;
+		                }
+		                return ownership.CompletePublication(old_owner, old_claim);
+	                }) && resolver_called && target_claim != 0,
+	      "shared ownership handoff did not resolve and replace the previous owner");
+	Check(test, ownership.Query({0x9000, 0x80}, snapshot, generation) &&
+	                snapshot.size() == 1 && snapshot[0].owner.SameResource(handoff_target) &&
+	                snapshot[0].claim_id == target_claim,
+	      "handoff did not leave exactly the new owner registered");
+	const Ownership::Owner blocked_target {Ownership::ResourceKind::Image, 57, 1};
+	const std::array blocked_range {Ownership::ClaimRange {{0x9000, 0x80}, 0x720000}};
+	uint64_t blocked_claim = 0;
+	Check(test, !ownership.ClaimWithHandoff(
+	                blocked_target, blocked_range, 84, blocked_claim,
+	                [](const Ownership::Owner&, uint64_t, uint64_t,
+	                   std::span<const Ownership::Entry>) { return false; }) &&
+	                blocked_claim == 0,
+	      "failed owner resolution allowed a new GPU-write claim");
+	const Ownership::Owner invalid_owner {};
+	uint64_t invalid_handoff_claim = 0;
+	Check(test, !ownership.ClaimWithHandoff(
+	                invalid_owner, blocked_range, 85, invalid_handoff_claim,
+	                [](const Ownership::Owner&, uint64_t, uint64_t,
+	                   std::span<const Ownership::Entry>) { return true; }) &&
+	                invalid_handoff_claim == 0,
+	      "handoff accepted an invalid new resource owner");
 	Check(test, !ownership.ReleaseResource(buffer),
 	      "resource retired while it still owned unpublished GPU bytes");
 	Check(test, ownership.BeginPublication(buffer, buffer_claim, 73),
