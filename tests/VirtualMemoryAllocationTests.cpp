@@ -1519,7 +1519,8 @@ void TestFragmentedBackingUnmapRollback() {
 		                       range.size == SceKernelPageSize;
 	                }),
 	      "alias snapshot did not reflect the two restored backing segments after rollback");
-	Check(test, alias_generation == Libs::LibKernel::Memory::GuestBackingMapGeneration(),
+	Check(test, alias_generation != 0 && (alias_generation & 1u) == 0 &&
+	              alias_generation == Libs::LibKernel::Memory::GuestBackingMapGeneration(),
 	      "rollback alias snapshot generation was stale");
 	Check(test, *first_word == 0x465241474c454654ull && *last_word == 0x4652414752474854ull,
 	      "transactional backing-unmap rollback lost mapped contents");
