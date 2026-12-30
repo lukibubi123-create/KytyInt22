@@ -1343,6 +1343,23 @@ bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size) {
 	return Libs::LibKernel::Memory::GuestBackingMapGeneration() == map_generation;
 }
 
+bool BufferCache::MarkBackingAliasesCpuModified(uint64_t vaddr, uint64_t size) {
+	if (!GuestRange {vaddr, size}.Valid()) {
+		return false;
+	}
+	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+	uint64_t map_generation = 0;
+	(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(vaddr, size, &aliases,
+	                                                       &map_generation);
+	if (map_generation == 0) {
+		return false;
+	}
+	for (const auto& alias: aliases) {
+		m_memory_tracker.MarkRegionAsCpuModified(alias.alias_vaddr, alias.size);
+	}
+	return true;
+}
+
 void BufferCache::DeleteBuffer(BufferId id) {
 	if (IsBufferInvalid(id)) {
 		return;
