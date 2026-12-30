@@ -874,10 +874,8 @@ static bool KytyExceptionHandler(const Common::HostException::ExceptionInfo& exc
 	if (TryHandleGuestAccessFault(exception_info)) {
 		return true;
 	}
-	if (info->type == Common::HostException::ExceptionType::AccessViolation &&
-	    info->access_violation_type == Common::HostException::AccessViolationType::Unknown) {
-		return false;
-	}
+	// Even when Windows cannot classify the access type, retain the exception address,
+	// native code and register context instead of silently passing the crash to the host.
 	// Report whatever guest context can be read safely before terminating: which guest thread
 	// faulted, the module the fault is in, the register file, the faulting code bytes, the top of
 	// its stack and the host call chain. One block through the log (the console and the printf
@@ -895,9 +893,20 @@ static bool KytyExceptionHandler(const Common::HostException::ExceptionInfo& exc
 				std::snprintf(thread_name, sizeof(thread_name), "(unnamed guest thread)");
 			}
 		}
-		append("--- Guest fault context ---\n");
-		append("thread: {}\n", thread_name);
-		append("pc: 0x{:016x} in {}\n", info->exception_address, pc_module);
+		append("--- Kyty crash report ---\n");
+		append("process id: {}  thread id: {}\n", GetCurrentProcessId(), GetCurrentThreadId());
+		append("exception: type={} code=0x{:08x} ({})\\n",
+		       static_cast<unsigned>(info->type), info->native_code,
+		       info->type == Common::HostException::ExceptionType::AccessViolation ? "access violation" :
+		       info->type == Common::HostException::ExceptionType::IllegalInstruction ? "illegal instruction" :
+		       "unhandled host exception");
+		append("access: {} at 0x{:016x}\\n",
+		       info->access_violation_type == Common::HostException::AccessViolationType::Read ? "read" :
+		       info->access_violation_type == Common::HostException::AccessViolationType::Write ? "write" :
+		       info->access_violation_type == Common::HostException::AccessViolationType::Execute ? "execute" : "unknown",
+		       info->access_violation_vaddr);
+		append("thread: {}\\n", thread_name);
+		append("pc: 0x{:016x} in {}\\n", info->exception_address, pc_module);
 		{
 			// The driver call this thread was in (a pipeline build: its guest shader hashes).
 			char doing[160] = {};
