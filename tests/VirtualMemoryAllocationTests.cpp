@@ -1065,6 +1065,16 @@ void TestBackingOwnershipIntervals() {
 	                ownership.ReleaseResource(partial_owner),
 	      "remaining partial owner fragments could not be published and released");
 
+	uint64_t retired_claim = 0;
+	const auto before_retired_claim = ownership.Generation();
+	Check(test, !ownership.Claim(partial_owner, partial_owner_range, 64, retired_claim) &&
+	                retired_claim == 0 && ownership.Generation() == before_retired_claim,
+	      "retired slot generation accepted a delayed backing claim");
+	const Ownership::Owner reused_partial_owner {Ownership::ResourceKind::Buffer, 45, 3};
+	Check(test, ownership.Claim(reused_partial_owner, partial_owner_range, 65, retired_claim) &&
+	                retired_claim != 0,
+	      "new SlotVector generation inherited the retired owner's state");
+
 	uint64_t buffer_claim = 0;
 	Check(test, ownership.Claim(buffer, conflicting_range, 61, buffer_claim) && buffer_claim != 0,
 	      "buffer could not claim bytes after image publication");
