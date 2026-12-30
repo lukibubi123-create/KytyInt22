@@ -5,6 +5,8 @@
 #include "common/common.h"
 #include "common/virtualMemory.h"
 
+#include <vector>
+
 namespace Libs::Graphics {
 class RenderContext;
 enum class PageFaultAccess;
@@ -138,6 +140,19 @@ bool                   TryReadBacking(uint64_t vaddr, void* data, uint64_t size)
 // then): any size through a per-thread mapping record, without the mapping lock (see
 // GuestBackingStore::TryReadBackingDirect). Any thread.
 bool                   TryReadBackingDirect(uint64_t vaddr, void* data, uint64_t size);
+struct GuestBackingAliasRange {
+	uint64_t source_vaddr   = 0;
+	uint64_t alias_vaddr    = 0;
+	uint64_t backing_offset = 0;
+	uint64_t size           = 0;
+};
+// Enumerates every mapped guest view overlapping backing intervals covered by the source range.
+// The source range may span multiple mappings or holes; only mapped bytes are returned.
+// This is a mapping-table snapshot, not a transaction token for concurrent OS view replacement.
+[[nodiscard]] bool QueryGuestBackingAliases(uint64_t vaddr, uint64_t size,
+                                            std::vector<GuestBackingAliasRange>* ranges,
+                                            uint64_t* generation = nullptr);
+
 // The direct-memory backing alias of [vaddr, vaddr + size) when one mapping holds the whole range,
 // or nullptr (not direct memory, or spanning mappings). The alias stays mapped and writable for
 // the process lifetime: reading it never faults, whatever the guest view's protection, and after
