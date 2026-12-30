@@ -849,8 +849,9 @@ struct BufferCache::SideReadback {
 	uint32_t                slot        = 0;
 	bool                    eager       = false;
 	uint64_t                publication = 0;
-	// Side copies: the master tick the copy waits for (KYTY_READ_FAULT_DIAG).
+	// Master tick the readback batch waits for; writer_tick is this page's newest exact writer.
 	uint64_t                producer    = 0;
+	uint64_t                writer_tick = 0;
 	// HangTrace clock at issue (eager rows report issue-to-publication time).
 	uint64_t                issue_ns    = 0;
 	// Staged at (address - begin) within the slot.
@@ -876,15 +877,20 @@ struct BufferCache::SideReadbackState {
 		                  vk::CommandPoolCreateFlagBits::eResetCommandBuffer;
 		RequireVulkanSuccess(graphics.device.createCommandPool(&pool_info, nullptr, &pool),
 		                     "create side-readback command pool");
-		std::array<vk::CommandBuffer, SlotCount> buffers {};
-		vk::CommandBufferAllocateInfo            allocate {};
-		allocate.commandPool        = pool;
-		allocate.level              = vk::CommandBufferLevel::ePrimary;
-		allocate.commandBufferCount = SlotCount;
+		std::array<vk::CommandBuffer, SlotCount + EagerSlotCount> buffers {};
+		vk::CommandBufferAllocateInfo allocate {};
+		allocate.commandPool = pool;
+		allocate.level = vk::CommandBufferLevel::ePrimary;
+		allocate.commandBufferCount = eager ? SlotCount + EagerSlotCount : SlotCount;
 		RequireVulkanSuccess(graphics.device.allocateCommandBuffers(&allocate, buffers.data()),
 		                     "allocate side-readback command buffers");
 		for (uint32_t index = 0; index < SlotCount; ++index) {
 			slots[index].command = buffers[index];
+		}
+		if (eager) {
+			for (uint32_t index = 0; index < EagerSlotCount; ++index) {
+				eager_slots[index].command = buffers[SlotCount + index];
+			}
 		}
 		vk::SemaphoreTypeCreateInfo type_info {};
 		type_info.semaphoreType = vk::SemaphoreType::eTimeline;
@@ -947,9 +953,14 @@ struct BufferCache::SideReadbackState {
 	uint64_t                                   next_value = 0;
 	std::array<Slot, SlotCount>                slots;
 	std::unique_ptr<Buffer>                    staging;
-	// Eager copies (null unless KYTY_READBACK_EAGER): EagerSlotCount tracker pages.
+	// Eager copies (null unless KYTY_READBACK_EAGER): one command buffer and DRAM staging slot
+	// per tracker page. Eager command buffers share the side timeline and submit in one batch.
+	struct EagerSlot {
+		vk::CommandBuffer command = nullptr;
+		std::atomic<bool> busy {false};
+	};
 	std::unique_ptr<Buffer>                    eager_staging;
-	std::array<std::atomic<bool>, EagerSlotCount> eager_busy {};
+	std::array<EagerSlot, EagerSlotCount>      eager_slots {};
 	mutable std::mutex                         pending_mutex;
 	std::vector<std::shared_ptr<SideReadback>> pending;
 	std::atomic<size_t>                        pending_count {0};
@@ -2620,7 +2631,7 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback) {
 		// KYTY_READ_FAULT_DIAG: split this reader's wait by polling each condition in turn.
 		diag->waited    = true;
 		auto&      master = m_scheduler.GetMasterSemaphore();
-		const auto tick   = readback.eager ? readback.value : readback.producer;
+		const auto tick   = readback.producer;
 		diag->wait_tick   = tick;
 		// Capture the producer (or eager completion) tick before waiting. This also covers
 		// readbacks that were already pending when the diagnosed fault arrived.
@@ -2651,7 +2662,7 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback) {
 			std::this_thread::yield();
 		}
 		lap(diag->gpu_ns);
-		if (!readback.eager && !readback.done.load(std::memory_order_acquire)) {
+		if (!readback.done.load(std::memory_order_acquire)) {
 			m_side->Wait(readback.value);
 		}
 		lap(diag->copy_ns);
@@ -2664,16 +2675,17 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback) {
 	auto&    side         = *m_side;
 	Buffer*  staging      = nullptr;
 	uint64_t staging_base = 0;
-	if (readback.eager) {
-		// The copy ends the recording of master tick `value`, behind all of its commands. A GPU
-		// thread (CP) reader waiting here waits for that recording, never the current one.
+	{
+		// Both kinds now signal the side timeline after their copy. Eager copies wait only for
+		// their producer batch, not for the later graphics recording that noticed the hot page.
 		Profiler::ScopedGpuWaitReason wait_reason(Profiler::FrameWait::GpuWaitSideCopy);
-		m_scheduler.GetMasterSemaphore().Wait(readback.value);
-		staging      = side.eager_staging.get();
+		side.Wait(readback.value);
+	}
+	if (readback.eager) {
+		staging = side.eager_staging.get();
 		staging_base = uint64_t {readback.slot} * TRACKER_PAGE_SIZE;
 	} else {
-		side.Wait(readback.value);
-		staging      = side.staging.get();
+		staging = side.staging.get();
 		staging_base = uint64_t {readback.slot} * side.window;
 	}
 	staging->Invalidate(staging_base, readback.end - readback.begin);
@@ -2698,7 +2710,7 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback) {
 		                          unmark.unmarked_pages);
 		Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerPagesRetained,
 		                          unmark.retained_pages);
-		side.eager_busy[readback.slot].store(false, std::memory_order_release);
+		side.eager_slots[readback.slot].busy.store(false, std::memory_order_release);
 	} else {
 		Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackSidePagesUnmarked,
 		                          unmark.unmarked_pages);
@@ -2833,12 +2845,13 @@ void BufferCache::IssueEagerReadbacks() {
 	// Called by the command processor right before it submits the current recording, between
 	// packets, never from inside another cache operation: a Submit can also happen inside one
 	// (e.g. a staging-ring wrap during a written upload, with tracker locks held), where issuing
-	// would re-enter the tracker. Submissions without this call simply carry no eager copies.
+	// would re-enter the tracker.
 	if (!m_eager_enabled || !GuestGpu::IsGpuThread() || CommandScheduler::InDeferredOperation() ||
 	    !m_scheduler.Active() || m_scheduler.Current().IsInvalid()) {
 		return;
 	}
-	// This submission is the early flush a recorded writer may have asked for.
+	// The current recording may contain an unbounded address writer. It can touch any candidate
+	// page, so none of those pages can be copied until this recording has been submitted.
 	m_eager_flush = false;
 	if (m_eager.Empty()) {
 		return;
@@ -2849,138 +2862,271 @@ void BufferCache::IssueEagerReadbacks() {
 		return;
 	}
 	const auto tick = m_scheduler.CurrentTick();
-	m_eager.IssueCandidates(frame, [this, tick](uint64_t page) {
-		const auto result = TryIssueEagerReadback(page, tick);
-		if (result == EagerReadbackPages::IssueResult::Retry) {
+	std::vector<std::shared_ptr<SideReadback>> batch;
+	std::vector<vk::CommandBuffer> commands;
+	batch.reserve(std::min<size_t>(m_eager.Candidates(), SideReadbackState::EagerSlotCount));
+	commands.reserve(batch.capacity());
+	uint64_t batch_bytes = 0;
+
+	m_eager.IssueCandidates(frame, [this, tick, &batch, &commands, &batch_bytes](uint64_t page) {
+		using Result = EagerReadbackPages::IssueResult;
+		auto& side = *m_side;
+		if (m_unbounded_write_tick == tick) {
 			Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerRetries);
+			return Result::Retry;
 		}
-		return result;
-	});
-}
-
-EagerReadbackPages::IssueResult BufferCache::TryIssueEagerReadback(uint64_t page, uint64_t tick) {
-	using Result = EagerReadbackPages::IssueResult;
-	auto&      side = *m_side;
-	const auto end  = page + TRACKER_PAGE_SIZE;
-	const auto* owner = m_page_table.Find(page >> PageTable::kPageBits);
-	if (owner == nullptr || !*owner || IsBufferInvalid(*owner) ||
-	    !m_slot_buffers[*owner].IsInBounds(page, TRACKER_PAGE_SIZE)) {
-		return Result::Drop;
-	}
-	auto& buffer = m_slot_buffers[*owner];
-	// One publication per byte at a time, published in issue order (as for side readbacks).
-	if (OverlapsPendingSideReadback(page, end) ||
-	    HasPendingBackingPublication(page, TRACKER_PAGE_SIZE)) {
-		return Result::Retry;
-	}
-	std::vector<GuestRange> dirty;
-	uint64_t                newest = m_write_tick_floor;
-	uint64_t                bytes  = 0;
-	m_gpu_modified_ranges.ForEachInRange(page, TRACKER_PAGE_SIZE, [&](uint64_t start, uint64_t stop) {
-		dirty.push_back({start, stop - start});
-		newest = std::max(newest, m_write_ticks.MaxTick(start, stop - start));
-		bytes += stop - start;
-	});
-	if (dirty.empty()) {
-		return Result::Drop;
-	}
-	// Only bytes whose writers are already submitted: a writer registered by this recording may
-	// record its shader command after this submission (a submit in the middle of a draw's
-	// preparation), so its bytes wait for the next submission. That is the side-readback rule;
-	// here the copy additionally follows the whole of this recording in queue order.
-	if (newest >= tick) {
-		return Result::Retry;
-	}
-	// Dirty bytes keep their tracker page GPU-owned (MemoryTracker validates the pairing).
-	if (!m_memory_tracker.IsRegionGpuModified(page, TRACKER_PAGE_SIZE)) {
-		return Result::Drop;
-	}
-	uint32_t slot = SideReadbackState::EagerSlotCount;
-	for (uint32_t index = 0; index < SideReadbackState::EagerSlotCount; ++index) {
-		if (!side.eager_busy[index].load(std::memory_order_acquire)) {
-			slot = index;
-			break;
+		const auto end = page + TRACKER_PAGE_SIZE;
+		const auto* owner = m_page_table.Find(page >> PageTable::kPageBits);
+		if (owner == nullptr || !*owner || IsBufferInvalid(*owner) ||
+		    !m_slot_buffers[*owner].IsInBounds(page, TRACKER_PAGE_SIZE)) {
+			return Result::Drop;
 		}
-	}
-	if (slot == SideReadbackState::EagerSlotCount) {
-		return Result::Retry;
-	}
-	const auto staging_base = uint64_t {slot} * TRACKER_PAGE_SIZE;
+		auto& buffer = m_slot_buffers[*owner];
+		// One publication per byte at a time (as for ordinary side readbacks).
+		if (OverlapsPendingSideReadback(page, end) ||
+		    HasPendingBackingPublication(page, TRACKER_PAGE_SIZE)) {
+			Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerRetries);
+			return Result::Retry;
+		}
+		std::vector<GuestRange> dirty;
+		uint64_t newest = m_write_tick_floor;
+		uint64_t bytes = 0;
+		m_gpu_modified_ranges.ForEachInRange(page, TRACKER_PAGE_SIZE,
+			[&](uint64_t first, uint64_t last) {
+				dirty.push_back({first, last - first});
+				newest = std::max(newest, m_write_ticks.MaxTick(first, last - first));
+				bytes += last - first;
+			});
+		if (dirty.empty()) {
+			return Result::Drop;
+		}
+		// Do not copy bytes whose writer belongs to the current, not-yet-submitted recording.
+		if (newest >= tick || !m_memory_tracker.IsRegionGpuModified(page, TRACKER_PAGE_SIZE)) {
+			Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerRetries);
+			return Result::Retry;
+		}
+		uint32_t slot = SideReadbackState::EagerSlotCount;
+		for (uint32_t index = 0; index < SideReadbackState::EagerSlotCount; ++index) {
+			if (!side.eager_slots[index].busy.load(std::memory_order_acquire)) {
+				slot = index;
+				break;
+			}
+		}
+		if (slot == SideReadbackState::EagerSlotCount) {
+			Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerRetries);
+			return Result::Retry;
+		}
 
-	auto readback      = std::make_shared<SideReadback>();
-	readback->begin    = page;
-	readback->end      = end;
-	readback->value    = tick;
-	readback->slot     = slot;
-	readback->eager    = true;
-	readback->issue_ns = HangTrace::Enabled() ? HangTrace::NowNs() : 0;
-	readback->ranges   = dirty;
-	std::vector<vk::BufferCopy> copies;
-	copies.reserve(dirty.size());
-	for (const auto& range: dirty) {
-		copies.emplace_back(buffer.Offset(range.address), staging_base + (range.address - page),
-		                    range.size);
+		const auto staging_base = uint64_t {slot} * TRACKER_PAGE_SIZE;
+		auto readback = std::make_shared<SideReadback>();
+		readback->begin = page;
+		readback->end = end;
+		readback->slot = slot;
+		readback->eager = true;
+		readback->writer_tick = newest;
+		readback->issue_ns = HangTrace::Enabled() ? HangTrace::NowNs() : 0;
+		readback->ranges = dirty;
+
+		std::vector<vk::BufferCopy> copies;
+		copies.reserve(dirty.size());
+		for (const auto& range: dirty) {
+			copies.emplace_back(buffer.Offset(range.address),
+			                    staging_base + (range.address - page), range.size);
+		}
+		auto& command = side.eager_slots[slot].command;
+		vk::CommandBufferBeginInfo begin_info {};
+		begin_info.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit;
+		RequireVulkanSuccess(command.begin(&begin_info), "begin eager side-readback command buffer");
+		if (GpuBreadcrumbs::Active()) {
+			GpuBreadcrumbs::Write(command, GpuBreadcrumbs::Queue::Side,
+			                      GpuBreadcrumbs::Note(GpuBreadcrumbs::Queue::Side,
+			                                           {.op = GpuBreadcrumbs::OpSideReadback,
+			                                            .arg0 = static_cast<uint32_t>(bytes),
+			                                            .arg4 = page,
+			                                            .tick = newest}));
+		}
+		vk::BufferMemoryBarrier before {};
+		before.srcAccessMask = vk::AccessFlagBits::eMemoryWrite;
+		before.dstAccessMask = vk::AccessFlagBits::eTransferRead;
+		before.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+		before.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+		before.buffer = buffer.Handle();
+		before.offset = buffer.Offset(page);
+		before.size = TRACKER_PAGE_SIZE;
+		command.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
+		                        vk::PipelineStageFlagBits::eTransfer, {}, 0, nullptr, 1, &before, 0,
+		                        nullptr);
+		const auto regions =
+		    MergeLinearCopies(copies, static_cast<uint64_t>(g_readback_merge_gap.Get()));
+		RecordReadbackRegions(copies, regions);
+		command.copyBuffer(buffer.Handle(), side.eager_staging->Handle(),
+		                   static_cast<uint32_t>(regions.size()), regions.data());
+		vk::BufferMemoryBarrier after = before;
+		after.srcAccessMask = vk::AccessFlagBits::eTransferWrite;
+		after.dstAccessMask = vk::AccessFlagBits::eHostRead;
+		after.buffer = side.eager_staging->Handle();
+		after.offset = staging_base;
+		after.size = TRACKER_PAGE_SIZE;
+		command.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer, vk::PipelineStageFlagBits::eHost,
+		                        {}, 0, nullptr, 1, &after, 0, nullptr);
+		if (GpuBreadcrumbs::Active()) {
+			GpuBreadcrumbs::Write(command, GpuBreadcrumbs::Queue::Side,
+			                      GpuBreadcrumbs::Note(GpuBreadcrumbs::Queue::Side,
+			                                           {.op = GpuBreadcrumbs::OpSideReadbackEnd,
+			                                            .tick = newest}));
+		}
+		RequireVulkanSuccess(command.end(), "end eager side-readback command buffer");
+
+		// Transfer exact-byte ownership to this publication. A later GPU writer can re-own the
+		// tracker page; UnmarkReadbackPending will then retain its protection.
+		for (const auto& range: dirty) {
+			CleanVerdict::Invalidate(range.address, range.size, Coherence::Source::BufferDirtySubtract);
+		}
+		for (const auto& range: dirty) {
+			m_gpu_range_removals.fetch_add(1, std::memory_order_acq_rel);
+			m_gpu_modified_ranges.Subtract(range.address, range.size);
+		}
+		m_memory_tracker.MarkReadbackPending(page, TRACKER_PAGE_SIZE);
+		side.eager_slots[slot].busy.store(true, std::memory_order_relaxed);
+		batch.push_back(std::move(readback));
+		commands.push_back(command);
+		batch_bytes += bytes;
+		return Result::Issued;
+	});
+
+	if (batch.empty()) {
+		return;
 	}
 
-	// Recorded last in this recording: the barrier's first scope covers every earlier command on
-	// the queue, including all writers of these bytes (checked above to be submitted already).
-	auto& command = m_scheduler.Current();
-	command.EndRendering();
-	// Encoded with the recorder (no drain): the completion runner reads the staging only after
-	// this tick completed, which the recorder's submission of it precedes.
-	const auto              native = command.HelperSink();
-	vk::BufferMemoryBarrier before {};
-	before.srcAccessMask       = vk::AccessFlagBits::eMemoryWrite;
-	before.dstAccessMask       = vk::AccessFlagBits::eTransferRead;
-	before.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-	before.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-	before.buffer              = buffer.Handle();
-	before.offset              = buffer.Offset(page);
-	before.size                = TRACKER_PAGE_SIZE;
-	native.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
-	                       vk::PipelineStageFlagBits::eTransfer, {}, 0, nullptr, 1, &before, 0,
-	                       nullptr);
-	const auto regions =
-	    MergeLinearCopies(copies, static_cast<uint64_t>(g_readback_merge_gap.Get()));
-	RecordReadbackRegions(copies, regions);
-	native.copyBuffer(buffer.Handle(), side.eager_staging->Handle(),
-	                  static_cast<uint32_t>(regions.size()), regions.data());
-	vk::BufferMemoryBarrier after = before;
-	after.srcAccessMask           = vk::AccessFlagBits::eTransferWrite;
-	after.dstAccessMask           = vk::AccessFlagBits::eHostRead;
-	after.buffer                  = side.eager_staging->Handle();
-	after.offset                  = staging_base;
-	after.size                    = TRACKER_PAGE_SIZE;
-	native.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer, vk::PipelineStageFlagBits::eHost,
-	                       {}, 0, nullptr, 1, &after, 0, nullptr);
+	// All pages in this batch share one timeline wait and one semaphore signal. Waiting for the
+	// maximum exact writer tick is still narrower than waiting for the current eager recording.
+	uint64_t producer = m_unbounded_write_tick;
+	for (const auto& readback: batch) {
+		producer = std::max(producer, readback->writer_tick);
+	}
+	EXIT_IF(producer >= tick);
+	const auto value = ++m_side->next_value;
+	for (auto& readback: batch) {
+		readback->producer = producer;
+		readback->value = value;
+		readback->publication = BeginBackingPublication(readback->ranges, producer);
+	}
 
-	// Ownership of the exact dirty bytes moves to the publication registered below, exactly as in
-	// TryIssueSideReadback; the page stays GPU-owned (protected) until completion.
-	for (const auto& range: dirty) {
-		CleanVerdict::Invalidate(range.address, range.size, Coherence::Source::BufferDirtySubtract);
+	const bool side_queue = m_graphics.side_queue != nullptr;
+	const auto master = m_scheduler.GetMasterSemaphore().Handle();
+	const uint64_t wait_value = producer;
+	const vk::PipelineStageFlags wait_stage = vk::PipelineStageFlagBits::eTransfer;
+	const uint32_t wait_count = producer != 0 ? 1u : 0u;
+	vk::TimelineSemaphoreSubmitInfo timeline {};
+	timeline.waitSemaphoreValueCount = wait_count;
+	timeline.pWaitSemaphoreValues = &wait_value;
+	timeline.signalSemaphoreValueCount = 1;
+	timeline.pSignalSemaphoreValues = &value;
+	vk::SubmitInfo submit {};
+	submit.pNext = &timeline;
+	submit.waitSemaphoreCount = wait_count;
+	submit.pWaitSemaphores = &master;
+	submit.pWaitDstStageMask = &wait_stage;
+	submit.commandBufferCount = static_cast<uint32_t>(commands.size());
+	submit.pCommandBuffers = commands.data();
+	submit.signalSemaphoreCount = 1;
+	submit.pSignalSemaphores = &m_side->semaphore;
+
+	vk::Result submit_result;
+	uint64_t submit_us = 0;
+	m_scheduler.WaitRecorded(side_queue ? producer : tick - 1);
+	if (side_queue) {
+		const auto& progress = m_scheduler.GetMasterSemaphore().GetSubmissionProgress();
+		if (progress != nullptr &&
+		    progress->dispatched_tick.load(std::memory_order_acquire) < producer) {
+			m_graphics.submission_queue.WaitPendingDependencies(progress.get(), producer);
+			Common::LockGuard lock(m_graphics.queue_mutex);
+			m_graphics.submission_queue.DrainThroughLocked(progress.get(), producer);
+		}
+		Common::LockGuard lock(m_graphics.side_queue_mutex);
+		HangWatchdog::Scope native(
+		    "vkQueueSubmit-eager-side-readback",
+		    reinterpret_cast<uint64_t>(static_cast<VkQueue>(m_graphics.side_queue)), value, producer);
+		NoteWatchdogSubmit(m_graphics.side_queue, submit);
+		const auto submit_started = std::chrono::steady_clock::now();
+		submit_result = m_graphics.side_queue.submit(1, &submit, nullptr);
+		submit_us = static_cast<uint64_t>(
+		    std::chrono::duration_cast<std::chrono::microseconds>(
+		        std::chrono::steady_clock::now() - submit_started).count());
+		Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackSideQueueCopies);
+	} else {
+		Common::LockGuard lock(m_graphics.queue_mutex);
+		m_graphics.submission_queue.DrainPendingLocked();
+		HangWatchdog::Scope native(
+		    "vkQueueSubmit-eager-shared-readback",
+		    reinterpret_cast<uint64_t>(static_cast<VkQueue>(m_graphics.queue)), value, producer);
+		NoteWatchdogSubmit(m_graphics.queue, submit);
+		const auto submit_started = std::chrono::steady_clock::now();
+		submit_result = m_graphics.queue.submit(1, &submit, nullptr);
+		submit_us = static_cast<uint64_t>(
+		    std::chrono::duration_cast<std::chrono::microseconds>(
+		        std::chrono::steady_clock::now() - submit_started).count());
 	}
-	for (const auto& range: dirty) {
-		m_gpu_range_removals.fetch_add(1, std::memory_order_acq_rel);
-		m_gpu_modified_ranges.Subtract(range.address, range.size);
-	}
-	m_memory_tracker.MarkReadbackPending(page, TRACKER_PAGE_SIZE);
-	readback->publication = BeginBackingPublication(dirty, tick);
-	side.eager_busy[slot].store(true, std::memory_order_relaxed);
+	RequireVulkanSuccess(submit_result, "submit eager side readbacks");
+
 	{
-		std::lock_guard lock(side.pending_mutex);
-		side.pending.push_back(readback);
-		side.pending_count.store(side.pending.size(), std::memory_order_release);
+		std::lock_guard lock(m_side->pending_mutex);
+		for (auto& readback: batch) {
+			m_side->pending.push_back(readback);
+		}
+		m_side->pending_count.store(m_side->pending.size(), std::memory_order_release);
 	}
-	// Diagnostic only: allow a guest reader to acquire this publication before the CP flushes
-	// its producer tick, opening the issue-to-submit race window without changing ordering.
-	HangWatchdog::DebugDelay("eager-issue", page);
-	// Queued for this recording's tick: the completion runner publishes it once the recording
-	// has finished, unless a reader (guest fault, CP read) completed it first.
+	for (const auto& readback: batch) {
+		Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerCopies);
+		uint64_t bytes = 0;
+		for (const auto& range: readback->ranges) {
+			bytes += range.size;
+		}
+		Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerCopyBytes, bytes);
+	}
 	m_scheduler.DeferPriorityOperation(
-	    [this, readback = std::move(readback)] { CompleteSideReadback(*readback); });
-	Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerCopies);
-	Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerCopyBytes, bytes);
-	return Result::Issued;
+	    [this, readbacks = std::move(batch)] {
+		    for (const auto& readback: readbacks) {
+			    CompleteSideReadback(*readback);
+		    }
+	    });
+
+	// Low-overhead, always-on diagnostics: this confirms that eager pages are submitted as a
+	// producer-tick batch rather than appended to the later graphics recording. Tick gap is a
+	// scheduler-tick count, not a time estimate.
+	static uint64_t log_start_ms = 0;
+	static uint64_t log_batches = 0;
+	static uint64_t log_pages = 0;
+	static uint64_t log_bytes = 0;
+	static uint64_t log_tick_gap = 0;
+	static uint64_t log_max_tick_gap = 0;
+	static uint64_t log_submit_us = 0;
+	const auto now_ms = static_cast<uint64_t>(
+	    std::chrono::duration_cast<std::chrono::milliseconds>(
+	        std::chrono::steady_clock::now().time_since_epoch()).count());
+	const auto tick_gap = tick - producer;
+	log_batches++;
+	log_pages += commands.size();
+	log_bytes += batch_bytes;
+	log_tick_gap += tick_gap;
+	log_max_tick_gap = std::max(log_max_tick_gap, tick_gap);
+	log_submit_us += submit_us;
+	if (log_start_ms == 0) {
+		log_start_ms = now_ms;
+	}
+	if (now_ms - log_start_ms >= 10'000) {
+		std::printf("Kyty eager-side 10s: batches %" PRIu64 ", pages %" PRIu64
+		            ", bytes %" PRIu64 ", avg pages/batch %.2f, avg/max tick gap %" PRIu64
+		            "/%" PRIu64 ", avg queue-submit %.1f us, queue %s\n",
+		            log_batches, log_pages, log_bytes,
+		            log_batches != 0 ? static_cast<double>(log_pages) / log_batches : 0.0,
+		            log_batches != 0 ? log_tick_gap / log_batches : 0, log_max_tick_gap,
+		            log_batches != 0 ? static_cast<double>(log_submit_us) / log_batches : 0.0,
+		            side_queue ? "side" : "graphics");
+		std::fflush(stdout);
+		log_start_ms = now_ms;
+		log_batches = log_pages = log_bytes = log_tick_gap = log_max_tick_gap = log_submit_us = 0;
+	}
 }
 
 bool BufferCache::TakeEagerFlushRequest(bool in_rendering) {

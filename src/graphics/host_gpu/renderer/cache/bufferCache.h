@@ -688,8 +688,6 @@ private:
 	void NoteBufferContentWrite(uint64_t vaddr, uint64_t size);
 	// A reader needed a readback of [vaddr, vaddr + size): its pages become read-hot (GPU thread).
 	void NoteEagerRead(uint64_t vaddr, uint64_t size, bool gpu_thread_reader);
-	[[nodiscard]] EagerReadbackPages::IssueResult TryIssueEagerReadback(uint64_t page,
-	                                                                    uint64_t tick);
 
 	struct BackingPublication {
 		uint64_t                token;
