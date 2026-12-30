@@ -13,6 +13,7 @@
 #include "graphics/host_gpu/syncEpoch.h"
 #include "graphics/host_gpu/vramStats.h"
 #include "graphics/presentation/videoOut.h"
+#include "kernel/memory.h"
 #include "kernel/pthread.h"
 #include "libs/errno.h"
 
@@ -25,6 +26,7 @@
 #include <ctime>
 #include <shared_mutex>
 #include <thread>
+#include <vector>
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -286,8 +288,41 @@ bool RenderContext::IsMapped(uint64_t vaddr, uint64_t size) const noexcept {
 bool RenderContext::SynchronizeGpuBackingForRead(uint64_t vaddr, uint64_t size) {
 	if (!GuestGpu::IsGpuThread() || CommandScheduler::InDeferredOperation() ||
 	    !m_command_scheduler.Active() || m_command_scheduler.Current().IsInvalid() ||
-	    !IsMapped(vaddr, size) || m_texture_cache.IsRegionGpuModified(vaddr, size)) {
+	    !IsMapped(vaddr, size)) {
 		return false;
+	}
+
+	using Libs::LibKernel::Memory::GuestBackingAliasRange;
+	// The VA cache indexes are intentionally retained. Resolve the other Guest views first,
+	// then ask those existing indexes about each view; never hold the backing-map lock while
+	// waiting for GPU work or entering either resource cache.
+	static thread_local std::vector<GuestBackingAliasRange> aliases;
+	aliases.clear();
+	uint64_t map_generation = 0;
+	const bool has_backing_aliases =
+	    Libs::LibKernel::Memory::QueryGuestBackingAliases(vaddr, size, &aliases, &map_generation);
+	if (map_generation == 0) {
+		return false;
+	}
+
+	struct View {
+		uint64_t address;
+		uint64_t size;
+		uint64_t backing_offset;
+		bool     has_backing;
+	};
+	std::vector<View> views;
+	views.reserve(aliases.size() + 1);
+	// Keep the full requested VA too: the backing query intentionally omits holes and
+	// non-backing memory, while the existing resource caches are indexed by Guest VA.
+	views.push_back({vaddr, size, 0, false});
+	if (has_backing_aliases) {
+		for (const auto& alias: aliases) {
+			if (alias.alias_vaddr == alias.source_vaddr) {
+				continue; // already covered by the full source view above
+			}
+			views.push_back({alias.alias_vaddr, alias.size, alias.backing_offset, true});
+		}
 	}
 
 	// Exact dirty ranges are removed when a download is queued, before its backing publication.
@@ -295,23 +330,77 @@ bool RenderContext::SynchronizeGpuBackingForRead(uint64_t vaddr, uint64_t size) 
 	// Never hold the registry, mapping, texture-cache, or tracker locks over these waits.
 	// Side readbacks are published by their faulting guest thread; finish any overlapping one
 	// here (already submitted, so this never waits for the current recording).
-	m_buffer_cache.CompleteSideReadbacks(vaddr, size);
-	if (const auto tick = m_buffer_cache.PendingBackingPublicationTick(vaddr, size)) {
-		m_command_scheduler.Wait(*tick);
-		m_command_scheduler.WaitPriorityOperations(*tick);
+	for (const auto& view: views) {
+		if (!IsMapped(view.address, view.size)) {
+			continue;
+		}
+		m_buffer_cache.CompleteSideReadbacks(view.address, view.size);
+		if (const auto tick = m_buffer_cache.PendingBackingPublicationTick(view.address, view.size)) {
+			m_command_scheduler.Wait(*tick);
+			m_command_scheduler.WaitPriorityOperations(*tick);
+		}
 	}
-	if (m_buffer_cache.HasGpuDirtyBytes(vaddr, size)) {
-		// Retain the CPU fault path's canonical-buffer discovery, clipped readback window,
-		// actual backing copy, and dirty-page ownership transition.
+
+	// Image ownership cannot yet be downloaded by this backing-read helper. Refuse rather than
+	// report success when the image is registered through a different VA; the normal image
+	// writeback path remains the fallback until image owners join the backing-owner model.
+	for (const auto& view: views) {
+		if (IsMapped(view.address, view.size) &&
+		    m_texture_cache.IsRegionGpuModified(view.address, view.size)) {
+			return false;
+		}
+	}
+
+	const bool source_dirty = m_buffer_cache.HasGpuDirtyBytes(vaddr, size);
+	std::vector<const View*> dirty_aliases;
+	for (const auto& view: views) {
+		if (!view.has_backing || !IsMapped(view.address, view.size) ||
+		    !m_buffer_cache.HasGpuDirtyBytes(view.address, view.size)) {
+			continue;
+		}
+		// Two independently dirty VA owners of the same backing bytes have no defined
+		// publication order yet. Do not let iteration order choose which GPU copy wins.
+		for (const auto* previous: dirty_aliases) {
+			const auto previous_end = previous->backing_offset + previous->size;
+			const auto current_end  = view.backing_offset + view.size;
+			if (previous->backing_offset < current_end &&
+			    view.backing_offset < previous_end &&
+			    previous->address != view.address) {
+				return false;
+			}
+		}
+		dirty_aliases.push_back(&view);
+	}
+	if (source_dirty && !dirty_aliases.empty()) {
+		// The source VA and another alias both claim GPU-dirty bytes. Until ownership is
+		// centralized, their relative writer order cannot be inferred safely.
+		return false;
+	}
+
+	const auto readback = [this](uint64_t address, uint64_t bytes) {
 		HangTrace::SetReadbackKind(HangTrace::ReadbackKind::GpuSync);
-		m_buffer_cache.ReadMemory(vaddr, size);
+		m_buffer_cache.ReadMemory(address, bytes);
 		HangTrace::SetReadbackKind(HangTrace::ReadbackKind::Invalidate);
+	};
+	if (source_dirty) {
+		readback(vaddr, size);
 	}
-	// A publication may already have finished since the failed strict read. Such a range is
-	// ready too; callers still retry the actual read and bound their preparation retries.
-	return IsMapped(vaddr, size) && !m_buffer_cache.HasGpuDirtyBytes(vaddr, size) &&
-	       !m_texture_cache.IsRegionGpuModified(vaddr, size) &&
-	       !m_buffer_cache.HasPendingBackingPublication(vaddr, size);
+	for (const auto* view: dirty_aliases) {
+		readback(view->address, view->size);
+	}
+
+	// A publication may already have finished since the failed strict read. Every backing view
+	// must now be clean, and the same alias snapshot must still describe the mapping.
+	for (const auto& view: views) {
+		if (IsMapped(view.address, view.size) &&
+		    (m_buffer_cache.HasGpuDirtyBytes(view.address, view.size) ||
+		     m_texture_cache.IsRegionGpuModified(view.address, view.size) ||
+		     m_buffer_cache.HasPendingBackingPublication(view.address, view.size))) {
+			return false;
+		}
+	}
+	return IsMapped(vaddr, size) &&
+	       Libs::LibKernel::Memory::GuestBackingMapGeneration() == map_generation;
 }
 
 void RenderContext::MapMemory(uint64_t vaddr, uint64_t size) {
