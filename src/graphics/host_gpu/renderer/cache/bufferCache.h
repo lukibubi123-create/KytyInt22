@@ -109,6 +109,8 @@ public:
 	[[nodiscard]] BackingOwnership& GetBackingOwnership() noexcept { return m_backing_ownership; }
 	// Publishes every outstanding claim before retiring a cache slot generation.
 	[[nodiscard]] bool RetireBackingOwner(const BackingOwnership::Owner& owner);
+	// Resolve central backing claims before a CPU read through any Guest alias.
+	[[nodiscard]] bool ResolveBackingForRead(uint64_t vaddr, uint64_t size);
 	// While one is alive (GPU thread), CPU-dirty uploads are only queued on the current command
 	// buffer (KYTY_UPLOAD_BATCH, CommandBuffer::RequestUploadCopy); the outermost scope's end
 	// records them all behind one barrier. Every command recorded meanwhile through
