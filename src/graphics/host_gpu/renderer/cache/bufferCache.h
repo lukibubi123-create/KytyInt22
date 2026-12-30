@@ -129,6 +129,7 @@ public:
 		UploadBatch& operator=(const UploadBatch&) = delete;
 
 	private:
+	friend class TextureCache;
 		BufferCache& m_cache;
 	};
 	// Reads use a side copy when every dirty byte they need was written by an already submitted
