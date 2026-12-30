@@ -6515,6 +6515,59 @@ bool TextureCache::TouchMeta(uint64_t address, uint32_t slice, bool is_clear) {
 	return true;
 }
 
+bool TextureCache::ScheduleUniqueBackingReadback(std::span<const GuestRange> ranges,
+                                                        ImageId& id, GuestRange& image_range) {
+	id          = {};
+	image_range = {};
+	std::scoped_lock lock {m_lock};
+	std::vector<ImageId> owners;
+	for (const auto& range: ranges) {
+		if (!range.Valid()) {
+			return false;
+		}
+		for (const auto candidate: FindImagesInRegion(range.address, range.size, false)) {
+			auto* image = m_slot_images.try_get(candidate);
+			if (image == nullptr || !image->registered || image->depth_id ||
+			    !image->IsGpuModified() || !image->Overlaps(range.address, range.size, false)) {
+				continue;
+			}
+			if (std::find(owners.begin(), owners.end(), candidate) == owners.end()) {
+				owners.push_back(candidate);
+			}
+		}
+	}
+	if (owners.empty()) {
+		return true;
+	}
+	// Until image byte ownership is keyed by backing offset, even two non-overlapping
+	// virtual views may refer to overlapping bytes. Do not pick a readback order here.
+	if (owners.size() != 1) {
+		return false;
+	}
+	auto* image = m_slot_images.try_get(owners.front());
+	if (image == nullptr || !SafeToDownload(*image) || !DownloadImageMemory(owners.front())) {
+		return false;
+	}
+	id          = owners.front();
+	image_range = image->info.data;
+	return true;
+}
+
+bool TextureCache::CompleteBackingReadback(ImageId id, GuestRange image_range) {
+	std::scoped_lock lock {m_lock};
+	auto*            image = m_slot_images.try_get(id);
+	if (image == nullptr || !image->registered || image->depth_id ||
+	    image->info.data.address != image_range.address || image->info.data.size != image_range.size ||
+	    image->IsGpuModified()) {
+		return false;
+	}
+	// DownloadImageMemory publishes the complete image into Guest backing before this
+	// transition. The native image remains a valid copy, but no longer exclusively owns it.
+	InvalidateCleanImageProofs(image->live.address, image->live.size,
+	                           Coherence::Source::ImageGpuClear);
+	return true;
+}
+
 bool TextureCache::IsRegionRegistered(uint64_t address, uint64_t size) {
 	if (!MayOverlapImages(address, size)) {
 		return false;
