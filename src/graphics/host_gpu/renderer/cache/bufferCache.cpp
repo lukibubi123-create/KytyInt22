@@ -5469,11 +5469,47 @@ bool BufferCache::CommitImageBytes(Buffer& buffer, const RangeSet& ranges,
 	}
 	if (!backing.claims.empty()) {
 		const auto current_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
-		// An odd generation means a mapping writer has started but must drain this GPU command
-		// before changing the view. The pre-copy snapshot is still valid for this command.
-		if (backing.map_generation == 0 ||
-		    ((current_generation & 1u) == 0 && current_generation != backing.map_generation)) {
+		if (backing.map_generation == 0 || current_generation == 0) {
 			return false;
+		}
+		std::vector<GuestRange> alias_views = backing.aliases;
+		if ((current_generation & 1u) == 0 && current_generation != backing.map_generation) {
+			// An unrelated mapping transaction may have completed while this GPU command was
+			// running. Revalidate each source-to-backing mapping and refresh the alias set instead
+			// of rejecting a valid snapshot solely because the global generation changed.
+			alias_views.clear();
+			for (const auto& claim: backing.claims) {
+				std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+				uint64_t generation = 0;
+				(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+				    claim.guest_address, claim.range.size, &intervals, &generation);
+				if (generation != current_generation || intervals.size() != 1 ||
+				    intervals[0].source_vaddr != claim.guest_address ||
+				    intervals[0].offset != claim.range.offset ||
+				    intervals[0].size != claim.range.size) {
+					return false;
+				}
+				std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+				uint64_t alias_generation = 0;
+				(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+				    claim.guest_address, claim.range.size, &aliases, &alias_generation);
+				if (alias_generation != current_generation || aliases.empty()) {
+					return false;
+				}
+				for (const auto& alias: aliases) {
+					const GuestRange range {alias.alias_vaddr, alias.size};
+					if (range.Valid() &&
+					    std::none_of(alias_views.begin(), alias_views.end(), [&](const GuestRange& old) {
+						    return old.address == range.address && old.size == range.size;
+					    })) {
+						alias_views.push_back(range);
+					}
+				}
+			}
+			const auto after_validation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+			if ((after_validation & 1u) == 0 && after_validation != current_generation) {
+				return false;
+			}
 		}
 		const auto destination =
 		    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, found->second);
@@ -5485,7 +5521,7 @@ bool BufferCache::CommitImageBytes(Buffer& buffer, const RangeSet& ranges,
 		    claim_id == 0) {
 			return false;
 		}
-		for (const auto& alias: backing.aliases) {
+		for (const auto& alias: alias_views) {
 			m_memory_tracker.MarkRegionAsGpuModified(alias.address, alias.size);
 		}
 	}
