@@ -249,6 +249,32 @@ void TestPublicationRollbackAndResourceGenerationReuse() {
 	      "stale completion changed the reused resource's ownership");
 }
 
+void TestOwnershipTransferRejectsUnownedHoles() {
+	BackingOwnership ownership;
+	const BackingOwnership::Owner source {BackingOwnership::ResourceKind::Image, 81, 2};
+	const BackingOwnership::Owner destination {BackingOwnership::ResourceKind::Buffer, 82, 4};
+	const std::array source_range {
+	    BackingOwnership::ClaimRange {{0x80000, 0x40}, 0x180000}};
+	uint64_t source_claim = 0;
+	Check(ownership.Claim(source, source_range, 70, source_claim),
+	      "partial source claim failed");
+
+	const std::array transfer_across_hole {
+	    BackingOwnership::ClaimRange {{0x80000, 0x80}, 0x180000}};
+	uint64_t destination_claim = 0;
+	Check(!ownership.TransferOwnership(source, destination, transfer_across_hole, 71,
+	                                   destination_claim),
+	      "ownership transfer manufactured ownership across an unowned hole");
+	Check(destination_claim == 0, "rejected transfer exposed a destination claim id");
+
+	std::vector<BackingOwnership::Entry> entries;
+	uint64_t generation = 0;
+	Check(ownership.Query({0x80000, 0x80}, entries, generation) && entries.size() == 1 &&
+	          entries[0].owner.SameResource(source) && entries[0].claim_id == source_claim &&
+	          entries[0].range.offset == 0x80000 && entries[0].range.size == 0x40,
+	      "rejected transfer changed the source's partial ownership");
+}
+
 void TestPartialOwnershipTransferPreservesSourceFragments() {
 	BackingOwnership ownership;
 	const BackingOwnership::Owner source {BackingOwnership::ResourceKind::Image, 71, 3};
@@ -352,6 +378,7 @@ int main() {
 		TestDeterministicDisjointClaimModel();
 		TestPublicationRollbackAndResourceGenerationReuse();
 		TestPartialOwnershipTransferPreservesSourceFragments();
+		TestOwnershipTransferRejectsUnownedHoles();
 		TestLargeDisjointClaimLookupAndHandoff();
 		TestHandoffAcrossMoreThanEightOwners();
 		TestHandoffRejectsResolverWithoutRetiringClaim();
