@@ -27,6 +27,29 @@ successful build plus end-to-end emulator tests.
 - Required work: add a real deferral/replay protocol or redesign transaction admission
   so a mapping writer cannot expose this state to a faulting GPU command. Do not add a
   GPU-thread spin, yield loop, or blocking wait.
+- Code-review finding (2026-12-30): `MappingTransaction` publishes an odd
+  `s_backing_map_generation` for the complete OS-view + map-table mutation. Its own
+  comment explicitly allows the writer to wait for the GPU command lane (notably during
+  unmap). A GPU command that faults in that interval cannot wait for the writer, and
+  `HandleFault` deliberately returns false for the unstable generation / Busy result.
+  The observed `owner-resolve-busy` followed by the AV is therefore the expected
+  consequence of this admission protocol, not evidence of an invalid guest VA or a
+  missing backing owner. The current log does not distinguish whether the generation
+  was already odd at entry or changed during owner publication, but both lead to the
+  same unsafe admission window.
+- Additional lock bug fixed: `QueryAliases` previously used blocking shared/exclusive
+  locks for the lazily rebuilt backing index even though it runs on the GPU fault path.
+  It now uses try-locks for the initial reader, rebuild, and post-rebuild reader locks;
+  contention returns immediately instead of potentially deadlocking the GPU lane.
+  This removes a hidden blocking edge, but it does not by itself make a Busy fault
+  recoverable.
+- Remaining root fix: serialize mapping-writer admission against GPU command execution
+  *before* publishing the odd generation, with a gate that prevents new GPU commands
+  from entering until the map transaction commits. A one-shot GPU drain is insufficient:
+  the command lane can resume and fault after the drain but before/during the mapping
+  transaction. The gate must cover that gap and must not be acquired while holding a
+  lock needed by GPU completion. Alternatively implement deferred fault replay. Until
+  that protocol and a deterministic race test exist, this blocker remains OPEN.
 - Acceptance: deterministic race test covering map/unmap writer admission, GPU fault,
   command-lane progress, and correct bytes; no deadlock and no stale VA-local fallback.
 
