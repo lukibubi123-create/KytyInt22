@@ -533,8 +533,11 @@ public:
 		// Mapping transactions can wait for the GPU thread. Never take their writer lock here:
 		// fail fast while one is active and validate again before publishing the snapshot.
 		if ((snapshot_generation & 1u) != 0) return false;
-		std::shared_lock lock(m_mutex);
-		if (BackingMapGeneration() != snapshot_generation) return false;
+		// A mapping writer may already hold m_mutex while waiting for the GPU thread. This
+		// query can run on that thread, so waiting for the shared lock would deadlock the
+		// transaction. Treat lock contention like an in-flight generation: callers retry.
+		std::shared_lock lock(m_mutex, std::try_to_lock);
+		if (!lock.owns_lock() || BackingMapGeneration() != snapshot_generation) return false;
 		const auto end = vaddr + size;
 		auto current = vaddr;
 		while (current < end) {
