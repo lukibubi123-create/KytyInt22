@@ -195,7 +195,10 @@ Guest-VA range set at its boundary. It adds work only to map/unmap transactions,
 not to the read hot path. The alias query still validates its own backing-map
 generation before returning a snapshot.
 
-`TestGuestBackingAliasQuery` now also checks that successful direct map and
-unmap operations advance the clean-verdict generation. The test is added but
-has not been executed in this environment.
+`TestGuestBackingAliasQuery` now also exercises a real generation-tagged
+`CleanVerdict::Table`: it caches a clean page, confirms a same-generation hit,
+then changes the predicate to dirty, maps a second Guest view onto the same
+backing bytes, and verifies the next lookup re-runs the predicate instead of
+reusing the old clean result. Direct map and unmap also assert generation
+advancement. The test is added but has not been executed in this environment.
 
