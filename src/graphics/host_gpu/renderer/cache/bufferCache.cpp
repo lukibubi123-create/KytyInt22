@@ -5483,10 +5483,18 @@ bool BufferCache::CommitImageBytes(Buffer& buffer, const RangeSet& ranges,
 				uint64_t generation = 0;
 				(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
 				    claim.guest_address, claim.range.size, &intervals, &generation);
-				if (generation != current_generation || intervals.size() != 1 ||
-				    intervals[0].source_vaddr != claim.guest_address ||
-				    intervals[0].offset != claim.range.offset ||
-				    intervals[0].size != claim.range.size) {
+				if (generation != current_generation) {
+					return false;
+				}
+				uint64_t covered = 0;
+				for (const auto& interval: intervals) {
+					if (interval.source_vaddr != claim.guest_address + covered ||
+					    interval.offset != claim.range.offset + covered) {
+						return false;
+					}
+					covered += interval.size;
+				}
+				if (covered != claim.range.size) {
 					return false;
 				}
 				std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
