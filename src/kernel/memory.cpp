@@ -1161,6 +1161,81 @@ bool QueryGuestBackingAliases(uint64_t vaddr, uint64_t size,
 	return found;
 }
 
+bool QueryGuestBackingIntervals(uint64_t vaddr, uint64_t size,
+                                std::vector<GuestBackingInterval>* intervals,
+                                uint64_t* generation) {
+	if (intervals == nullptr) return false;
+	intervals->clear();
+	if (generation != nullptr) *generation = 0;
+	if (size == 0 || UINT64_MAX - vaddr < size) return false;
+
+	std::vector<GuestBackingAliasRange> aliases;
+	uint64_t snapshot_generation = 0;
+	if (!QueryGuestBackingAliases(vaddr, size, &aliases, &snapshot_generation)) {
+		if (generation != nullptr) *generation = snapshot_generation;
+		return false;
+	}
+	if (generation != nullptr) *generation = snapshot_generation;
+
+	// Each source segment is repeated once per alias view. Deduplicate by its VA and backing
+	// offset before checking coverage; alias multiplicity must not look like source coverage.
+	struct SourceSegment {
+		uint64_t vaddr;
+		uint64_t offset;
+		uint64_t size;
+	};
+	std::vector<SourceSegment> source;
+	source.reserve(aliases.size());
+	for (const auto& alias: aliases) {
+		if (alias.size == 0 || alias.source_vaddr < vaddr ||
+		    UINT64_MAX - alias.source_vaddr < alias.size ||
+		    UINT64_MAX - alias.backing_offset < alias.size ||
+		    alias.source_vaddr + alias.size > vaddr + size) {
+			intervals->clear();
+			return false;
+		}
+		source.push_back({alias.source_vaddr, alias.backing_offset, alias.size});
+	}
+	std::sort(source.begin(), source.end(), [](const auto& a, const auto& b) {
+		if (a.vaddr != b.vaddr) return a.vaddr < b.vaddr;
+		if (a.offset != b.offset) return a.offset < b.offset;
+		return a.size < b.size;
+	});
+	source.erase(std::unique(source.begin(), source.end(), [](const auto& a, const auto& b) {
+		return a.vaddr == b.vaddr && a.offset == b.offset && a.size == b.size;
+	}), source.end());
+
+	uint64_t covered_until = vaddr;
+	for (const auto& segment: source) {
+		if (segment.vaddr != covered_until) {
+			// A gap or overlapping source translation is not safe for a complete ownership claim.
+			return false;
+		}
+		covered_until += segment.size;
+		intervals->push_back({segment.offset, segment.size});
+	}
+	if (covered_until != vaddr + size) {
+		return false;
+	}
+
+	std::sort(intervals->begin(), intervals->end(), [](const auto& a, const auto& b) {
+		return a.offset < b.offset;
+	});
+	std::vector<GuestBackingInterval> merged;
+	merged.reserve(intervals->size());
+	for (const auto& interval: *intervals) {
+		if (!merged.empty() && interval.offset <= merged.back().offset + merged.back().size) {
+			const auto end = std::max(merged.back().offset + merged.back().size,
+			                          interval.offset + interval.size);
+			merged.back().size = end - merged.back().offset;
+		} else {
+			merged.push_back(interval);
+		}
+	}
+	*intervals = std::move(merged);
+	return !intervals->empty();
+}
+
 uint64_t GuestBackingMapGeneration() noexcept {
 	return g_guest_address_space != nullptr ? g_guest_address_space->BackingMapGeneration() : 0;
 }
