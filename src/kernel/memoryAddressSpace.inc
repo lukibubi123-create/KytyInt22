@@ -553,10 +553,19 @@ public:
 		// The index is derived from m_maps and tagged with the same even generation. Holding
 		// m_mutex shared prevents mutation while it is rebuilt or queried; the separate mutex
 		// only serializes first-use rebuilds between concurrent readers.
-		std::shared_lock index_lock(m_backing_index_mutex);
+		std::shared_lock index_lock(m_backing_index_mutex, std::try_to_lock);
+		if (!index_lock.owns_lock()) {
+			return false;
+		}
 		if (m_backing_index_generation != snapshot_generation) {
 			index_lock.unlock();
-			std::unique_lock rebuild_lock(m_backing_index_mutex);
+			// This query is used by the GPU fault path. A mapping/cache worker may itself
+			// be waiting for the GPU command lane, so neither the index rebuild lock nor
+			// the post-rebuild reader lock may block here.
+			std::unique_lock rebuild_lock(m_backing_index_mutex, std::try_to_lock);
+			if (!rebuild_lock.owns_lock()) {
+				return false;
+			}
 			if (m_backing_index_generation != snapshot_generation) {
 				m_backing_index.clear();
 				m_backing_index.reserve(m_maps.size());
@@ -614,7 +623,10 @@ public:
 				m_backing_index_generation = snapshot_generation;
 			}
 			rebuild_lock.unlock();
-			index_lock.lock();
+			index_lock = std::shared_lock(m_backing_index_mutex, std::try_to_lock);
+			if (!index_lock.owns_lock()) {
+				return false;
+			}
 		}
 		auto current = vaddr;
 		while (current < end) {
