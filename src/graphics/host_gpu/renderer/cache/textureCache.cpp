@@ -5004,12 +5004,22 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 	bool handed_off = false;
 	if (!m_backing_ownership.ClaimWithHandoff(
 	        owner, backing_ranges, m_scheduler.CurrentTick(), claim_id,
-	        [this, &handed_off](const BackingOwnership::Owner& previous, uint64_t previous_claim,
-	                            uint64_t tick, std::span<const BackingOwnership::Entry> entries) {
+	        [this, &handed_off, &alias_views](const BackingOwnership::Owner& previous,
+	                                         uint64_t previous_claim, uint64_t tick,
+	                                         std::span<const BackingOwnership::Entry> entries) {
 		        handed_off = true;
 		        if (previous.kind == BackingOwnership::ResourceKind::Buffer) {
-			        return m_buffer_cache.ResolveBackingOwner(previous, previous_claim, tick, entries,
-			                                                  true);
+			        const bool resolved =
+			            m_buffer_cache.ResolveBackingOwner(previous, previous_claim, tick, entries, true);
+			        if (resolved) {
+				        std::vector<GuestRange> invalidation_ranges;
+				        invalidation_ranges.reserve(alias_views.size());
+				        for (const auto& alias: alias_views) {
+					        invalidation_ranges.emplace_back(alias.alias_vaddr, alias.size);
+				        }
+				        InvalidateBackingAliasesLocked(invalidation_ranges);
+			        }
+			        return resolved;
 		        }
 		        return ResolveImageBackingOwnerLocked(previous, previous_claim, tick, entries);
 	        }, 8, BackingOwnership::State::Reserved)) {
@@ -5019,16 +5029,6 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 		EXIT_IF(!m_backing_ownership.CancelClaim(owner, claim_id));
 		claim_id = 0;
 	};
-	if (handed_off) {
-		std::vector<GuestRange> invalidation_ranges;
-		invalidation_ranges.reserve(alias_views.size());
-		for (const auto& alias: alias_views) {
-			invalidation_ranges.emplace_back(alias.alias_vaddr, alias.size);
-		}
-		// BufferCache skips its TextureCache callback while this lock is held. Mark every image
-		// alias CPU-dirty now; the locked helper does not unprotect pages.
-		InvalidateBackingAliasesLocked(invalidation_ranges);
-	}
 	if (handed_off || alias_cpu_dirty) {
 		RefreshImage(id, RefreshIntent::Write);
 	}
