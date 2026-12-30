@@ -529,6 +529,11 @@ public:
 		return true;
 	}
 
+	[[nodiscard]] bool HasEntries() const {
+		std::scoped_lock lock {m_mutex};
+		return !m_entries.empty();
+	}
+
 	// Snapshot every live fragment owned by one exact resource generation. The result is
 	// metadata only; callers resolve claims after this method releases the registry lock.
 	[[nodiscard]] bool QueryOwner(const Owner& owner, std::vector<Entry>& result,
