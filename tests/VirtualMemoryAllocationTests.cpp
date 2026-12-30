@@ -1032,6 +1032,22 @@ void TestBackingOwnershipIntervals() {
 	      "fully published buffer could not be retired");
 	Check(test, ownership.Query({0x4000, 0x300}, snapshot, generation) && snapshot.empty(),
 	      "resource retirement left stale backing ownership");
+
+	const Common::SlotId first_slot {7, 11};
+	const Common::SlotId reused_slot {7, 12};
+	const auto first_owner = Ownership::Owner::FromSlot(Ownership::ResourceKind::Buffer,
+	                                                    first_slot);
+	const auto reused_owner = Ownership::Owner::FromSlot(Ownership::ResourceKind::Buffer,
+	                                                     reused_slot);
+	Check(test, first_owner.Valid() && reused_owner.Valid() &&
+	                !first_owner.SameResource(reused_owner),
+	      "reused SlotVector index was treated as the same resource generation");
+	const Ownership::Owner invalid_owner {};
+	uint64_t invalid_claim = 0;
+	const std::array valid_range {Ownership::ClaimRange {{0x8000, 0x10}, 0x700000}};
+	Check(test, !ownership.Claim(invalid_owner, valid_range, 80, invalid_claim) &&
+	                invalid_claim == 0,
+	      "invalid/default resource identity was accepted for backing ownership");
 	std::printf("[host]    %-48s ok\\n", test);
 }
 
