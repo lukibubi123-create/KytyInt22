@@ -145,6 +145,86 @@ public:
 		return true;
 	}
 
+	// Resolve every conflicting owner before transferring these bytes. Resolver is called
+	// with no registry lock held and receives the complete claim (not merely the intersecting
+	// fragment), because a publication may cover several disjoint backing intervals. It must
+	// finish publication and retire that exact claim. Any concurrent registry mutation invalidates
+	// the snapshot and restarts the handoff. A failed resolver or exhausted retry budget rejects
+	// the new write; callers must not record the GPU command after false.
+	template <typename Resolver>
+	[[nodiscard]] bool ClaimWithHandoff(const Owner& owner, std::span<const ClaimRange> ranges,
+	                                    uint64_t timeline_tick, uint64_t& claim_id,
+	                                    Resolver&& resolver, uint32_t max_retries = 8) {
+		claim_id = 0;
+		if (!owner.Valid()) {
+			return false;
+		}
+		std::vector<ClaimRange> normalized;
+		if (!Normalize(ranges, normalized)) {
+			return false;
+		}
+		for (uint32_t attempt = 0; attempt < max_retries; ++attempt) {
+			std::vector<Entry> conflicts;
+			uint64_t snapshot_generation = 0;
+			{
+				std::scoped_lock lock {m_mutex};
+				snapshot_generation = m_generation;
+				for (const auto& current: m_entries) {
+					if (current.owner.SameResource(owner) ||
+					    std::none_of(normalized.begin(), normalized.end(), [&](const auto& range) {
+						    return Overlaps(current.range, range.range);
+					    })) {
+						continue;
+					}
+					const bool already_added = std::any_of(
+					    conflicts.begin(), conflicts.end(), [&](const Entry& entry) {
+						    return entry.owner.SameResource(current.owner) &&
+						           entry.claim_id == current.claim_id;
+					    });
+					if (already_added) {
+						continue;
+					}
+					// Include every fragment of this claim. The resolver must publish the
+					// complete claim before CompletePublication can retire it.
+					for (const auto& fragment: m_entries) {
+						if (fragment.owner.SameResource(current.owner) &&
+						    fragment.claim_id == current.claim_id) {
+							conflicts.push_back(fragment);
+						}
+					}
+				}
+			}
+			if (conflicts.empty()) {
+				if (!IsCurrent(snapshot_generation)) {
+					continue;
+				}
+				return Claim(owner, normalized, timeline_tick, claim_id);
+			}
+			// A claim may have been split into multiple fragments. Invoke the resolver once
+			// per (resource generation, claim id), passing all its fragments together.
+			for (std::size_t first = 0; first < conflicts.size();) {
+				std::size_t last = first + 1;
+				while (last < conflicts.size() &&
+				       conflicts[last].owner.SameResource(conflicts[first].owner) &&
+				       conflicts[last].claim_id == conflicts[first].claim_id) {
+					++last;
+				}
+				if (!resolver(conflicts[first].owner, conflicts[first].claim_id,
+				              conflicts[first].timeline_tick,
+				              std::span<const Entry>(conflicts.data() + first, last - first))) {
+					return false;
+				}
+				first = last;
+			}
+			// Resolver callbacks may publish/retire claims, but unrelated concurrent changes
+			// must also invalidate the snapshot before another transfer attempt.
+			if (!IsCurrent(snapshot_generation)) {
+				continue;
+			}
+		}
+		return false;
+	}
+
 	// Marks a claim as in-flight publication. The owner remains authoritative until the
 	// publication completes; readers can wait for timeline_tick without guessing a VA owner.
 	[[nodiscard]] bool BeginPublication(const Owner& owner, uint64_t claim_id,
