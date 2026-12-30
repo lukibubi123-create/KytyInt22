@@ -1596,8 +1596,9 @@ BufferCache::BufferCache(GraphicContext& graphics, CommandScheduler& scheduler,
 			m_eager_enabled      = true;
 			m_eager              = EagerReadbackPages(EagerReadbackLimits());
 			m_eager_flush_budget = EagerFlushBudget();
-			LOGF("Eager readback: producer-tick batching enabled on %s queue; staging=host-cached DRAM\n",
-			     m_graphics.side_queue != nullptr ? "side" : "graphics");
+			std::printf("Eager readback: producer-tick batching enabled on %s queue; staging=host-cached DRAM\\n",
+			            m_graphics.side_queue != nullptr ? "side" : "graphics");
+			std::fflush(stdout);
 		}
 	}
 	if (!m_graphics.CanReportMemoryUsage()) {
