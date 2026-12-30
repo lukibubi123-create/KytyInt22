@@ -2021,7 +2021,12 @@ void RuntimeLinker::LoadProgramToMemory(Program* program) {
 	if (FirstAccessHandlerEnabled()) {
 		// Guest tracking faults are the hot path: resolve them before any other vectored handler.
 		// Faults it does not resolve still reach KytyExceptionHandler, registered last.
-		(void)Common::HostException::InstallFirstAccessHandler(TryHandleGuestAccessFault);
+		if (!Common::HostException::InstallFirstAccessHandler(TryHandleGuestAccessFault)) {
+			EXIT("Failed to install the first-priority guest access-violation handler\n");
+		}
+		LOGF("Guest memory fault handling: first-priority VEH installed\n");
+	} else {
+		LOGF("Guest memory fault handling: first-priority VEH disabled (KYTY_VEH_FIRST=0)\n");
 	}
 
 	std::vector<std::pair<uint64_t, uint64_t>> executable_segments;
