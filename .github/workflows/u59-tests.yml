@@ -5,7 +5,7 @@ name: U59 tests
 # suites, and kernel_file_system, which opens a hidden Vulkan window) run only locally before releases. No PGO and no IPO: this checks compilation and logic, not speed.
 on:
   push:
-    branches: [main]
+    branches: [main, research/memory-residency]
   pull_request:
   workflow_dispatch:
 
