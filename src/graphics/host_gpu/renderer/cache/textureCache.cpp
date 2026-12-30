@@ -2225,7 +2225,7 @@ void TextureCache::CopyImageMip(ImageId destination_id, ImageId source_id, uint3
 	destination.CopyMip(source, mip, layer);
 	if (source.IsGpuModified()) {
 		MarkImageGpuModified(destination);
-		TakeOverOwnedBytes(destination, source);
+		TakeOverOwnedBytes(destination_id, source_id, destination, source);
 	}
 }
 
