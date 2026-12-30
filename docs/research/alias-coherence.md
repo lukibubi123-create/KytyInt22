@@ -486,8 +486,12 @@ families before describing the normal path as complete:
    through RenderContext; the mapping writer never waits for the GPU lane. The queued work retries
    at the tail if another transaction is still odd, refreshes buffer and currently tracked image
    alias watchers, and requeues if the generation changes during the scan. This closes the missing
-   caller identified in the first checkpoint, but still needs race/lifetime tests. If the GPU
-   command lane is stopping or rejects the work, refresh is skipped and the legacy fallback remains.
+   caller identified in the first checkpoint, but still needs race/lifetime tests. This is an
+   eventual refresh, not a synchronous guarantee that a guest CPU write cannot occur through a newly
+   created alias before the queued GPU task runs. That first-write window must be exercised; if it
+   is observable, the design needs a preinstalled write-protection handshake rather than relying on
+   queue latency. If the GPU command lane is stopping or rejects the work, refresh is skipped and
+   the legacy fallback remains.
 5. The current alias watcher tracking is per resource and uses vectors/maps. It is not a hot-path
    index, but registration/remap churn and large fan-out need measurement before expanding it.
 
