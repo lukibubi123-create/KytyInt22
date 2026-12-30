@@ -1284,7 +1284,10 @@ bool BufferCache::RetireBackingOwner(const BackingOwnership::Owner& owner) {
 	return false;
 }
 
-bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size) {
+bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* resolved_owner) {
+	if (resolved_owner != nullptr) {
+		*resolved_owner = false;
+	}
 	if (!GuestGpu::IsGpuThread() || !GuestRange {vaddr, size}.Valid()) {
 		return false;
 	}
@@ -1317,6 +1320,9 @@ bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size) {
 				claims.push_back({entry.owner, entry.claim_id});
 			}
 		}
+	}
+	if (resolved_owner != nullptr && !claims.empty()) {
+		*resolved_owner = true;
 	}
 	for (const auto& key: claims) {
 		std::vector<BackingOwnership::Entry> owner_entries;
