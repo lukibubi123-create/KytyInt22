@@ -558,33 +558,33 @@ public:
 			index_lock.unlock();
 			std::unique_lock rebuild_lock(m_backing_index_mutex);
 			if (m_backing_index_generation != snapshot_generation) {
-			m_backing_index.clear();
-			m_backing_index.reserve(m_maps.size());
-			for (const auto& [_, entry]: m_maps) {
-				m_backing_index.push_back({entry});
-			}
-			std::sort(m_backing_index.begin(), m_backing_index.end(),
-			          [](const BackingIndexEntry& a, const BackingIndexEntry& b) {
-				          if (a.entry.backing_offset != b.entry.backing_offset) {
-					          return a.entry.backing_offset < b.entry.backing_offset;
-				          }
-				          return a.entry.vaddr < b.entry.vaddr;
-			          });
-			m_backing_index_tree_base = 1;
-			while (m_backing_index_tree_base < m_backing_index.size()) {
-				m_backing_index_tree_base *= 2;
-			}
-			m_backing_index_max_end.assign(m_backing_index_tree_base * 2, 0);
-			for (size_t i = 0; i < m_backing_index.size(); ++i) {
-				const auto& entry = m_backing_index[i].entry;
-				m_backing_index_max_end[m_backing_index_tree_base + i] =
-				    entry.backing_offset + entry.size;
-			}
-			for (size_t i = m_backing_index_tree_base; i-- > 1;) {
-				m_backing_index_max_end[i] =
-				    std::max(m_backing_index_max_end[i * 2], m_backing_index_max_end[i * 2 + 1]);
-			}
-			m_backing_index_generation = snapshot_generation;
+				m_backing_index.clear();
+				m_backing_index.reserve(m_maps.size());
+				for (const auto& [_, entry]: m_maps) {
+					m_backing_index.push_back({entry});
+				}
+				std::sort(m_backing_index.begin(), m_backing_index.end(),
+				          [](const BackingIndexEntry& a, const BackingIndexEntry& b) {
+					          if (a.entry.backing_offset != b.entry.backing_offset) {
+						          return a.entry.backing_offset < b.entry.backing_offset;
+					          }
+					          return a.entry.vaddr < b.entry.vaddr;
+				          });
+				m_backing_index_tree_base = 1;
+				while (m_backing_index_tree_base < m_backing_index.size()) {
+					m_backing_index_tree_base *= 2;
+				}
+				m_backing_index_max_end.assign(m_backing_index_tree_base * 2, 0);
+				for (size_t i = 0; i < m_backing_index.size(); ++i) {
+					const auto& entry = m_backing_index[i].entry;
+					m_backing_index_max_end[m_backing_index_tree_base + i] =
+					    entry.backing_offset + entry.size;
+				}
+				for (size_t i = m_backing_index_tree_base; i-- > 1;) {
+					m_backing_index_max_end[i] =
+					    std::max(m_backing_index_max_end[i * 2], m_backing_index_max_end[i * 2 + 1]);
+				}
+				m_backing_index_generation = snapshot_generation;
 			}
 			rebuild_lock.unlock();
 			index_lock.lock();
