@@ -6761,8 +6761,9 @@ void BufferCache::PrepareBdaWrites() {
 	// Reserve cache-backed BDA destinations not already covered by writable descriptors.
 	// Protect every alias while the batch is pending: CPU faults are serialized onto this GPU
 	// command lane and are serviced only after SettleBdaWrites activates/cancels the reservation.
-	EXIT_IF(!m_pending_bda_claims.empty());
+	EXIT_IF(!m_pending_bda_claims.empty() || !m_pending_bda_unclaimed.empty());
 	m_pending_bda_claims.clear();
+	m_pending_bda_unclaimed.clear();
 	for (const auto& [address, id]: m_buffers) {
 		(void)address;
 		if (IsBufferInvalid(id)) {
@@ -6848,6 +6849,11 @@ void BufferCache::PrepareBdaWrites() {
 				}
 			}
 			if (ambiguous_alias) {
+				// The written-page bitmap will identify the actual VA producer only after
+				// dispatch. First publish any older owner so it cannot later overwrite this
+				// unclaimed BDA write; then claim the actual producer after the bitmap arrives.
+				EXIT_IF(!ResolveBackingForRead(candidate.address, candidate.size));
+				m_pending_bda_unclaimed.emplace_back(id, candidate);
 				return;
 			}
 			PendingBdaClaim pending;
@@ -7083,6 +7089,23 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 		}
 	}
 	}
+	// Ambiguous aliases could not be reserved before dispatch because the bitmap had not
+	// identified which cached VA supplied the write. Their previous owners were drained in
+	// PrepareBdaWrites; now claim only the exact producer ranges the bitmap reports.
+	for (const auto& [id, candidate]: m_pending_bda_unclaimed) {
+		written.ForEach([&](uint64_t write_begin, uint64_t write_end) {
+			const auto begin = std::max(candidate.address, write_begin);
+			const auto end = std::min(candidate.End(), write_end);
+			if (begin >= end) {
+				return;
+			}
+			const GuestRange actual {begin, end - begin};
+			uint64_t claim_id = 0;
+			EXIT_IF(!ClaimBackingWrite(id, std::span<const GuestRange>(&actual, 1), claim_id));
+			ActivateBackingWrite(id, claim_id);
+		});
+	}
+	m_pending_bda_unclaimed.clear();
 	m_pending_bda_claims.clear();
 
 	uint64_t settled_pages = 0;
