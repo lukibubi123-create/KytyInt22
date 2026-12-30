@@ -166,6 +166,8 @@ struct GuestBackingInterval {
                                                std::vector<GuestBackingInterval>* intervals,
                                                uint64_t* generation = nullptr);
 [[nodiscard]] uint64_t GuestBackingMapGeneration() noexcept;
+// Notifies the renderer after the outermost Guest backing-map transaction commits.
+void NotifyGuestBackingMapChanged() noexcept;
 
 // The direct-memory backing alias of [vaddr, vaddr + size) when one mapping holds the whole range,
 // or nullptr (not direct memory, or spanning mappings). The alias stays mapped and writable for
