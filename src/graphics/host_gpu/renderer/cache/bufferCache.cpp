@@ -1195,6 +1195,7 @@ void BufferCache::ChangeRegister(BufferId id) {
 		const auto [it, inserted] = m_buffers.emplace(buffer.CpuAddress(), id);
 		(void)it;
 		EXIT_IF(!inserted);
+		UpdateBufferBackingAliases(buffer);
 		m_total_used_memory += buffer.Size();
 		buffer.lru_id   = m_lru_cache.Insert(id, m_gc_tick);
 		buffer.lru_tick = m_gc_tick;
@@ -1209,6 +1210,13 @@ void BufferCache::ChangeRegister(BufferId id) {
 	} else {
 		const auto found = m_buffers.find(buffer.CpuAddress());
 		EXIT_IF(found == m_buffers.end() || found->second != id);
+		const auto aliases = m_backing_alias_tracking.find(buffer.CpuAddress());
+		if (aliases != m_backing_alias_tracking.end()) {
+			for (const auto& range: aliases->second.views) {
+				m_page_manager.UpdatePageWatchers<false>(range.address, range.size);
+			}
+			m_backing_alias_tracking.erase(aliases);
+		}
 		m_buffers.erase(found);
 		// With VK_EXT_memory_budget the collector sets m_total_used_memory to the device-local
 		// usage, which can be below the buffers' own bytes (allocations outside the device-local
@@ -1234,6 +1242,65 @@ static bool BufferLruSkipEnabled() {
 		return value != nullptr && std::strcmp(value, "1") == 0;
 	}));
 	return enabled;
+}
+
+void BufferCache::UpdateBufferBackingAliases(const Buffer& buffer) {
+	auto& tracking = m_backing_alias_tracking[buffer.CpuAddress()];
+	if (Libs::LibKernel::Memory::GuestBackingMapGeneration() == tracking.generation) {
+		return;
+	}
+	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+	uint64_t generation = 0;
+	(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+	    buffer.CpuAddress(), buffer.Size(), &aliases, &generation);
+	if (generation == 0) {
+		return;
+	}
+	std::vector<GuestRange> next;
+	next.reserve(aliases.size());
+	const auto buffer_end = buffer.CpuAddress() + buffer.Size();
+	for (const auto& alias: aliases) {
+		const auto alias_end = alias.alias_vaddr + alias.size;
+		if (alias.alias_vaddr >= buffer.CpuAddress() && alias_end <= buffer_end) {
+			continue; // The canonical buffer view is already covered by its own tracker.
+		}
+		const GuestRange range {alias.alias_vaddr, alias.size};
+		if (!range.Valid()) {
+			continue;
+		}
+		const bool seen = std::any_of(next.begin(), next.end(), [&](const GuestRange& old) {
+			return old.address == range.address && old.size == range.size;
+		});
+		if (!seen) {
+			next.push_back(range);
+		}
+	}
+	const bool unchanged = generation == tracking.generation &&
+	                       next.size() == tracking.views.size() &&
+	                       std::equal(next.begin(), next.end(), tracking.views.begin(),
+	                                  [](const GuestRange& a, const GuestRange& b) {
+			                          return a.address == b.address && a.size == b.size;
+		                                  });
+	if (unchanged) {
+		return;
+	}
+	for (const auto& old: tracking.views) {
+		m_page_manager.UpdatePageWatchers<false>(old.address, old.size);
+	}
+	for (const auto& range: next) {
+		m_page_manager.UpdatePageWatchers<true>(range.address, range.size);
+	}
+	tracking.views = std::move(next);
+	tracking.generation = generation;
+}
+
+void BufferCache::RefreshBackingAliases() {
+	for (const auto& [address, id]: m_buffers) {
+		(void)address;
+		if (const auto* buffer = m_slot_buffers.try_get(id); buffer != nullptr) {
+			UpdateBufferBackingAliases(*buffer);
+		}
+	}
 }
 
 void BufferCache::TouchBuffer(const Buffer& buffer) {
@@ -1612,7 +1679,7 @@ BufferCache::BufferCache(GraphicContext& graphics, CommandScheduler& scheduler,
                              BDA_PAGETABLE_SIZE, false, false,
                              graphics.sparse_residency_buffer_enabled),
       m_bda_incremental_sync(IncrementalBdaSyncEnabled()),
-      m_bda_hot_sync(m_bda_incremental_sync && BdaHotSyncEnabled()),
+      m_bda_hot_sync(m_bda_incremental_sync && BdaHotSyncEnabled()), m_page_manager(page_manager),
       m_memory_tracker(page_manager, m_bda_incremental_sync, BufferFaultPolicy()),
       m_hot_quiet_frames(HotPageQuietFrames()),
       m_hot_check_limit(HotPageCheckLimit()),
