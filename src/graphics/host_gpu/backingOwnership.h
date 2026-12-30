@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <limits>
+#include <map>
 #include <mutex>
 #include <span>
 #include <utility>
@@ -311,8 +312,9 @@ public:
 		    })) {
 			return false;
 		}
-		if (!IsRetiredLocked(owner)) {
-			m_retired.push_back(owner);
+		auto& retired_generation = m_retired_generation[{owner.kind, owner.resource_id}];
+		if (retired_generation < owner.resource_generation) {
+			retired_generation = owner.resource_generation;
 			++m_generation;
 		}
 		return true;
@@ -356,9 +358,9 @@ public:
 
 private:
 	[[nodiscard]] bool IsRetiredLocked(const Owner& owner) const noexcept {
-		return std::any_of(m_retired.begin(), m_retired.end(), [&](const Owner& retired) {
-			return retired.SameResource(owner);
-		});
+		const auto it = m_retired_generation.find({owner.kind, owner.resource_id});
+		return it != m_retired_generation.end() &&
+		       owner.resource_generation <= it->second;
 	}
 
 	// Atomically transitions/removes a selected subset of one claim. Every requested byte must
@@ -530,7 +532,9 @@ private:
 	// Replace the scan with an interval index only after measuring real owner counts and churn;
 	// this registry is not intended to be queried from per-instruction or page-fault hot paths.
 	std::vector<Entry> m_entries;
-	std::vector<Owner> m_retired;
+	// Highest retired generation per (resource kind, slot index). This keeps tombstones
+	// bounded by the number of cache slots rather than by total lifetime allocations.
+	std::map<std::pair<ResourceKind, uint64_t>, uint64_t> m_retired_generation;
 	uint64_t          m_generation    = 1;
 	uint64_t          m_next_claim_id = 1;
 };
