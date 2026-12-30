@@ -99,9 +99,9 @@ public:
 		// SortAndMerge keeps live entries disjoint and ordered by backing offset. Probe
 		// only the entries intersecting each normalized range instead of rescanning the registry.
 		for (const auto& range: normalized) {
-			auto current = std::lower_bound(
+			auto current = std::upper_bound(
 			    m_entries.begin(), m_entries.end(), range.range.offset,
-			    [](const Entry& entry, uint64_t offset) { return entry.range.End() <= offset; });
+			    [](uint64_t offset, const Entry& entry) { return offset < entry.range.End(); });
 			for (; current != m_entries.end() && current->range.offset < range.range.End(); ++current) {
 				if (!current->owner.SameResource(owner) || current->state != State::GpuOwned) {
 					// Even the same resource cannot start a newer overlapping write while an
@@ -206,10 +206,10 @@ public:
 				}
 				snapshot_generation = m_generation;
 				for (const auto& range: normalized) {
-					auto current = std::lower_bound(
+					auto current = std::upper_bound(
 					    m_entries.begin(), m_entries.end(), range.range.offset,
-					    [](const Entry& entry, uint64_t offset) {
-						    return entry.range.End() <= offset;
+					    [](uint64_t offset, const Entry& entry) {
+						    return offset < entry.range.End();
 					    });
 					for (; current != m_entries.end() &&
 					       current->range.offset < range.range.End(); ++current) {
@@ -598,10 +598,10 @@ public:
 		std::scoped_lock lock {m_mutex};
 		// Entries are globally disjoint and sorted, so a point/range lookup is logarithmic
 		// plus the number of fragments actually returned.
-		auto entry = std::lower_bound(
+		auto entry = std::upper_bound(
 		    m_entries.begin(), m_entries.end(), range.offset,
-		    [](const Entry& candidate, uint64_t offset) {
-			    return candidate.range.End() <= offset;
+		    [](uint64_t offset, const Entry& candidate) {
+			    return offset < candidate.range.End();
 		    });
 		for (; entry != m_entries.end() && entry->range.offset < range.End(); ++entry) {
 			auto clipped = *entry;
