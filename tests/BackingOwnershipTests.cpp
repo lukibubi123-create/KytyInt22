@@ -84,9 +84,9 @@ int main() {
 	try {
 		TestPartialActivationAndCancellation();
 	} catch (const std::exception& exception) {
-		std::cerr << "backing ownership tests failed: " << exception.what() << '\\n';
+		std::cerr << "backing ownership tests failed: " << exception.what() << '\n';
 		return 1;
 	}
-	std::cout << "backing ownership tests passed\\n";
+	std::cout << "backing ownership tests passed\n";
 	return 0;
 }
