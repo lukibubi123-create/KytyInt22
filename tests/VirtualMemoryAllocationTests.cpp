@@ -5,6 +5,7 @@
 #include "common/threads.h"
 #include "common/virtualMemory.h"
 #include "kernel/memory.h"
+#include "graphics/host_gpu/cleanVerdictCache.h"
 #include "kernel/pthread.h"
 #include "libs/errno.h"
 #include "loader/guestInstructionPatcher.h"
@@ -777,11 +778,14 @@ void TestGuestBackingAliasQuery() {
 	g_alias_query_during_map_generation = UINT64_MAX;
 	Memory::TestBeforeNextBackingMap(QueryAliasesDuringBackingMap);
 #endif
+	const auto clean_generation_before_map = Libs::Graphics::CleanVerdict::Generation();
 	CheckOk(test, Memory::KernelMapNamedDirectMemory(&alias, SceKernelPageSize * 2,
 	                                                SceKernelProtCpuRw, SceKernelMapFixed,
 	                                                physical + SceKernelPageSize, SceKernelPageSize,
 	                                                "alias_partial"),
 	        "KernelMapNamedDirectMemory(alias)");
+	Check(test, Libs::Graphics::CleanVerdict::Generation() > clean_generation_before_map,
+	      "backing map did not invalidate cached clean-read verdicts");
 #if KYTY_PLATFORM == KYTY_PLATFORM_LINUX
 	Check(test, !g_alias_query_during_map_result && g_alias_query_during_map_generation == 0,
 	      "an alias query observed a partially published mapping transaction");
@@ -817,8 +821,11 @@ void TestGuestBackingAliasQuery() {
 	}
 	Check(test, saw_source && saw_alias, "source or alias view was omitted");
 	const auto original_generation = generation;
+	const auto clean_generation_before_unmap = Libs::Graphics::CleanVerdict::Generation();
 	CheckOk(test, Memory::KernelMunmap(base + SceKernelPageSize, SceKernelPageSize),
 	        "KernelMunmap(source second page)");
+	Check(test, Libs::Graphics::CleanVerdict::Generation() > clean_generation_before_unmap,
+	      "backing unmap did not invalidate cached clean-read verdicts");
 	Check(test, Memory::QueryGuestBackingAliases(base, SceKernelPageSize * 2, &ranges, &generation) &&
 	                ranges.size() == 1 && ranges[0].source_vaddr == base &&
 	                ranges[0].alias_vaddr == base,
