@@ -116,3 +116,30 @@ source holes, remapping to an overlapping backing offset, split adjacent source
 mappings, and generation changes. The test is registered in both the full
 `VirtualMemoryAllocationTests` suite and its backing-transfer subset. It has not yet
 been built or run in this environment.
+
+
+## Mapping transaction publication
+
+The public alias-query wrapper now acquires `g_memory_operation_mutex` before
+entering the backing store. This mutex is already held across the complete Guest
+map/unmap ABI operations and batch operations, including platform view replacement,
+partial-unmap reconstruction, and rollback. The recursive form also permits safe
+queries from code already executing inside a memory operation on the same thread.
+
+Consequently, a query cannot observe the intermediate states produced while
+`Unmap` removes and reconstructs split mappings. The backing-store shared lock
+still protects `m_maps` itself; the outer operation lock supplies transaction
+atomicity across the OS view and the registry. The returned generation therefore
+identifies a committed mapping-operation boundary, rather than an intermediate
+registry mutation. This relies on all Guest backing map/unmap mutations continuing
+to flow through the serialized memory-operation layer; new internal mutation paths
+must preserve that rule or introduce an equivalent transaction guard.
+
+Lock order for this API is:
+
+1. `g_memory_operation_mutex`
+2. `GuestBackingStore::m_mutex` (shared for the snapshot)
+
+No renderer, cache, or tracker callback runs while either lock is held. A future
+GPU coherence consumer must copy the snapshot, release both locks, perform any
+required GPU synchronization, then reacquire/revalidate before publishing state.
