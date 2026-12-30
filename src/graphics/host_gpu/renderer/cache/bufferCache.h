@@ -738,6 +738,12 @@ private:
 	CommandScheduler&                                 m_scheduler;
 	BackingOwnership&                                 m_backing_ownership;
 	FaultManager                                      m_fault_manager;
+	struct PendingBdaClaim {
+		BufferId id {};
+		uint64_t claim_id = 0;
+		std::vector<BackingOwnership::ClaimRange> ranges;
+	};
+	std::vector<PendingBdaClaim> m_pending_bda_claims;
 	// KYTY_BDA_PAGETABLE_SPARSE (GraphicContext::sparse_residency_buffer_enabled): the BDA page
 	// table is a sparse residency buffer. Its blocks get zeroed memory, bound before any entry in
 	// them is written (EnsureBdaTableResident, before ChangeRegister's write); an unbound block
@@ -915,8 +921,10 @@ private:
 	    BufferId* obtained);
 	// Reserve backing ownership before a writable buffer binding is returned to the producer.
 	// Stable unmapped/partially backed ranges retain the existing VA/fault fallback for their holes.
-	[[nodiscard]] bool ClaimBackingWrite(BufferId id, std::span<const GuestRange> ranges,
-	                                     uint64_t& claim_id);
+	[[nodiscard]] bool ClaimBackingWrite(
+	    BufferId id, std::span<const GuestRange> ranges, uint64_t& claim_id,
+	    std::vector<BackingOwnership::ClaimRange>* backing_ranges = nullptr,
+	    bool protect_aliases = true);
 	void ActivateBackingWrite(BufferId id, uint64_t claim_id);
 	void UpdateBufferBackingAliases(const Buffer& buffer);
 	[[nodiscard]] bool ResolveBackingOwner(const BackingOwnership::Owner& owner, uint64_t claim_id,
