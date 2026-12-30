@@ -1272,7 +1272,7 @@ void NotifyGuestBackingMapChanged() noexcept {
 	// clean verdicts before readers can observe the new alias membership; the backing-map
 	// generation protects alias snapshots, but the renderer's clean-verdict table has its own
 	// coherence generation.
-	Coherence::Append(Coherence::Universe, Coherence::Source::MapMemory);
+	Graphics::CleanVerdict::Invalidate();
 	// Queue an asynchronous GPU-thread refresh; the mapping writer must never wait for that lane.
 	if (g_gpu_resources != nullptr) {
 		g_gpu_resources->QueueBackingAliasRefresh();
