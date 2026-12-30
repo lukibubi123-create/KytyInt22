@@ -240,6 +240,82 @@ public:
 		return false;
 	}
 
+	// Atomically transfers exact bytes from one already-materialized GPU resource to another.
+	// The caller records the GPU copy first, then invokes this before allowing later GPU/CPU work
+	// to observe the new owner. Unlike CompletePublication, this does not claim Guest backing was
+	// updated: the destination resource becomes authoritative for the transferred intervals.
+	[[nodiscard]] bool TransferOwnership(const Owner& source, const Owner& destination,
+	                                     std::span<const ClaimRange> ranges, uint64_t timeline_tick,
+	                                     uint64_t& claim_id) {
+		claim_id = 0;
+		if (!source.Valid() || !destination.Valid() || source.SameResource(destination)) {
+			return false;
+		}
+		std::vector<ClaimRange> normalized;
+		if (!Normalize(ranges, normalized)) {
+			return false;
+		}
+		std::scoped_lock lock {m_mutex};
+		if (IsRetiredLocked(destination) || m_next_claim_id == 0 ||
+		    m_next_claim_id == std::numeric_limits<uint64_t>::max()) {
+			return false;
+		}
+		for (const auto& current: m_entries) {
+			for (const auto& range: normalized) {
+				if (!Overlaps(current.range, range.range)) {
+					continue;
+				}
+				if ((!current.owner.SameResource(source) &&
+				     !current.owner.SameResource(destination)) ||
+				    current.state != State::GpuOwned) {
+					return false;
+				}
+				const auto begin = std::max(current.range.offset, range.range.offset);
+				const auto expected_guest = range.guest_address + (begin - range.range.offset);
+				const auto current_guest = current.guest_address + (begin - current.range.offset);
+				if (expected_guest != current_guest) {
+					return false;
+				}
+			}
+		}
+		const auto next_claim = m_next_claim_id++;
+		std::vector<Entry> updated;
+		updated.reserve(m_entries.size() + normalized.size() * 2);
+		for (const auto& current: m_entries) {
+			if (!current.owner.SameResource(source) && !current.owner.SameResource(destination)) {
+				updated.push_back(current);
+				continue;
+			}
+			uint64_t cursor = current.range.offset;
+			for (const auto& range: normalized) {
+				if (range.range.End() <= cursor || range.range.offset >= current.range.End()) {
+					continue;
+				}
+				const auto begin = std::max(cursor, range.range.offset);
+				const auto end = std::min(current.range.End(), range.range.End());
+				if (cursor < begin) {
+					updated.push_back(Slice(current, cursor, begin));
+				}
+				cursor = end;
+				if (cursor == current.range.End()) {
+					break;
+				}
+			}
+			if (cursor < current.range.End()) {
+				updated.push_back(Slice(current, cursor, current.range.End()));
+			}
+		}
+		for (const auto& range: normalized) {
+			updated.push_back({range.range, destination, range.guest_address, next_claim,
+			                   timeline_tick, State::GpuOwned});
+		}
+		m_entries = std::move(updated);
+		SortAndMerge();
+		claim_id = next_claim;
+		++m_generation;
+		return true;
+	}
+
 	// Activates a producer reservation after its destination buffer/tracker state has been
 	// prepared. CPU faults encountering Reserved claims must not treat them as published data.
 	[[nodiscard]] bool ActivateClaim(const Owner& owner, uint64_t claim_id, uint64_t timeline_tick) {
