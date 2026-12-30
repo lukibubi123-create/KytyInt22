@@ -910,6 +910,11 @@ void TestBackingOwnershipIntervals() {
 
 	Check(test, ownership.BeginPublication(image, image_claim, 55),
 	      "image owner could not enter publication state");
+	uint64_t overlapping_reclaim = 0;
+	const std::array same_resource_overlap {Ownership::Interval {0x4080, 0x20}};
+	Check(test, !ownership.Claim(image, same_resource_overlap, 56, overlapping_reclaim) &&
+	                overlapping_reclaim == 0,
+	      "same-resource write raced an in-flight backing publication");
 	Check(test, ownership.Query({0x4000, 0x300}, snapshot, generation) &&
 	                snapshot.size() == 2 &&
 	                std::all_of(snapshot.begin(), snapshot.end(), [](const auto& entry) {
@@ -921,6 +926,14 @@ void TestBackingOwnershipIntervals() {
 	      "published image claim was not retired");
 	Check(test, ownership.Query({0x4000, 0x300}, snapshot, generation) && snapshot.empty(),
 	      "completed publication left stale GPU ownership");
+	uint64_t newer_image_claim = 0;
+	Check(test, ownership.Claim(image, same_resource_overlap, 58, newer_image_claim) &&
+	                newer_image_claim != image_claim &&
+	                !ownership.CompletePublication(image, image_claim),
+	      "stale publication completion retired a newer same-resource write");
+	Check(test, ownership.BeginPublication(image, newer_image_claim, 59) &&
+	                ownership.CompletePublication(image, newer_image_claim),
+	      "newer same-resource write could not be published");
 
 	uint64_t buffer_claim = 0;
 	Check(test, ownership.Claim(buffer, conflicting_range, 61, buffer_claim) && buffer_claim != 0,
