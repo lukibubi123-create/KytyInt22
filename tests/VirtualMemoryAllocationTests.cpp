@@ -1020,6 +1020,51 @@ void TestBackingOwnershipIntervals() {
 	                ownership.CompletePublication(image, newer_image_claim),
 	      "newer same-resource write could not be published");
 
+	const Ownership::Owner partial_owner {Ownership::ResourceKind::Buffer, 45, 2};
+	const std::array partial_owner_range {
+	    Ownership::ClaimRange {{0xc000, 0x100}, 0x510000}};
+	uint64_t partial_owner_claim = 0;
+	Check(test, ownership.Claim(partial_owner, partial_owner_range, 60, partial_owner_claim),
+	      "partial publication owner claim failed");
+	const std::array partial_publish_range {Ownership::Interval {0xc020, 0x20}};
+	const auto before_partial_publish = ownership.Generation();
+	Check(test, ownership.BeginPublication(partial_owner, partial_owner_claim,
+	                                       partial_publish_range, 61) &&
+	                ownership.Generation() != before_partial_publish,
+	      "partial publication did not begin");
+	Check(test, ownership.Query({0xc000, 0x100}, snapshot, generation) &&
+	                snapshot.size() == 3 &&
+	                snapshot[0].range.offset == 0xc000 && snapshot[0].range.size == 0x20 &&
+	                snapshot[0].state == Ownership::State::GpuOwned &&
+	                snapshot[1].range.offset == 0xc020 && snapshot[1].range.size == 0x20 &&
+	                snapshot[1].guest_address == 0x510020 &&
+	                snapshot[1].state == Ownership::State::Publishing &&
+	                snapshot[2].range.offset == 0xc040 && snapshot[2].range.size == 0xc0 &&
+	                snapshot[2].guest_address == 0x510040 &&
+	                snapshot[2].state == Ownership::State::GpuOwned,
+	      "partial publication changed ownership outside the selected backing interval");
+	const std::array outside_claim_range {Ownership::Interval {0xd000, 0x10}};
+	const auto before_rejected_partial = ownership.Generation();
+	Check(test, !ownership.BeginPublication(partial_owner, partial_owner_claim,
+	                                        outside_claim_range, 62) &&
+	                ownership.Generation() == before_rejected_partial,
+	      "partial publication accepted bytes outside its claim");
+	Check(test, ownership.CompletePublication(partial_owner, partial_owner_claim,
+	                                          partial_publish_range),
+	      "partial publication completion failed");
+	Check(test, ownership.Query({0xc000, 0x100}, snapshot, generation) &&
+	                snapshot.size() == 2 &&
+	                snapshot[0].range.offset == 0xc000 && snapshot[0].range.size == 0x20 &&
+	                snapshot[0].state == Ownership::State::GpuOwned &&
+	                snapshot[1].range.offset == 0xc040 && snapshot[1].range.size == 0xc0 &&
+	                snapshot[1].guest_address == 0x510040 &&
+	                snapshot[1].state == Ownership::State::GpuOwned,
+	      "partial completion retired bytes that had not been published");
+	Check(test, ownership.BeginPublication(partial_owner, partial_owner_claim, 63) &&
+	                ownership.CompletePublication(partial_owner, partial_owner_claim) &&
+	                ownership.ReleaseResource(partial_owner),
+	      "remaining partial owner fragments could not be published and released");
+
 	uint64_t buffer_claim = 0;
 	Check(test, ownership.Claim(buffer, conflicting_range, 61, buffer_claim) && buffer_claim != 0,
 	      "buffer could not claim bytes after image publication");
