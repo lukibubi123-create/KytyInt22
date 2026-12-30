@@ -17,23 +17,26 @@ successful build plus end-to-end emulator tests.
 
 ### 1. GPU-thread page faults during mapping contention — IMPLEMENTED / VALIDATION OPEN
 
-- MappingTransaction now acquires GuestGpu::MappingGuard before taking the backing-store
-  transaction mutex and before publishing an odd s_backing_map_generation.
+- GuestAddressSpace::MapBacking and UnmapBacking acquire GuestGpu::MappingGuard before
+  taking the address-space m_mutex. The guard therefore precedes both the outer address-space
+  lock and the inner GuestBackingStore transaction mutex / odd generation publication.
 - The guard serializes graphics, compute, flip-preparation, and Done admission through a
   recursive admission mutex. It then drains already-admitted GPU work with WaitForIdle().
   The gate remains held until the mapping transaction has committed and released its guard,
   so no new command-stream work can fault against a half-mutated mapping.
 - Lock order is mapping-admission -> submission -> queue. The mapping guard is acquired
-  before m_transaction_mutex and before any backing-map writer lock. It does not take
-  m_submission_mutex itself; GPU submission entry points take admission first.
+  before GuestAddressSpace::m_mutex, then before GuestBackingStore::m_transaction_mutex and
+  any backing-map writer lock. It does not take m_submission_mutex itself; GPU submission
+  entry points take admission first.
 - SendCommand, SendCommandSync, and TrySendCommand intentionally remain outside submission
   admission. They are service work needed to complete readbacks/maintenance while the mapping
   thread drains. WaitForIdle includes pending service commands in its drain.
 - A mapping initiated on the GPU thread skips WaitForIdle because it is already executing
   serially on that lane; waiting for itself would deadlock. It still holds admission against
   concurrent CPU-side submissions.
-- Nested/rollback MapFixed transactions take the recursive gate safely. The outer
-  transaction retains it through rollback and final generation publication.
+- Nested/rollback MapFixed transactions execute under the outer MapBacking/UnmapBacking guard.
+  The outer operation retains admission through rollback, remapped-view resynchronization, and
+  final generation publication.
 - Historical review finding: QueryAliases previously used blocking backing-index locks on
   the GPU fault path. Those locks now use try-locks and return Busy on contention.
 - This replaces the unsafe protocol where a writer could publish an odd generation and then
