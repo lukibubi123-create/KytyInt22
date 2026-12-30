@@ -550,6 +550,30 @@ public:
 		std::shared_lock lock(m_mutex, std::try_to_lock);
 		if (!lock.owns_lock() || BackingMapGeneration() != snapshot_generation) return false;
 		const auto end = vaddr + size;
+		// The index is derived from m_maps and tagged with the same even generation. Holding
+		// m_mutex shared prevents mutation while it is rebuilt or queried; the separate mutex
+		// only serializes first-use rebuilds between concurrent readers.
+		std::lock_guard index_lock(m_backing_index_mutex);
+		if (m_backing_index_generation != snapshot_generation) {
+			m_backing_index.clear();
+			m_backing_index.reserve(m_maps.size());
+			for (const auto& [_, entry]: m_maps) {
+				m_backing_index.push_back({entry, 0});
+			}
+			std::sort(m_backing_index.begin(), m_backing_index.end(),
+			          [](const BackingIndexEntry& a, const BackingIndexEntry& b) {
+				          if (a.entry.backing_offset != b.entry.backing_offset) {
+					          return a.entry.backing_offset < b.entry.backing_offset;
+				          }
+				          return a.entry.vaddr < b.entry.vaddr;
+			          });
+			uint64_t max_end = 0;
+			for (auto& indexed: m_backing_index) {
+				max_end = std::max(max_end, indexed.entry.backing_offset + indexed.entry.size);
+				indexed.prefix_max_end = max_end;
+			}
+			m_backing_index_generation = snapshot_generation;
+		}
 		auto current = vaddr;
 		while (current < end) {
 			auto next = m_maps.upper_bound(current);
@@ -565,13 +589,19 @@ public:
 			const auto source_end = std::min(end, source.vaddr + source.size);
 			const auto backing_start = source.backing_offset + current - source.vaddr;
 			const auto backing_end = backing_start + source_end - current;
-			for (const auto& [alias_key, alias]: m_maps) {
-				(void)alias_key;
-				const auto overlap_start = std::max(backing_start, alias.backing_offset);
-				const auto overlap_end = std::min(backing_end, alias.backing_offset + alias.size);
+			auto alias = std::lower_bound(
+			    m_backing_index.begin(), m_backing_index.end(), backing_start,
+			    [](const BackingIndexEntry& entry, uint64_t offset) {
+				    return entry.prefix_max_end <= offset;
+			    });
+			for (; alias != m_backing_index.end() && alias->entry.backing_offset < backing_end;
+			     ++alias) {
+				const auto& mapping = alias->entry;
+				const auto overlap_start = std::max(backing_start, mapping.backing_offset);
+				const auto overlap_end = std::min(backing_end, mapping.backing_offset + mapping.size);
 				if (overlap_start < overlap_end) {
 					ranges.push_back({current + overlap_start - backing_start,
-					                  alias.vaddr + overlap_start - alias.backing_offset,
+					                  mapping.vaddr + overlap_start - mapping.backing_offset,
 					                  overlap_start, overlap_end - overlap_start});
 				}
 			}
@@ -1067,6 +1097,11 @@ private:
 		VirtualMemory::Mode mode           = VirtualMemory::Mode::NoAccess;
 	};
 
+	struct BackingIndexEntry {
+		MapEntry entry;
+		uint64_t prefix_max_end = 0;
+	};
+
 #if KYTY_PLATFORM == KYTY_PLATFORM_LINUX
 	void RemoveMappingsUnlocked(uint64_t vaddr, uint64_t size) {
 		const auto end = vaddr + size;
@@ -1282,6 +1317,10 @@ private:
 	std::recursive_mutex         m_transaction_mutex;
 	std::shared_mutex            m_mutex;
 	std::map<uint64_t, MapEntry> m_maps;
+	// Backing-offset interval index, lazily rebuilt once per committed map generation.
+	mutable std::mutex m_backing_index_mutex;
+	mutable uint64_t m_backing_index_generation = 0;
+	mutable std::vector<BackingIndexEntry> m_backing_index;
 	mutable std::array<MapEntry, 4> m_map_hints {};
 	mutable size_t m_next_map_hint = 0;
 };
