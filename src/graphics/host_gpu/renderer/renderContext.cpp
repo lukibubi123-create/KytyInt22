@@ -341,13 +341,12 @@ bool RenderContext::SynchronizeGpuBackingForRead(uint64_t vaddr, uint64_t size) 
 		}
 	}
 
-	// Image ownership cannot yet be downloaded by this backing-read helper. Refuse rather than
-	// report success when the image is registered through a different VA; the normal image
-	// writeback path remains the fallback until image owners join the backing-owner model.
+	std::vector<GuestRange> view_ranges;
+	view_ranges.reserve(views.size());
+	bool image_dirty = false;
 	for (const auto& view: views) {
-		if (m_texture_cache.IsRegionGpuModified(view.address, view.size)) {
-			return false;
-		}
+		view_ranges.emplace_back(view.address, view.size);
+		image_dirty |= m_texture_cache.IsRegionGpuModified(view.address, view.size);
 	}
 
 	const bool source_dirty = m_buffer_cache.HasGpuDirtyBytes(vaddr, size);
@@ -373,6 +372,27 @@ bool RenderContext::SynchronizeGpuBackingForRead(uint64_t vaddr, uint64_t size) 
 		// The source VA and another alias both claim GPU-dirty bytes. Until ownership is
 		// centralized, their relative writer order cannot be inferred safely.
 		return false;
+	}
+	if (image_dirty && (source_dirty || !dirty_aliases.empty())) {
+		// Buffer and image copies both claim this backing snapshot. Their relative write
+		// order is not represented by the current VA-indexed registries.
+		return false;
+	}
+
+	if (image_dirty) {
+		ImageId    image_id {};
+		GuestRange image_range {};
+		if (!m_texture_cache.ScheduleUniqueBackingReadback(view_ranges, image_id, image_range)) {
+			return false;
+		}
+		if (const auto tick =
+		        m_buffer_cache.PendingBackingPublicationTick(image_range.address, image_range.size)) {
+			m_command_scheduler.Wait(*tick);
+			m_command_scheduler.WaitPriorityOperations(*tick);
+		}
+		if (!m_texture_cache.CompleteBackingReadback(image_id, image_range)) {
+			return false;
+		}
 	}
 
 	const auto readback = [this](uint64_t address, uint64_t bytes) {
