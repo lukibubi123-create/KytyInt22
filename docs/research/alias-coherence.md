@@ -272,7 +272,8 @@ Its transition contract is intentionally strict:
    `BeginPublication(owner, claim, ranges, tick)` transitions only fully covered backing
    subranges to Publishing, and `CompletePublication(owner, claim, ranges)` retires
    only those published bytes. Both operations are atomic and reject ranges not wholly
-   covered by the exact claim in the expected state. Unselected fragments retain their
+   covered by the exact claim in the expected state; a duplicate full-publication
+   start cannot retick a partially publishing claim. Unselected fragments retain their
    claim id, backing-to-Guest-VA correspondence and ownership state. This is required
    when a buffer drain publishes only a widened window or selected dirty ranges; the
    rest of the resource must remain GPU-owned.
