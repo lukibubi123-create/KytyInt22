@@ -1370,7 +1370,12 @@ bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* res
 		BackingOwnership::Owner owner;
 		uint64_t claim_id = 0;
 	};
-	std::vector<ClaimKey> claims;
+	struct OwnerSnapshot {
+		ClaimKey key;
+		std::vector<BackingOwnership::Entry> entries;
+		std::vector<GuestRange> aliases;
+	};
+	std::vector<ClaimKey> keys;
 	for (const auto& interval: intervals) {
 		std::vector<BackingOwnership::Entry> overlaps;
 		uint64_t generation = 0;
@@ -1378,34 +1383,39 @@ bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* res
 			return false;
 		}
 		for (const auto& entry: overlaps) {
-			const bool seen = std::any_of(claims.begin(), claims.end(), [&](const ClaimKey& key) {
+			const bool seen = std::any_of(keys.begin(), keys.end(), [&](const ClaimKey& key) {
 				return key.owner.SameResource(entry.owner) && key.claim_id == entry.claim_id;
 			});
 			if (!seen) {
-				claims.push_back({entry.owner, entry.claim_id});
+				keys.push_back({entry.owner, entry.claim_id});
 			}
 		}
 	}
-	if (resolved_owner != nullptr && !claims.empty()) {
+	if (resolved_owner != nullptr && !keys.empty()) {
 		*resolved_owner = true;
 	}
-	for (const auto& key: claims) {
+
+	// Resolve all resource IDs and alias views before the first wait. Later mapping transactions
+	// can make the generation odd while a readback is in flight; these snapshots remain valid
+	// until the current GPU command drains.
+	std::vector<OwnerSnapshot> snapshots;
+	for (const auto& key: keys) {
+		OwnerSnapshot snapshot;
+		snapshot.key = key;
 		std::vector<BackingOwnership::Entry> owner_entries;
 		uint64_t generation = 0;
 		if (!m_backing_ownership.QueryOwner(key.owner, owner_entries, generation)) {
 			return false;
 		}
-		std::vector<BackingOwnership::Entry> claim;
 		for (const auto& entry: owner_entries) {
 			if (entry.claim_id == key.claim_id) {
-				claim.push_back(entry);
+				snapshot.entries.push_back(entry);
 			}
 		}
-		if (claim.empty()) {
+		if (snapshot.entries.empty()) {
 			continue; // Another completed publication retired it after the overlap snapshot.
 		}
-		std::vector<GuestRange> alias_snapshot;
-		for (const auto& entry: claim) {
+		for (const auto& entry: snapshot.entries) {
 			std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
 			uint64_t alias_generation = 0;
 			(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
@@ -1416,15 +1426,23 @@ bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* res
 			for (const auto& alias: aliases) {
 				const GuestRange range {alias.alias_vaddr, alias.size};
 				if (range.Valid() &&
-				    std::none_of(alias_snapshot.begin(), alias_snapshot.end(), [&](const GuestRange& old) {
-					    return old.address == range.address && old.size == range.size;
-				    })) {
-					alias_snapshot.push_back(range);
+				    std::none_of(snapshot.aliases.begin(), snapshot.aliases.end(),
+				                 [&](const GuestRange& old) {
+					                 return old.address == range.address && old.size == range.size;
+				                 })) {
+					snapshot.aliases.push_back(range);
 				}
 			}
 		}
-		if (!ResolveBackingOwner(key.owner, key.claim_id, claim.front().timeline_tick, claim,
-		                         false, alias_snapshot, map_generation)) {
+		snapshots.push_back(std::move(snapshot));
+	}
+	if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation) {
+		return false;
+	}
+	for (const auto& snapshot: snapshots) {
+		if (!ResolveBackingOwner(snapshot.key.owner, snapshot.key.claim_id,
+		                         snapshot.entries.front().timeline_tick, snapshot.entries, false,
+		                         snapshot.aliases, map_generation)) {
 			return false;
 		}
 		const auto current_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
