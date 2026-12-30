@@ -570,8 +570,8 @@ void RenderContext::QueueBackingAliasRefresh() noexcept {
 			return;
 		}
 		const bool buffers_refreshed = m_buffer_cache.RefreshBackingAliases();
-		m_texture_cache.RefreshBackingAliases();
-		if (!buffers_refreshed ||
+		const bool images_refreshed  = m_texture_cache.RefreshBackingAliases();
+		if (!buffers_refreshed || !images_refreshed ||
 		    Libs::LibKernel::Memory::GuestBackingMapGeneration() != generation) {
 			QueueBackingAliasRefresh();
 		}
