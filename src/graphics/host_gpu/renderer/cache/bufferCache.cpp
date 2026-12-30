@@ -4161,7 +4161,9 @@ void BufferCache::ActivateBackingWrite(BufferId id, uint64_t claim_id) {
 bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint64_t claim_id,
                                       uint64_t timeline_tick,
                                       std::span<const BackingOwnership::Entry> entries,
-                                      bool texture_lock_held) {
+                                      bool texture_lock_held,
+                                      std::span<const GuestRange> alias_snapshot,
+                                      uint64_t alias_snapshot_generation) {
 	if (!GuestGpu::IsGpuThread() || !owner.Valid() || claim_id == 0 || entries.empty()) {
 		return false;
 	}
@@ -4224,8 +4226,29 @@ bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint
 		return !result.empty() &&
 		       Libs::LibKernel::Memory::GuestBackingMapGeneration() == expected_generation;
 	};
-	if (!query_alias_snapshot(map_generation, alias_ranges) ||
-	    !m_backing_ownership.BeginPublication(owner, claim_id, m_scheduler.CurrentTick())) {
+	if (!alias_snapshot.empty() && alias_snapshot_generation != 0) {
+		map_generation = alias_snapshot_generation;
+		alias_ranges.assign(alias_snapshot.begin(), alias_snapshot.end());
+		const auto current_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+		if (current_generation == 0) {
+			return false;
+		}
+		if ((current_generation & 1u) == 0 && current_generation != map_generation) {
+			std::vector<GuestRange> refreshed;
+			if (!query_alias_snapshot(current_generation, refreshed)) {
+				return false;
+			}
+			alias_ranges = std::move(refreshed);
+			map_generation = current_generation;
+		}
+	} else {
+		map_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+		if (map_generation == 0 || (map_generation & 1u) != 0 ||
+		    !query_alias_snapshot(map_generation, alias_ranges)) {
+			return false;
+		}
+	}
+	if (!m_backing_ownership.BeginPublication(owner, claim_id, m_scheduler.CurrentTick())) {
 		return false;
 	}
 	struct PublicationRollback {
