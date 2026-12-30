@@ -4053,8 +4053,9 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainWrittenEpoch(uint64_t vaddr, uin
 	return result;
 }
 
-bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ranges,
-                                    uint64_t& claim_id) {
+bool BufferCache::ClaimBackingWrite(
+    BufferId id, std::span<const GuestRange> ranges, uint64_t& claim_id,
+    std::vector<BackingOwnership::ClaimRange>* backing_ranges, bool protect_aliases) {
 	claim_id = 0;
 	if (!GuestGpu::IsGpuThread() || IsBufferInvalid(id) || ranges.empty()) {
 		return false;
@@ -4085,6 +4086,9 @@ bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ran
 	}
 	if (claims.empty()) {
 		return true; // Non-backing bytes keep their existing virtual-address coherence path.
+	}
+	if (backing_ranges != nullptr) {
+		*backing_ranges = claims;
 	}
 
 	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> alias_views;
@@ -4201,10 +4205,13 @@ bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ran
 			                        nullptr, "backing-owner-handoff");
 		}
 	}
-	// Protect every Guest VA that aliases the claimed backing bytes. These tracker reservations
-	// make CPU writes through non-resource aliases fault into ResolveBackingForRead as well.
-	for (const auto& alias: alias_views) {
-		m_memory_tracker.MarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
+	// Protect every Guest VA that aliases the claimed backing bytes. BDA batch reservations
+	// deliberately defer this tracker transition until the dispatch has completed: Reserved
+	// registry entries are not published GPU data and must never be read back by a CPU fault.
+	if (protect_aliases) {
+		for (const auto& alias: alias_views) {
+			m_memory_tracker.MarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
+		}
 	}
 	return true;
 }
