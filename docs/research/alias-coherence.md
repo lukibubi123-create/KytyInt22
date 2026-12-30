@@ -705,3 +705,35 @@ not provided.
 The switch is separate from `KYTY_BDA_WRITES`, which controls the BDA write tracking
 mechanism itself. It is startup-only because changing ownership mode while claims are live
 would strand them. No emulator build or runtime A/B test has yet validated this switch.
+
+### Runtime follow-up: mapping contention and ambiguous BDA aliases
+
+The earlier BDA limitation above is superseded by the current implementation:
+
+- A BDA candidate represented by multiple live cache buffers is no longer silently
+  skipped. The command lane first publishes any older owner, uploads the resulting
+  common backing bytes into the candidate buffer, snapshots and protects every alias,
+  then waits for the written-page bitmap. At settle, only the actual written Guest-VA
+  producer receives a new GPU-owned claim. The claim is installed directly rather than
+  through `ClaimBackingWrite`, because its CPU-dirty upload would overwrite the new BDA
+  output.
+- Cancellation of an untouched alias candidate can overlap a different candidate that
+  was written. The settle therefore reapplies protection for all activated alias slices
+  after processing every cancellation.
+- If one dispatch writes through two different cached VA representations of the same
+  backing bytes, the second conflicting producer claim is rejected. The write bitmap
+  has no store ordering, so this implementation deliberately fails closed rather than
+  guessing which representation contains the final bytes. A batch-wide multi-producer
+  merge/retarget protocol remains open.
+- `ResolveBackingForRead` now reports retryable mapping contention separately. A
+  guest-thread fault returns from its synchronous GPU callback before retrying, allowing
+  a mapping writer to use the command lane. The GPU thread itself never spins or waits
+  for an odd mapping generation. Producer-side claim preparation still fails closed
+  when its mapping snapshot is unavailable; those call sites are not yet a resumable
+  deferred producer queue.
+- `KYTY_BACKING_COHERENCE=0` is a startup-only diagnostic rollback to VA-local
+  tracking. It must not be changed while the process has live backing claims.
+
+The >8-owner handoff regression test is now in `BackingOwnershipTests.cpp`. The
+ambiguous BDA alias behavior still lacks a producer-level end-to-end test. No build,
+CTest run, or emulator runtime validation has been performed for these changes.
