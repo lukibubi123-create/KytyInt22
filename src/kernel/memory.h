@@ -148,7 +148,8 @@ struct GuestBackingAliasRange {
 };
 // Enumerates every mapped guest view overlapping backing intervals covered by the source range.
 // The source range may span multiple mappings or holes; only mapped bytes are returned.
-// This is a mapping-table snapshot, not a transaction token for concurrent OS view replacement.
+// The returned even generation identifies a committed map/unmap transaction. On an in-flight
+// transaction the query fails fast and leaves generation zero; callers must retry or use fallback.
 [[nodiscard]] bool QueryGuestBackingAliases(uint64_t vaddr, uint64_t size,
                                             std::vector<GuestBackingAliasRange>* ranges,
                                             uint64_t* generation = nullptr);
