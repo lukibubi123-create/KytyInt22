@@ -740,6 +740,68 @@ void TestBackingInPlaceInspection() {
 	std::printf("[host]    %-48s ok\n", test);
 }
 
+// Query backing-space aliases, including a partial overlap and a source range with a hole.
+void TestGuestBackingAliasQuery() {
+	namespace Memory = Libs::LibKernel::Memory;
+	const char* test = "GuestBackingAliasQuery";
+	const auto end = Memory::KernelGetDirectMemorySize();
+	int64_t physical = 0;
+	CheckOk(test, Memory::KernelAllocateDirectMemory(0, end, SceKernelPageSize * 3,
+	                                                SceKernelPageSize, SceKernelMtypeC, &physical),
+	        "KernelAllocateDirectMemory");
+	void* arena = nullptr;
+	CheckOk(test, Memory::KernelReserveVirtualRange(&arena, SceKernelPageSize * 4, 0,
+	                                               SceKernelPageSize), "KernelReserveVirtualRange");
+	const auto base = reinterpret_cast<uint64_t>(arena);
+	void* source = arena;
+	void* alias = reinterpret_cast<void*>(base + SceKernelPageSize * 2);
+	CheckOk(test, Memory::KernelMapNamedDirectMemory(&source, SceKernelPageSize * 2,
+	                                                SceKernelProtCpuRw, SceKernelMapFixed,
+	                                                physical, SceKernelPageSize, "alias_source"),
+	        "KernelMapNamedDirectMemory(source)");
+	CheckOk(test, Memory::KernelMapNamedDirectMemory(&alias, SceKernelPageSize * 2,
+	                                                SceKernelProtCpuRw, SceKernelMapFixed,
+	                                                physical + SceKernelPageSize, SceKernelPageSize,
+	                                                "alias_partial"),
+	        "KernelMapNamedDirectMemory(alias)");
+	std::vector<Memory::GuestBackingAliasRange> ranges;
+	uint64_t generation = 0;
+	Check(test, Memory::QueryGuestBackingAliases(base + SceKernelPageSize, SceKernelPageSize,
+	                                            &ranges, &generation),
+	      "mapped source page returned no aliases");
+	Check(test, generation != 0 && ranges.size() == 2,
+	      "partial overlap did not return source and alias views");
+	bool saw_source = false, saw_alias = false;
+	for (const auto& range: ranges) {
+		Check(test, range.source_vaddr == base + SceKernelPageSize &&
+		                range.backing_offset == static_cast<uint64_t>(physical) + SceKernelPageSize &&
+		                range.size == SceKernelPageSize,
+		      "partial overlap was not clipped to the shared backing interval");
+		saw_source |= range.alias_vaddr == base + SceKernelPageSize;
+		saw_alias |= range.alias_vaddr == base + SceKernelPageSize * 2;
+	}
+	Check(test, saw_source && saw_alias, "source or alias view was omitted");
+	CheckOk(test, Memory::KernelMunmap(base + SceKernelPageSize, SceKernelPageSize),
+	        "KernelMunmap(source second page)");
+	Check(test, Memory::QueryGuestBackingAliases(base, SceKernelPageSize * 2, &ranges, &generation) &&
+	                ranges.size() == 1 && ranges[0].source_vaddr == base &&
+	                ranges[0].alias_vaddr == base,
+	      "query across an unmapped source hole returned stale aliases");
+	void* remapped = reinterpret_cast<void*>(base + SceKernelPageSize);
+	CheckOk(test, Memory::KernelMapNamedDirectMemory(&remapped, SceKernelPageSize,
+	                                                SceKernelProtCpuRw, SceKernelMapFixed,
+	                                                physical + SceKernelPageSize, SceKernelPageSize,
+	                                                "alias_remapped"),
+	        "KernelMapNamedDirectMemory(remapped)");
+	Check(test, Memory::QueryGuestBackingAliases(base + SceKernelPageSize, SceKernelPageSize,
+	                                            &ranges, &generation) && ranges.size() == 2,
+	      "query did not observe the remapped backing offset");
+	CheckOk(test, Memory::KernelMunmap(base, SceKernelPageSize * 4), "KernelMunmap(arena)");
+	CheckOk(test, Memory::KernelReleaseDirectMemory(physical, SceKernelPageSize * 3),
+	        "KernelReleaseDirectMemory");
+	std::printf("[host]    %-48s ok\\n", test);
+}
+
 void TestSparseBackingReadPreservesResidency() {
 	const char*        test        = "SparseBackingReadPreservesResidency";
 	constexpr uint64_t commit_size = SceKernelMemoryPoolCommitLen;
@@ -5123,7 +5185,8 @@ int main(int argc, char** argv) {
 	if (argc == 2 && std::strcmp(argv[1], "--backing-transfers-only") == 0) {
 		RunTest(TestConcurrentBackingReads);
 		RunTest(TestBackingReadExcludesWritesAndUnmap);
-		RunTest(TestSparseBackingReadPreservesResidency);
+		RunTest(TestGuestBackingAliasQuery);
+	RunTest(TestSparseBackingReadPreservesResidency);
 		RunTest(TestCopySparseMemoryMappings);
 		RunTest(TestSparseReadDuringDirectCommit);
 		RunTest(TestDirectMapQueryOffsetAndPartialMunmap);
