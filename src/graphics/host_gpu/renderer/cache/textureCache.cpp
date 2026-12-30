@@ -5912,7 +5912,7 @@ uint64_t TextureCache::MaterializeOwnedBytes(GuestRange range, ImageId only, Ima
 		owner.ranges.ForEach([&](uint64_t begin, uint64_t end) {
 			to_scratch.push_back({buffer->Offset(begin), scratch.offset + (begin - data.address),
 			                      end - begin});
-			to_buffer.push_back({scratch.offset + (begin - data.address), buffer.Offset(begin),
+			to_buffer.push_back({scratch.offset + (begin - data.address), buffer->Offset(begin),
 			                     end - begin});
 		});
 		m_scheduler.EndRendering();
@@ -5936,7 +5936,7 @@ uint64_t TextureCache::MaterializeOwnedBytes(GuestRange range, ImageId only, Ima
 			command.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
 			                        vk::PipelineStageFlagBits::eTransfer, {}, 0, nullptr, 2, before,
 			                        0, nullptr);
-			command.copyBuffer(buffer.Handle(), scratch.buffer,
+			command.copyBuffer(buffer->Handle(), scratch.buffer,
 			                   static_cast<uint32_t>(to_scratch.size()), to_scratch.data());
 		}
 		DownloadImageTo(image, scratch.buffer, scratch.offset, scratch.size, data.size,
@@ -5957,20 +5957,20 @@ uint64_t TextureCache::MaterializeOwnedBytes(GuestRange range, ImageId only, Ima
 			between[1].srcAccessMask =
 			    vk::AccessFlagBits::eMemoryRead | vk::AccessFlagBits::eMemoryWrite;
 			between[1].dstAccessMask = vk::AccessFlagBits::eTransferWrite;
-			between[1].buffer        = buffer.Handle();
+			between[1].buffer        = buffer->Handle();
 			between[1].offset        = 0;
 			between[1].size          = VK_WHOLE_SIZE;
 			command.pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
 			                        vk::PipelineStageFlagBits::eTransfer, {}, 0, nullptr, 2, between,
 			                        0, nullptr);
-			command.copyBuffer(scratch.buffer, buffer.Handle(),
+			command.copyBuffer(scratch.buffer, buffer->Handle(),
 			                   static_cast<uint32_t>(to_buffer.size()), to_buffer.data());
 			vk::BufferMemoryBarrier after {};
 			after.srcAccessMask       = vk::AccessFlagBits::eTransferWrite;
 			after.dstAccessMask       = vk::AccessFlagBits::eMemoryRead | vk::AccessFlagBits::eMemoryWrite;
 			after.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
 			after.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-			after.buffer              = buffer.Handle();
+			after.buffer              = buffer->Handle();
 			after.offset              = 0;
 			after.size                = VK_WHOLE_SIZE;
 			command.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
