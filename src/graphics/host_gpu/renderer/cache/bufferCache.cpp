@@ -1364,6 +1364,11 @@ bool BufferCache::HasBackingOwner(uint64_t vaddr, uint64_t size, bool* busy) {
 	if (!BackingCoherenceEnabled() || !GuestRange {vaddr, size}.Valid()) {
 		return false;
 	}
+	// Pending BDA alias candidates are intentionally not in the registry until the written
+	// bitmap identifies their producer. Their tracker protection must still force resolution.
+	if (m_memory_tracker.IsRegionGpuModified(vaddr, size)) {
+		return true;
+	}
 	std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
 	uint64_t map_generation = 0;
 	(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(vaddr, size, &intervals,
