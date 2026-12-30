@@ -1,7 +1,7 @@
 [time] scheduler tick raised to 0.5 ms (was 0.50 ms, now 0.50 ms, timed waits fine)
-[astrohybrid 0] init: 101 graphics NIDs bound (Kyty b0b115fc)
+[astrohybrid 0] init: 101 graphics NIDs bound (Kyty 6b1f18b5)
 [astrohybrid 0] start_graphics: Kyty's guest memory window 0xec00000000 + 64 GiB, driver memory 0xfe0000000
-[astrohybrid 0] start_graphics: Kyty renderer running (615 ms)
+[astrohybrid 0] start_graphics: Kyty renderer running (627 ms)
 [astrohybrid 0] input relay: Kyty pad 1 for user 1000 -> host port 0, rumble, light bar and trigger effects <- host
 [astrohybrid 0] input relay: motion sensors -> host
 [astrohybrid 0] controller 2: 'Xbox One Controller' (Xbox, type xboxone, 045e:02ff), rumble yes, motion no (Back/View toggles right-stick tilt)
@@ -27,6 +27,7 @@ GuestProtect: addr=0x00000003136ec000 size=0x4000 read=0 write=0 on GPU memory: 
 [SAVEDATA:native] getMemory2 user=268435456 slot=0 -> 0x00000000
 [SAVEDATA:native] transferringMount user=268435456 title=PPSA01325 dir=sce_sdmemory
 [SAVEDATA:native] transferringMount -> 0x00000000
+[SAVEDATA:native] setMemory2 user=268435456 slot=0 num=0 -> 0x00000000
 [SAVEDATA:native] setMemory2 user=268435456 slot=0 num=0 -> 0x00000000
 [trophy] /app0/sce_sys/trophy2/trophy00.ucp: 63 trophies, 5 groups, texts in de-DE
 [trophy] /app0/sce_sys/uds/uds00.ucp: 14 stats, 28 rules for 15 events
@@ -175,45 +176,44 @@ GuestProtect: addr=0x00000003136ec000 size=0x4000 read=0 write=0 on GPU memory: 
 [trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[98] for _UnlockTrophy writes stat 368, which has no supported definition
 [trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[99] for _UnlockTrophy writes stat 369, which has no supported definition
 [trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[100] for _UnlockTrophy writes stat 370, which has no supported definition
-[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[101] for _UnlockTrophy writes stat 386, which has no supported definition
-[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[102] for _UnlockTrophy writes stat 387, which has no supported definition
-[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[103] for _UnlockTrophy writes stat 388, which has no supported definition
-[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[104] for _UnlockTrophy writes stat 389, which has no supported definition
-[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[105] for _UnlockTrophy writes stat 390, which has no supported definition
-[SAVEDATA:native] setMemory2 user=268435456 slot=0 num=0 -> 0x00000000
-
-FATAL: unhandled exception 0xc0000005 on thread 1648 ''
-  rip 0x00007ffe9040d834 VCRUNTIME140.dll+0x1d834
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[101] for _UnlockTrophy writes stat 386, which has no suppor
+FATAL: unhandled exception 0xc0000005 on thread 8068 ''
+t  rip 0x00007ffe9040d834 VCRUNTIME140.dll+0x1d834
   write of 0x000000055d841dc4
   rax 000000055d841dc4 rbx 0000000000000004 rcx 000000055d841dc8 rdx 0000000000000000
-  rsi 0000000000000000 rdi 000000055d841dc4 rbp 0000010037bbef40 rsp 0000010037bbeeb8
-  r8  0000000000000004 r9  00007ffe9040d834 r10 00007ffe903f0000 r11 0000000000000000
-  r12 000000ffeb4bf440 r13 0000000000000003 r14 000000ffeb4bd140 r15 000000ffeb4bf5a8
+  rsi 0000000000000000 rdi 000000055d841dc4 rbp 0000010037fcef40 rsp 0000010037fceeb8
+ed d  r8  0000000000000004 r9  00007ffe9040d834 r10 00007ffe903f0000 r11 0000000000000000
+  r12 000000ffeb4b9440 r13 0000000000000003 r14 000000ffeb4b7140 r15 000000ffeb4b95a8
+efinition
   [rcx] 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-  [r12] 0000000000000000 0000000000000258 0000000000000020 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-  [r14] 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000
-  [r15] 0000000000000000 000000ffeb4bd078 000000fc000d73a0 000000ffeb4bc2b0 000000ff728a5310 000000ff729bf8d0 000000ff62905d50 000000ff62905e90
-  frame pointer chain:
+[tro  [r12] 0000000000000000 0000000000000258 0000000000000020 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000
+phy]  [r14] 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000 0000000000000000
+ /app0/sc  [r15] 0000000000000000 000000ffeb4b7078 000000fc000d19a0 000000ffeb4b62b0 000000ff72805310 000000ff7291f8d0 000000ff62865d50 000000ff62865e90
+e_sys/uds/uds00.uc  frame pointer chain:
   stack return address candidates:
-    [rsp+0x0] 0x00007ffdf830fb4d kyty_gpu.DLL+0x3fb4d
-    [rsp+0x80] 0x00007ffdf91c3629 kyty_gpu.DLL+0xef3629
-    [rsp+0x100] 0x00007ffdf91c4320 kyty_gpu.DLL+0xef4320
-    [rsp+0x140] 0x00007ffdf91c3fa8 kyty_gpu.DLL+0xef3fa8
-    [rsp+0x180] 0x00007ffdf830a000 kyty_gpu.DLL+0x3a000
-    [rsp+0x280] 0x00007ffdf830a25e kyty_gpu.DLL+0x3a25e
-    [rsp+0x2a0] 0x00007ffdf830f16a kyty_gpu.DLL+0x3f16a
-    [rsp+0x2f0] 0x00007ffdf830931a kyty_gpu.DLL+0x3931a
-    [rsp+0x300] 0x00007ffdf925acca kyty_gpu.DLL+0xf8acca
-    [rsp+0x310] 0x00007ffdf830e86f kyty_gpu.DLL+0x3e86f
-    [rsp+0x360] 0x00007ffdf91ccd2d kyty_gpu.DLL+0xefcd2d
-    [rsp+0x4a0] 0x00007ffea8665591 ntdll.dll+0x55591
-    [rsp+0x530] 0x00007ffea8641cfb ntdll.dll+0x31cfb
-    [rsp+0x580] 0x00007ffdf82f9763 kyty_gpu.DLL+0x29763
-    [rsp+0x5a0] 0x00007ffdf9219d20 kyty_gpu.DLL+0xf49d20
-    [rsp+0x740] 0x00007ffdf91bd7ad kyty_gpu.DLL+0xeed7ad
+p: stats_extraction.json statsExtractionRuleAr    [rsp+0x0] 0x00007ffdf5001aed kyty_gpu.DLL+0x41aed
+ray[102] for _UnlockTrophy writes stat 387, which has no supported    [rsp+0x80] 0x00007ffdf5eb3f99 kyty_gpu.DLL+0xef3f99
+ definition
+[trophy    [rsp+0x100] 0x00007ffdf5eb4c90 kyty_gpu.DLL+0xef4c90
+] /app0/sce_    [rsp+0x140] 0x00007ffdf5eb4918 kyty_gpu.DLL+0xef4918
+sys/uds/uds00.ucp: stats_extraction.json st    [rsp+0x180] 0x00007ffdf4ffc000 kyty_gpu.DLL+0x3c000
+atsExtractionRuleArray[103] for _UnlockTrophy writes stat 388, which has n    [rsp+0x280] 0x00007ffdf4ffc1fe kyty_gpu.DLL+0x3c1fe
+o supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRule    [rsp+0x2f0] 0x00007ffdf4ffb2ba kyty_gpu.DLL+0x3b2ba
+Array[104] for _UnlockTr    [rsp+0x310] 0x00007ffdf500080f kyty_gpu.DLL+0x4080f
+ophy writes stat 389, which has     [rsp+0x360] 0x00007ffdf5ebd69d kyty_gpu.DLL+0xefd69d
+no supported definition
+[trophy] /app0/sce_sys/uds/uds00.ucp: s    [rsp+0x4a0] 0x00007ffea8665591 ntdll.dll+0x55591
+tats_extraction.json statsExtractionRuleArray[105] for _UnlockTro    [rsp+0x530] 0x00007ffea8641cfb ntdll.dll+0x31cfb
+phy writes stat 390, which has no supported definition
+    [rsp+0x580] 0x00007ffdf4feb703 kyty_gpu.DLL+0x2b703
+    [rsp+0x5a0] 0x00007ffdf5f0a690 kyty_gpu.DLL+0xf4a690
+    [rsp+0x740] 0x00007ffdf5eae11d kyty_gpu.DLL+0xeee11d
+    [rsp+0x780] 0x00007ffdf5e9dc26 kyty_gpu.DLL+0xeddc26
+    [rsp+0x7f0] 0x00007ffdf5f3c340 kyty_gpu.DLL+0xf7c340
   all threads:
-  thread 4796 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000000000026f8f8 rbp 0x000000000026fc50
-    #0 0x00007ffe17f619a0 libkernel.prx+0xe19a0
+  thread 1828 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000000000026f8f8 rbp 0x000000000026fc50
+    #0 0x00007ffe11a719a0 libkernel.prx+0xe19a0
     stack return address candidates:
       0x00007ffea5d2ab53 KERNELBASE.dll+0x1ab53
       0x00007ffea7772a00 KERNEL32.DLL+0x12a00
@@ -222,11 +222,11 @@ FATAL: unhandled exception 0xc0000005 on thread 1648 ''
       0x00007ffea7772a26 KERNEL32.DLL+0x12a26
       0x00007ffea7772a00 KERNEL32.DLL+0x12a00
       0x00007ffea77b7150 KERNEL32.DLL+0x57150
-      0x00007ffe17f5fe36 libkernel.prx+0xdfe36
+      0x00007ffe11a6fe36 libkernel.prx+0xdfe36
       0x00007ffea7772a26 KERNEL32.DLL+0x12a26
-      0x00007ffe17f619a0 libkernel.prx+0xe19a0
-      0x00007ffe74b68ee9 libwinpthread-1.dll+0x8ee9
-      0x00007ffe17ef242e libkernel.prx+0x7242e
+      0x00007ffe11a719a0 libkernel.prx+0xe19a0
+      0x00007ffe895e8ee9 libwinpthread-1.dll+0x8ee9
+      0x00007ffe11a0242e libkernel.prx+0x7242e
       0x0000000000400660 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x10660
       0x00000000006a4ac7 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b4ac7
       0x00000000006a37c8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b37c8
@@ -234,112 +234,92 @@ FATAL: unhandled exception 0xc0000005 on thread 1648 ''
       0x0000000010961604 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x10571604
       0x00000000004000af AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x100af
       0x000000001095c004 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x1056c004
-      0x00007ffea70f3120 SHELL32.dll+0x183120
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
       0x00000000005c0073 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x1d0073
       0x000000000065006c AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x26006c
-  thread 10816 '': rip 0x00007ffea877a0c4 ntdll.dll+0x16a0c4 rsp 0x000000001119fbf8 rbp 0x0000000000000000
+      0x00000000006c006c AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2d006c
+  thread 2508 '': rip 0x00007ffea877a0c4 ntdll.dll+0x16a0c4 rsp 0x000000001126fbf8 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea8634d0e ntdll.dll+0x24d0e
       0x00007ffea8633420 ntdll.dll+0x23420
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 8308 '': rip 0x00007ffea877a0c4 ntdll.dll+0x16a0c4 rsp 0x00000000113afbf8 rbp 0x0000000000000000
+  thread 3364 '': rip 0x00007ffea877a0c4 ntdll.dll+0x16a0c4 rsp 0x000000001147fbf8 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea8634d0e ntdll.dll+0x24d0e
       0x00007ffea8633420 ntdll.dll+0x23420
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 10612 '': rip 0x00007ffea877a0c4 ntdll.dll+0x16a0c4 rsp 0x00000000115bfbf8 rbp 0x0000000000000000
+  thread 16220 '': rip 0x00007ffea877a0c4 ntdll.dll+0x16a0c4 rsp 0x000000001168fbf8 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea8634d0e ntdll.dll+0x24d0e
       0x00007ffea8633420 ntdll.dll+0x23420
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-      0x00000000038b0011 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x34c0011
-      0x00000000010e0010 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xcf0010
-      0x0000000000470011 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x80011
-      0x000000000056000f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x17000f
-      0x0000000000b10011 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x720011
-      0x0000000002840005 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2450005
-      0x00000000006f000f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x30000f
-      0x0000000000420011 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x30011
-      0x0000000004f30011 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x4b40011
-      0x0000000001090011 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xca0011
-      0x00000000006d0002 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2e0002
-      0x0000000002650011 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2260011
-      0x0000000001330010 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xf40010
-      0x0000000001a0000f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x161000f
-      0x000000000132000f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xf3000f
-      0x00000000042b0011 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x3ec0011
-      0x0000000001240011 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xe50011
-      0x0000000007700010 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x7310010
-      0x00000000023b0003 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x1fc0003
-      0x00000000006a0002 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b0002
-  thread 15808 '': rip 0x00007ffea612af64 win32u.dll+0xaf64 rsp 0x000000fc0030f818 rbp 0x00000000000f4240
+  thread 8820 '': rip 0x00007ffea612af64 win32u.dll+0xaf64 rsp 0x000000fc0030f818 rbp 0x00000000000f4240
     stack return address candidates:
-      0x00007ffdf86ad11b kyty_gpu.DLL+0x3dd11b
-      0x00007ffdf864133f kyty_gpu.DLL+0x37133f
-      0x00007ffdf864109b kyty_gpu.DLL+0x37109b
-      0x00007ffdf869bf6a kyty_gpu.DLL+0x3cbf6a
-      0x00007ffdf837fd27 kyty_gpu.DLL+0xafd27
+      0x00007ffdf539eaeb kyty_gpu.DLL+0x3deaeb
+      0x000000000521ed3c AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x4e2ed3c
+      0x00007ffdf5332d0f kyty_gpu.DLL+0x372d0f
+      0x00007ffdf5332a6b kyty_gpu.DLL+0x372a6b
+      0x00007ffdf538d93a kyty_gpu.DLL+0x3cd93a
+      0x00007ffdf5071a67 kyty_gpu.DLL+0xb1a67
       0x00007ffe90438600 MSVCP140.dll+0x18600
-      0x00007ffdf837fd27 kyty_gpu.DLL+0xafd27
-      0x00007ffdf831b80e kyty_gpu.DLL+0x4b80e
-      0x00007ffdf8652eb9 kyty_gpu.DLL+0x382eb9
-      0x00007ffdf912b11f kyty_gpu.DLL+0xe5b11f
-      0x00007ffdf8640286 kyty_gpu.DLL+0x370286
-      0x00007ffdf913af4b kyty_gpu.DLL+0xe6af4b
-      0x00007ffdf831b80e kyty_gpu.DLL+0x4b80e
-      0x00007ffdf84f3273 kyty_gpu.DLL+0x223273
+      0x00007ffdf5071a67 kyty_gpu.DLL+0xb1a67
+      0x00007ffdf500d7ae kyty_gpu.DLL+0x4d7ae
+      0x00007ffdf5344889 kyty_gpu.DLL+0x384889
+      0x00007ffdf5e1caef kyty_gpu.DLL+0xe5caef
+      0x00007ffdf5331c56 kyty_gpu.DLL+0x371c56
+      0x00007ffdf5e2c91b kyty_gpu.DLL+0xe6c91b
+      0x00007ffdf500d7ae kyty_gpu.DLL+0x4d7ae
+      0x00007ffdf51e4c43 kyty_gpu.DLL+0x224c43
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
       0x00007ffea6169ef2 ucrtbase.dll+0x19ef2
       0x00007ffea61550d9 ucrtbase.dll+0x50d9
       0x00007ffea6169e4f ucrtbase.dll+0x19e4f
-      0x00007ffdf9322cf6 kyty_gpu.DLL+0x1052cf6
-      0x00007ffdf9074042 kyty_gpu.DLL+0xda4042
+      0x00007ffdf6013406 kyty_gpu.DLL+0x1053406
+      0x00007ffdf5d65a12 kyty_gpu.DLL+0xda5a12
       0x0000000001010001 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xc20001
-      0x00007ffdf9076148 kyty_gpu.DLL+0xda6148
+      0x00007ffdf5d67b18 kyty_gpu.DLL+0xda7b18
       0x00007ffea617cded ucrtbase.dll+0x2cded
-      0x00007ffea617cd30 ucrtbase.dll+0x2cd30
-  thread 14728 '': rip 0x00007ffea8776a74 ntdll.dll+0x166a74 rsp 0x000000fc0071fde8 rbp 0x0000000000000000
+  thread 13216 '': rip 0x00007ffea8776a74 ntdll.dll+0x166a74 rsp 0x000000fc0071fde8 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea86e31a4 ntdll.dll+0xd31a4
       0x00007ffea5d9ccc1 KERNELBASE.dll+0x8ccc1
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
-      0x00007ffdf8521725 kyty_gpu.DLL+0x251725
+      0x00007ffdf52130f5 kyty_gpu.DLL+0x2530f5
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 15488 '': rip 0x00007ffea8776a74 ntdll.dll+0x166a74 rsp 0x000000fc0092fcf8 rbp 0x0000000000000000
+  thread 13008 '': rip 0x00007ffea8776a74 ntdll.dll+0x166a74 rsp 0x000000fc0092fcf8 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea86e31a4 ntdll.dll+0xd31a4
       0x00007ffea5d9ccc1 KERNELBASE.dll+0x8ccc1
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
-      0x00007ffdf91879b5 kyty_gpu.DLL+0xeb79b5
-      0x00007ffdf851005c kyty_gpu.DLL+0x24005c
+      0x00007ffdf5e74965 kyty_gpu.DLL+0xeb4965
+      0x00007ffdf5201a2c kyty_gpu.DLL+0x241a2c
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 16256 'DeviceHotplugThread': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000000ff6108fdc8 rbp 0x0000000000000000
+  thread 8008 'DeviceHotplugThread': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000000ff60fefdc8 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea5d2427f KERNELBASE.dll+0x1427f
       0x00007ffea77b7160 KERNEL32.DLL+0x57160
-      0x00007ffdf89bb255 kyty_gpu.DLL+0x6eb255
-      0x00007ffdf89bb220 kyty_gpu.DLL+0x6eb220
-      0x00007ffdf8675d62 kyty_gpu.DLL+0x3a5d62
+      0x00007ffdf56acc25 kyty_gpu.DLL+0x6ecc25
+      0x00007ffdf56acbf0 kyty_gpu.DLL+0x6ecbf0
+      0x00007ffdf5367732 kyty_gpu.DLL+0x3a7732
       0x00007ffea617ce10 ucrtbase.dll+0x2ce10
-      0x00007ffdf869bda1 kyty_gpu.DLL+0x3cbda1
+      0x00007ffdf538d771 kyty_gpu.DLL+0x3cd771
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-      0x00007ffdf8515060 kyty_gpu.DLL+0x245060
-      0x00007ffdf9099300 kyty_gpu.DLL+0xdc9300
-      0x00007ffdf9152890 kyty_gpu.DLL+0xe82890
-      0x00007ffdf859d710 kyty_gpu.DLL+0x2cd710
-      0x00007ffdf9165650 kyty_gpu.DLL+0xe95650
-  thread 5160 '': rip 0x00007ffea877a0c4 ntdll.dll+0x16a0c4 rsp 0x000000ff6169fbf8 rbp 0x0000000000000000
+      0x00007ffdf5206a30 kyty_gpu.DLL+0x246a30
+      0x00007ffdf5d8acd0 kyty_gpu.DLL+0xdcacd0
+      0x00007ffdf5e44260 kyty_gpu.DLL+0xe84260
+      0x00007ffdf528f0e0 kyty_gpu.DLL+0x2cf0e0
+      0x00007ffdf5e556d0 kyty_gpu.DLL+0xe956d0
+  thread 7012 '': rip 0x00007ffea877a0c4 ntdll.dll+0x16a0c4 rsp 0x000000ff615ffbf8 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea8634d0e ntdll.dll+0x24d0e
       0x00007ffea8634150 ntdll.dll+0x24150
@@ -349,7 +329,7 @@ FATAL: unhandled exception 0xc0000005 on thread 1648 ''
       0x00000000020001d8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x1c101d8
       0x0000000003e003b8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x3a103b8
       0x00000000050004d8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x4c104d8
-  thread 14892 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000000ff620af458 rbp 0x0000000000000000
+  thread 10136 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000000ff6200f458 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea5d2ab53 KERNELBASE.dll+0x1ab53
       0x00007ffea1b8cd16 CoreMessaging.dll+0x4cd16
@@ -375,34 +355,34 @@ FATAL: unhandled exception 0xc0000005 on thread 1648 ''
       0x00007ffe7b772329 inputhost.dll+0x12329
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 2596 '': rip 0x00007ffea877a0c4 ntdll.dll+0x16a0c4 rsp 0x000000ff622bfbf8 rbp 0x0000000000000000
+  thread 14316 '': rip 0x00007ffea877a0c4 ntdll.dll+0x16a0c4 rsp 0x000000ff6221fbf8 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea8634d0e ntdll.dll+0x24d0e
       0x00007ffea8634150 ntdll.dll+0x24150
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 5204 'SDL_joystick': rip 0x00007ffea6121364 win32u.dll+0x1364 rsp 0x000000ff6265fd98 rbp 0x0000000000000000
+  thread 13684 'SDL_joystick': rip 0x00007ffea6121364 win32u.dll+0x1364 rsp 0x000000ff625bfd98 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea6bbae52 USER32.dll+0x2ae52
-      0x00007ffdf8998380 kyty_gpu.DLL+0x6c8380
-      0x00007ffdf86940e2 kyty_gpu.DLL+0x3c40e2
-      0x00007ffdf89984ce kyty_gpu.DLL+0x6c84ce
-      0x00007ffdf869bf12 kyty_gpu.DLL+0x3cbf12
+      0x00007ffdf5689d50 kyty_gpu.DLL+0x6c9d50
+      0x00007ffdf5385ab2 kyty_gpu.DLL+0x3c5ab2
+      0x00007ffdf5689e9e kyty_gpu.DLL+0x6c9e9e
+      0x00007ffdf538d8e2 kyty_gpu.DLL+0x3cd8e2
       0x00007ffea5df6d70 KERNELBASE.dll+0xe6d70
-      0x00007ffdf8998380 kyty_gpu.DLL+0x6c8380
-      0x00007ffdf8675d62 kyty_gpu.DLL+0x3a5d62
+      0x00007ffdf5689d50 kyty_gpu.DLL+0x6c9d50
+      0x00007ffdf5367732 kyty_gpu.DLL+0x3a7732
       0x00007ffea617ce10 ucrtbase.dll+0x2ce10
-      0x00007ffdf869bda1 kyty_gpu.DLL+0x3cbda1
+      0x00007ffdf538d771 kyty_gpu.DLL+0x3cd771
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 14940 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000000ffa34bfc28 rbp 0x0000000000000000
+  thread 10420 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000000ffa341fc28 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea5d2ab53 KERNELBASE.dll+0x1ab53
       0x00007ffea5ada257 CRYPT32.dll+0x9a257
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 12112 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000000ffe482f958 rbp 0x0000000000000000
+  thread 10396 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000000ffe47ff958 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea5d2ab53 KERNELBASE.dll+0x1ab53
       0x00007ffea8692b7a ntdll.dll+0x82b7a
@@ -412,97 +392,97 @@ FATAL: unhandled exception 0xc0000005 on thread 1648 ''
       0x00007ffea68e629f combase.dll+0x13629f
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 12980 '': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000000ffe4c5fe48 rbp 0x0000000000000000
+  thread 8060 '': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000000ffe4c2fe48 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea5d2427f KERNELBASE.dll+0x1427f
-      0x00007ffe195785a8 graphics-hook64.dll+0x85a8
-      0x00007ffe1957896c graphics-hook64.dll+0x896c
+      0x00007ffe149885a8 graphics-hook64.dll+0x85a8
+      0x00007ffe1498896c graphics-hook64.dll+0x896c
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 14912 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000000ffe4eefbc8 rbp 0x0000000000000000
+  thread 5932 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000000ffe4ecfbc8 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea5d2ab53 KERNELBASE.dll+0x1ab53
       0x00007ffea5d2aa21 KERNELBASE.dll+0x1aa21
-      0x00007ffdf645de57 nvoglv64.dll+0xa6de57
-      0x00007ffdf645d3d8 nvoglv64.dll+0xa6d3d8
+      0x00007ffdf2fade57 nvoglv64.dll+0xa6de57
+      0x00007ffdf2fad3d8 nvoglv64.dll+0xa6d3d8
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 3996 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000000ffe714fbc8 rbp 0x0000000000000000
+  thread 12744 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000000ffe712fbc8 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea5d2ab53 KERNELBASE.dll+0x1ab53
       0x00007ffea5d2aa21 KERNELBASE.dll+0x1aa21
-      0x00007ffdf645de57 nvoglv64.dll+0xa6de57
-      0x00007ffdf645d3d8 nvoglv64.dll+0xa6d3d8
+      0x00007ffdf2fade57 nvoglv64.dll+0xa6de57
+      0x00007ffdf2fad3d8 nvoglv64.dll+0xa6d3d8
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
       0x00000000027fc59f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x240c59f
-  thread 1124 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000000ffe73afb48 rbp 0x000000ffe73afef9
+  thread 13792 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000000ffe738fb48 rbp 0x000000ffe738fef9
     stack return address candidates:
       0x00007ffea5d2ab53 KERNELBASE.dll+0x1ab53
-      0x00007ffdf67bb920 nvoglv64.dll+0xdcb920
+      0x00007ffdf330b920 nvoglv64.dll+0xdcb920
       0x00007ffea5d2aa21 KERNELBASE.dll+0x1aa21
-      0x00007ffdf67bba67 nvoglv64.dll+0xdcba67
+      0x00007ffdf330ba67 nvoglv64.dll+0xdcba67
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 7160 '': rip 0x00007ffea6121364 win32u.dll+0x1364 rsp 0x000000ffe95bfe08 rbp 0x0000000000000000
+  thread 15256 '': rip 0x00007ffea6121364 win32u.dll+0x1364 rsp 0x000000ffe759fe08 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea6bbae52 USER32.dll+0x2ae52
-      0x00007ffe19578447 graphics-hook64.dll+0x8447
+      0x00007ffe14988447 graphics-hook64.dll+0x8447
       0x00007ffea87760a0 ntdll.dll+0x1660a0
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 5836 '': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000000ffe97cfd98 rbp 0x0000000000000000
+  thread 3404 '': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000000ffe97afd98 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea5d2427f KERNELBASE.dll+0x1427f
-      0x00007ffdf642976a nvoglv64.dll+0xa3976a
-      0x00007ffdf692f172 nvoglv64.dll+0xf3f172
-      0x00007ffdf642b7f8 nvoglv64.dll+0xa3b7f8
+      0x00007ffdf2f7976a nvoglv64.dll+0xa3976a
+      0x00007ffdf347f172 nvoglv64.dll+0xf3f172
+      0x00007ffdf2f7b7f8 nvoglv64.dll+0xa3b7f8
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 14284 '': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000000ffe99dfdd8 rbp 0x0000000000000000
+  thread 9960 '': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000000ffe99bfdd8 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea5d2427f KERNELBASE.dll+0x1427f
-      0x00007ffdf642976a nvoglv64.dll+0xa3976a
-      0x00007ffdf693f4e2 nvoglv64.dll+0xf4f4e2
-      0x00007ffdf642b7f8 nvoglv64.dll+0xa3b7f8
+      0x00007ffdf2f7976a nvoglv64.dll+0xa3976a
+      0x00007ffdf348f4e2 nvoglv64.dll+0xf4f4e2
+      0x00007ffdf2f7b7f8 nvoglv64.dll+0xa3b7f8
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-      0x00007ffdf8515060 kyty_gpu.DLL+0x245060
-      0x00007ffdf9099300 kyty_gpu.DLL+0xdc9300
-      0x00007ffdf9152890 kyty_gpu.DLL+0xe82890
-      0x00007ffdf859d710 kyty_gpu.DLL+0x2cd710
-      0x00007ffdf9165650 kyty_gpu.DLL+0xe95650
-  thread 3496 '': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000000ffeabbfdc8 rbp 0x0000000000000000
+  thread 6140 '': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000000ffe9bdfdc8 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea5d2427f KERNELBASE.dll+0x1427f
-      0x00007ffdf642976a nvoglv64.dll+0xa3976a
-      0x00007ffdf695a560 nvoglv64.dll+0xf6a560
-      0x00007ffdf642b7f8 nvoglv64.dll+0xa3b7f8
+      0x00007ffdf2f7976a nvoglv64.dll+0xa3976a
+      0x00007ffdf34aa560 nvoglv64.dll+0xf6a560
+      0x00007ffdf2f7b7f8 nvoglv64.dll+0xa3b7f8
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 4496 '': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000000ffeadcfe08 rbp 0x00000000000000fa
+  thread 3652 '': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000000ffe9defe08 rbp 0x00000000000000fa
     stack return address candidates:
       0x00007ffea5d2427f KERNELBASE.dll+0x1427f
-      0x00007ffdf642976a nvoglv64.dll+0xa3976a
-      0x00007ffdf692b53d nvoglv64.dll+0xf3b53d
-      0x00007ffdf642b7f8 nvoglv64.dll+0xa3b7f8
+      0x00007ffdf2f7976a nvoglv64.dll+0xa3976a
+      0x00007ffdf347b53d nvoglv64.dll+0xf3b53d
+      0x00007ffdf2f7b7f8 nvoglv64.dll+0xa3b7f8
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 10052 '': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000000ffeafefd18 rbp 0x000000ffeafefe99
+      0x00007ffdf5206a30 kyty_gpu.DLL+0x246a30
+      0x00007ffdf5d8acd0 kyty_gpu.DLL+0xdcacd0
+      0x00007ffdf5e44260 kyty_gpu.DLL+0xe84260
+      0x00007ffdf528f0e0 kyty_gpu.DLL+0x2cf0e0
+      0x00007ffdf5e556d0 kyty_gpu.DLL+0xe956d0
+  thread 10388 '': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000000ffeafefd18 rbp 0x000000ffeafefe99
     stack return address candidates:
       0x00007ffea5d2427f KERNELBASE.dll+0x1427f
       0x00007ffea6bdd049 USER32.dll+0x4d049
-      0x00007ffdf642976a nvoglv64.dll+0xa3976a
-      0x00007ffdf6a71a66 nvoglv64.dll+0x1081a66
-      0x00007ffdf64c551b nvoglv64.dll+0xad551b
-      0x00007ffdf64c01ae nvoglv64.dll+0xad01ae
-      0x00007ffdf64c2ce8 nvoglv64.dll+0xad2ce8
-      0x00007ffdf6a68210 nvoglv64.dll+0x1078210
-      0x00007ffdf6a681f8 nvoglv64.dll+0x10781f8
-      0x00007ffdf642b7f8 nvoglv64.dll+0xa3b7f8
+      0x00007ffdf2f7976a nvoglv64.dll+0xa3976a
+      0x00007ffdf35c1a66 nvoglv64.dll+0x1081a66
+      0x00007ffdf301551b nvoglv64.dll+0xad551b
+      0x00007ffdf30101ae nvoglv64.dll+0xad01ae
+      0x00007ffdf3012ce8 nvoglv64.dll+0xad2ce8
+      0x00007ffdf35b8210 nvoglv64.dll+0x1078210
+      0x00007ffdf35b81f8 nvoglv64.dll+0x10781f8
+      0x00007ffdf2f7b7f8 nvoglv64.dll+0xa3b7f8
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 9200 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffeb1fbc68 rbp 0x000000ffeb1fbce0
+  thread 416 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffeb1fbc68 rbp 0x000000ffeb1fbce0
     stack return address candidates:
       0x00007ffea86718ee ntdll.dll+0x618ee
       0x00007ffea6181637 ucrtbase.dll+0x31637
@@ -510,813 +490,819 @@ FATAL: unhandled exception 0xc0000005 on thread 1648 ''
       0x00007ffe90438ddf MSVCP140.dll+0x18ddf
       0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
       0x00007ffe90437fca MSVCP140.dll+0x17fca
-      0x00007ffdf923cecc kyty_gpu.DLL+0xf6cecc
+      0x00007ffdf5f2d83c kyty_gpu.DLL+0xf6d83c
       0x00007ffea6181601 ucrtbase.dll+0x31601
-      0x00007ffea6181600 ucrtbase.dll+0x31600
-      0x00007ffea8665500 ntdll.dll+0x55500
       0x00007ffe8d832f00 nvapi64_impl.dll+0x462f00
       0x00007ffea8692b00 ntdll.dll+0x82b00
-      0x00007ffdf923c9a6 kyty_gpu.DLL+0xf6c9a6
-      0x00007ffdf909977e kyty_gpu.DLL+0xdc977e
+      0x00007ffdf5f2d316 kyty_gpu.DLL+0xf6d316
+      0x00007ffdf5d8b14e kyty_gpu.DLL+0xdcb14e
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 7512 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffeb6dfb58 rbp 0x000000ffa2e35a80
+  thread 15968 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffeb6cfb58 rbp 0x0000000011058990
     stack return address candidates:
       0x00007ffea8698fe3 ntdll.dll+0x88fe3
       0x00007ffea5dedd18 KERNELBASE.dll+0xddd18
-      0x00007ffdf92075f0 kyty_gpu.DLL+0xf375f0
-      0x00007ffdf925ad7b kyty_gpu.DLL+0xf8ad7b
-      0x00007ffdf8500d0c kyty_gpu.DLL+0x230d0c
+      0x00007ffdf5ef7f60 kyty_gpu.DLL+0xf37f60
+      0x00007ffdf5f4b6eb kyty_gpu.DLL+0xf8b6eb
+      0x00007ffdf51f26dc kyty_gpu.DLL+0x2326dc
       0x00007ffea61550d9 ucrtbase.dll+0x50d9
       0x00007ffea8637475 ntdll.dll+0x27475
-      0x00007ffdf907bf90 kyty_gpu.DLL+0xdabf90
+      0x00007ffdf5d6d960 kyty_gpu.DLL+0xdad960
       0x00007ffe90438672 MSVCP140.dll+0x18672
-      0x00007ffdf84bd6ab kyty_gpu.DLL+0x1ed6ab
-      0x00007ffdf907a080 kyty_gpu.DLL+0xdaa080
-      0x00007ffdf92fb976 kyty_gpu.DLL+0x102b976
-      0x00007ffdf92fb77e kyty_gpu.DLL+0x102b77e
-      0x00007ffdf90c7051 kyty_gpu.DLL+0xdf7051
+      0x00007ffdf51aefeb kyty_gpu.DLL+0x1eefeb
+      0x00007ffdf5d6ba50 kyty_gpu.DLL+0xdaba50
+      0x00007ffdf5fec086 kyty_gpu.DLL+0x102c086
+      0x00007ffdf5febe8e kyty_gpu.DLL+0x102be8e
+      0x00007ffdf5db8a21 kyty_gpu.DLL+0xdf8a21
       0x00007ffea615c490 ucrtbase.dll+0xc490
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 7300 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffec8ffca8 rbp 0x000000fc000d13cc
+  thread 2716 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffec8efca8 rbp 0x0000000010ff86cc
     stack return address candidates:
       0x00007ffea8698fe3 ntdll.dll+0x88fe3
       0x00007ffea5dedd18 KERNELBASE.dll+0xddd18
-      0x00007ffdf920b3ef kyty_gpu.DLL+0xf3b3ef
+      0x00007ffdf5efbd5f kyty_gpu.DLL+0xf3bd5f
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
-      0x00007ffdf838a04b kyty_gpu.DLL+0xba04b
-      0x00007ffdf928f4ce kyty_gpu.DLL+0xfbf4ce
-      0x00007ffdf90c5b31 kyty_gpu.DLL+0xdf5b31
+      0x00007ffdf507bc0b kyty_gpu.DLL+0xbbc0b
+      0x00007ffdf5f7fbde kyty_gpu.DLL+0xfbfbde
+      0x00007ffdf5db7501 kyty_gpu.DLL+0xdf7501
       0x00007ffea615c490 ucrtbase.dll+0xc490
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 9332 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffecb0fb78 rbp 0x000000ffecb0fbf0
+  thread 2972 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffecaffb78 rbp 0x000000ffecaffbf0
     stack return address candidates:
       0x00007ffea86718ee ntdll.dll+0x618ee
       0x00007ffea8641cfb ntdll.dll+0x31cfb
       0x00007ffea6162d7b ucrtbase.dll+0x12d7b
       0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
-      0x00007ffdf925c0bc kyty_gpu.DLL+0xf8c0bc
+      0x00007ffdf5f4ca28 kyty_gpu.DLL+0xf8ca28
       0x00007ffe90438ddf MSVCP140.dll+0x18ddf
-      0x00007ffdf84e97d4 kyty_gpu.DLL+0x2197d4
-      0x00007ffdf90f30d0 kyty_gpu.DLL+0xe230d0
+      0x00007ffdf51db1a4 kyty_gpu.DLL+0x21b1a4
+      0x00007ffdf5de4aa0 kyty_gpu.DLL+0xe24aa0
       0x00007ffea61550d9 ucrtbase.dll+0x50d9
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
-      0x00007ffdf93144ab kyty_gpu.DLL+0x10444ab
-      0x00007ffdf931427e kyty_gpu.DLL+0x104427e
-      0x00007ffdf90f7451 kyty_gpu.DLL+0xe27451
+      0x00007ffdf6004bbb kyty_gpu.DLL+0x1044bbb
+      0x00007ffdf600498e kyty_gpu.DLL+0x104498e
+      0x00007ffdf5de8e21 kyty_gpu.DLL+0xe28e21
       0x00007ffea615c490 ucrtbase.dll+0xc490
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 3984 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffecf2fd48 rbp 0x000000ffecf2fdc0
+  thread 11456 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffecf1fd48 rbp 0x000000ffecf1fdc0
     stack return address candidates:
       0x00007ffea86718ee ntdll.dll+0x618ee
       0x00007ffea5d2b24d KERNELBASE.dll+0x1b24d
       0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
-      0x00007ffdf92f14bb kyty_gpu.DLL+0x10214bb
-      0x00007ffdf925c0bc kyty_gpu.DLL+0xf8c0bc
+      0x00007ffdf5fe1bcb kyty_gpu.DLL+0x1021bcb
+      0x00007ffdf5f4ca28 kyty_gpu.DLL+0xf8ca28
       0x00007ffe90438ddf MSVCP140.dll+0x18ddf
-      0x00007ffdf847bacc kyty_gpu.DLL+0x1abacc
-      0x00007ffdf90ffbde kyty_gpu.DLL+0xe2fbde
+      0x00007ffdf516d40c kyty_gpu.DLL+0x1ad40c
+      0x00007ffdf5df15ae kyty_gpu.DLL+0xe315ae
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 4340 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffed13fd38 rbp 0x000000ffed13fdb0
+  thread 9556 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffed12fd38 rbp 0x000000ffed12fdb0
     stack return address candidates:
       0x00007ffea86718ee ntdll.dll+0x618ee
       0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
-      0x00007ffdf925c0bc kyty_gpu.DLL+0xf8c0bc
+      0x00007ffdf5f4ca28 kyty_gpu.DLL+0xf8ca28
       0x00007ffe90438ddf MSVCP140.dll+0x18ddf
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
-      0x00007ffdf84d8a71 kyty_gpu.DLL+0x208a71
+      0x00007ffdf51ca441 kyty_gpu.DLL+0x20a441
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
-      0x00007ffdf91000ee kyty_gpu.DLL+0xe300ee
+      0x00007ffdf5df1abe kyty_gpu.DLL+0xe31abe
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 3280 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffed34fd38 rbp 0x000000ffed34fdb0
+  thread 6332 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffed33fd18 rbp 0x000000ffed33fd90
     stack return address candidates:
       0x00007ffea86718ee ntdll.dll+0x618ee
       0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
-      0x00007ffdf925c0bc kyty_gpu.DLL+0xf8c0bc
-      0x00007ffe90438ddf MSVCP140.dll+0x18ddf
-      0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
-      0x00007ffdf84d79d1 kyty_gpu.DLL+0x2079d1
-      0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
-      0x00007ffdf910018e kyty_gpu.DLL+0xe3018e
+      0x00007ffdf51aefeb kyty_gpu.DLL+0x1eefeb
+      0x00007ffe90437fca MSVCP140.dll+0x17fca
+      0x00007ffdf5fe0ea0 kyty_gpu.DLL+0x1020ea0
+      0x00007ffdf5fe0b01 kyty_gpu.DLL+0x1020b01
+      0x00007ffdf5de9a12 kyty_gpu.DLL+0xe29a12
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 8756 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffed55fd18 rbp 0x000000ffed55fd90
+  thread 10604 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x00000100001cfd38 rbp 0x00000100001cfdb0
+    stack return address candidates:
+      0x00007ffea86718ee ntdll.dll+0x618ee
+      0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
+      0x00007ffdf5f4ca28 kyty_gpu.DLL+0xf8ca28
+      0x00007ffe90438ddf MSVCP140.dll+0x18ddf
+      0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
+      0x00007ffdf51c93a1 kyty_gpu.DLL+0x2093a1
+      0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
+      0x00007ffdf5df1b5e kyty_gpu.DLL+0xe31b5e
+      0x00007ffea617cd30 ucrtbase.dll+0x2cd30
+      0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
+      0x00007ffea86d9c6c ntdll.dll+0xc9c6c
+  thread 5612 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x0000010000c1fd18 rbp 0x0000010000c1fd90
+    stack return address candidates:
+      0x00007ffea86718ee ntdll.dll+0x618ee
+      0x00007ffdf5ff866c kyty_gpu.DLL+0x103866c
+      0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
+      0x00007ffdf51aefeb kyty_gpu.DLL+0x1eefeb
+      0x00007ffe90437fca MSVCP140.dll+0x17fca
+      0x00007ffdf5fe0ea0 kyty_gpu.DLL+0x1020ea0
+      0x00007ffdf5fe0b01 kyty_gpu.DLL+0x1020b01
+      0x00007ffdf5de9a12 kyty_gpu.DLL+0xe29a12
+      0x00007ffea617cd30 ucrtbase.dll+0x2cd30
+      0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
+      0x00007ffea86d9c6c ntdll.dll+0xc9c6c
+  thread 10440 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x0000010000e2fd18 rbp 0x0000010000e2fd90
     stack return address candidates:
       0x00007ffea86718ee ntdll.dll+0x618ee
       0x00007ffea6162d7b ucrtbase.dll+0x12d7b
       0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
-      0x00007ffdf84bd6ab kyty_gpu.DLL+0x1ed6ab
+      0x00007ffdf51aefeb kyty_gpu.DLL+0x1eefeb
       0x00007ffe90437fca MSVCP140.dll+0x17fca
-      0x00007ffdf92f0790 kyty_gpu.DLL+0x1020790
-      0x00007ffdf92f0401 kyty_gpu.DLL+0x1020401
-      0x00007ffdf90f8042 kyty_gpu.DLL+0xe28042
+      0x00007ffdf5fe0ea0 kyty_gpu.DLL+0x1020ea0
+      0x00007ffdf5fe0b01 kyty_gpu.DLL+0x1020b01
+      0x00007ffdf5de9a12 kyty_gpu.DLL+0xe29a12
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 6324 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffed76fd18 rbp 0x000000ffed76fd90
-    stack return address candidates:
-      0x00007ffea86718ee ntdll.dll+0x618ee
-      0x00007ffea6162d7b ucrtbase.dll+0x12d7b
-      0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
-      0x00007ffdf84bd6ab kyty_gpu.DLL+0x1ed6ab
-      0x00007ffe90437fca MSVCP140.dll+0x17fca
-      0x00007ffdf92f0790 kyty_gpu.DLL+0x1020790
-      0x00007ffdf92f0401 kyty_gpu.DLL+0x1020401
-      0x00007ffdf90f8042 kyty_gpu.DLL+0xe28042
-      0x00007ffea617cd30 ucrtbase.dll+0x2cd30
-      0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
-      0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 7464 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffed97fc38 rbp 0x000000ffed97fcb0
+  thread 7960 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000001000103fc38 rbp 0x000001000103fcb0
     stack return address candidates:
       0x00007ffea86718ee ntdll.dll+0x618ee
       0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
-      0x00007ffdf925c0bc kyty_gpu.DLL+0xf8c0bc
+      0x00007ffdf5f4ca28 kyty_gpu.DLL+0xf8ca28
       0x00007ffe90438ddf MSVCP140.dll+0x18ddf
-      0x00007ffdf84dcf76 kyty_gpu.DLL+0x20cf76
-      0x00007ffdf90f30d0 kyty_gpu.DLL+0xe230d0
-      0x00007ffdf930cfa4 kyty_gpu.DLL+0x103cfa4
-      0x00007ffdf930cece kyty_gpu.DLL+0x103cece
-      0x00007ffdf90f80d1 kyty_gpu.DLL+0xe280d1
+      0x00007ffdf51ce946 kyty_gpu.DLL+0x20e946
+      0x00007ffdf5de4aa0 kyty_gpu.DLL+0xe24aa0
+      0x00007ffdf5ffd6b4 kyty_gpu.DLL+0x103d6b4
+      0x00007ffdf5ffd5de kyty_gpu.DLL+0x103d5de
+      0x00007ffdf5de9aa1 kyty_gpu.DLL+0xe29aa1
       0x00007ffea615c490 ucrtbase.dll+0xc490
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 2900 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffedb8fd18 rbp 0x000000ffedb8fd90
+  thread 10416 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000001000124fd18 rbp 0x000001000124fd90
+    stack return address candidates:
+      0x00007ffea86718ee ntdll.dll+0x618ee
+      0x00007ffdf5ff866c kyty_gpu.DLL+0x103866c
+      0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
+      0x00007ffdf51aefeb kyty_gpu.DLL+0x1eefeb
+      0x00007ffe90437fca MSVCP140.dll+0x17fca
+      0x00007ffdf5fe0ea0 kyty_gpu.DLL+0x1020ea0
+      0x00007ffdf5fe0b01 kyty_gpu.DLL+0x1020b01
+      0x00007ffdf5de9a12 kyty_gpu.DLL+0xe29a12
+      0x00007ffea617cd30 ucrtbase.dll+0x2cd30
+      0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
+      0x00007ffea86d9c6c ntdll.dll+0xc9c6c
+  thread 13088 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000001000145fd18 rbp 0x000001000145fd90
+    stack return address candidates:
+      0x00007ffea86718ee ntdll.dll+0x618ee
+      0x00007ffdf5ff866c kyty_gpu.DLL+0x103866c
+      0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
+      0x00007ffdf51aefeb kyty_gpu.DLL+0x1eefeb
+      0x00007ffe90437fca MSVCP140.dll+0x17fca
+      0x00007ffdf5fe0ea0 kyty_gpu.DLL+0x1020ea0
+      0x00007ffdf5fe0b01 kyty_gpu.DLL+0x1020b01
+      0x00007ffdf5de9a12 kyty_gpu.DLL+0xe29a12
+      0x00007ffea617cd30 ucrtbase.dll+0x2cd30
+      0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
+      0x00007ffea86d9c6c ntdll.dll+0xc9c6c
+  thread 14392 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000001000166fd18 rbp 0x000001000166fd90
     stack return address candidates:
       0x00007ffea86718ee ntdll.dll+0x618ee
       0x00007ffea6162d7b ucrtbase.dll+0x12d7b
       0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
-      0x00007ffdf84bd6ab kyty_gpu.DLL+0x1ed6ab
+      0x00007ffdf51aefeb kyty_gpu.DLL+0x1eefeb
       0x00007ffe90437fca MSVCP140.dll+0x17fca
-      0x00007ffdf92f0790 kyty_gpu.DLL+0x1020790
-      0x00007ffdf92f0401 kyty_gpu.DLL+0x1020401
-      0x00007ffdf90f8042 kyty_gpu.DLL+0xe28042
+      0x00007ffdf5fe0ea0 kyty_gpu.DLL+0x1020ea0
+      0x00007ffdf5fe0b01 kyty_gpu.DLL+0x1020b01
+      0x00007ffdf5de9a12 kyty_gpu.DLL+0xe29a12
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-      0x00007ffea86f7e30 ntdll.dll+0xe7e30
-      0x00007ffea86d7120 ntdll.dll+0xc7120
-      0x00007ffea86f7e30 ntdll.dll+0xe7e30
-      0x00007ffea86d7120 ntdll.dll+0xc7120
-      0x00007ffea86f7e30 ntdll.dll+0xe7e30
-      0x00007ffea86d7120 ntdll.dll+0xc7120
-      0x00007ffea86f7e30 ntdll.dll+0xe7e30
-      0x00007ffea86d7120 ntdll.dll+0xc7120
-      0x00007ffea86f7e30 ntdll.dll+0xe7e30
-      0x00007ffea86d7120 ntdll.dll+0xc7120
-      0x00007ffea86f7e30 ntdll.dll+0xe7e30
-      0x00007ffea86d7120 ntdll.dll+0xc7120
-      0x00007ffea86f7e30 ntdll.dll+0xe7e30
-  thread 6376 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffede9fd18 rbp 0x000000ffede9fd90
+  thread 15272 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x0000010016c7fb38 rbp 0x0000010016c7fbb0
     stack return address candidates:
       0x00007ffea86718ee ntdll.dll+0x618ee
-      0x00007ffdf9307f5c kyty_gpu.DLL+0x1037f5c
-      0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
-      0x00007ffdf84bd6ab kyty_gpu.DLL+0x1ed6ab
-      0x00007ffe90437fca MSVCP140.dll+0x17fca
-      0x00007ffdf92f0790 kyty_gpu.DLL+0x1020790
-      0x00007ffdf92f0401 kyty_gpu.DLL+0x1020401
-      0x00007ffdf90f8042 kyty_gpu.DLL+0xe28042
-      0x00007ffea617cd30 ucrtbase.dll+0x2cd30
-      0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
-      0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 5208 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffee0afd18 rbp 0x000000ffee0afd90
-    stack return address candidates:
-      0x00007ffea86718ee ntdll.dll+0x618ee
-      0x00007ffea6162d7b ucrtbase.dll+0x12d7b
-      0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
-      0x00007ffdf84bd6ab kyty_gpu.DLL+0x1ed6ab
-      0x00007ffe90437fca MSVCP140.dll+0x17fca
-      0x00007ffdf92f0790 kyty_gpu.DLL+0x1020790
-      0x00007ffdf92f0401 kyty_gpu.DLL+0x1020401
-      0x00007ffdf90f8042 kyty_gpu.DLL+0xe28042
-      0x00007ffea617cd30 ucrtbase.dll+0x2cd30
-      0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
-      0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 15272 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x0000010014e4fb38 rbp 0x0000010014e4fbb0
-    stack return address candidates:
-      0x00007ffea86718ee ntdll.dll+0x618ee
-      0x00007ffdf6919b56 nvoglv64.dll+0xf29b56
+      0x00007ffdf3469b56 nvoglv64.dll+0xf29b56
       0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
       0x00007ffe90437fca MSVCP140.dll+0x17fca
-      0x00007ffdf8454634 kyty_gpu.DLL+0x184634
-      0x00007ffdf92cd2ce kyty_gpu.DLL+0xffd2ce
-      0x00007ffdf90c4611 kyty_gpu.DLL+0xdf4611
+      0x00007ffdf5145f74 kyty_gpu.DLL+0x185f74
+      0x00007ffdf5fbd9de kyty_gpu.DLL+0xffd9de
+      0x00007ffdf5db5fe1 kyty_gpu.DLL+0xdf5fe1
       0x00007ffea615c490 ucrtbase.dll+0xc490
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
       0x0000000005000000 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x4c10000
-  thread 6712 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x00000100256cfc68 rbp 0x00000100256cfce0
+  thread 16040 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x00000100274ffc68 rbp 0x00000100274ffce0
     stack return address candidates:
       0x00007ffea86718ee ntdll.dll+0x618ee
       0x0000000000480000 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x90000
       0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
       0x00007ffe90437fca MSVCP140.dll+0x17fca
-      0x00007ffdf8396207 kyty_gpu.DLL+0xc6207
-      0x00007ffdf9291f1e kyty_gpu.DLL+0xfc1f1e
-      0x00007ffdf90d6c21 kyty_gpu.DLL+0xe06c21
+      0x00007ffdf5087dc7 kyty_gpu.DLL+0xc7dc7
+      0x00007ffdf5f8262e kyty_gpu.DLL+0xfc262e
+      0x00007ffdf5dc85f1 kyty_gpu.DLL+0xe085f1
       0x00007ffea615c490 ucrtbase.dll+0xc490
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 2172 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x00000100368afc68 rbp 0x00000100368afce0
+  thread 11008 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000001003770fc68 rbp 0x000001003770fce0
     stack return address candidates:
       0x00007ffea86718ee ntdll.dll+0x618ee
       0x00007ffea5d2ae38 KERNELBASE.dll+0x1ae38
-      0x00007ffdf925adbe kyty_gpu.DLL+0xf8adbe
+      0x00007ffdf5f4b74a kyty_gpu.DLL+0xf8b74a
       0x00007ffe90437fca MSVCP140.dll+0x17fca
       0x00007ffe90438672 MSVCP140.dll+0x18672
-      0x00007ffdf84c8b14 kyty_gpu.DLL+0x1f8b14
-      0x00007ffdf84bd6ab kyty_gpu.DLL+0x1ed6ab
-      0x00007ffdf92fb8db kyty_gpu.DLL+0x102b8db
-      0x00007ffdf92fb77e kyty_gpu.DLL+0x102b77e
-      0x00007ffdf90c7051 kyty_gpu.DLL+0xdf7051
+      0x00007ffdf51ba454 kyty_gpu.DLL+0x1fa454
+      0x00007ffdf51aefeb kyty_gpu.DLL+0x1eefeb
+      0x00007ffdf5febfeb kyty_gpu.DLL+0x102bfeb
+      0x00007ffdf5febe8e kyty_gpu.DLL+0x102be8e
+      0x00007ffdf5db8a21 kyty_gpu.DLL+0xdf8a21
       0x00007ffea615c490 ucrtbase.dll+0xc490
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 8144 '': rip 0x00007ffea612af64 win32u.dll+0xaf64 rsp 0x0000010036b3fe28 rbp 0x0000010036b3ff30
+  thread 14900 '': rip 0x00007ffea612af64 win32u.dll+0xaf64 rsp 0x000001003799fe28 rbp 0x000001003799ff30
     stack return address candidates:
-      0x00007ffdf6421c5f nvoglv64.dll+0xa31c5f
+      0x00007ffdf2f71c5f nvoglv64.dll+0xa31c5f
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 6724 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffecd1f7b8 rbp 0x000000ffea997550
+  thread 4952 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffffcaf7b8 rbp 0x000000ffea732bb0
     stack return address candidates:
       0x00007ffea862ba2b ntdll.dll+0x1ba2b
+      0x00007ffea5d2427f KERNELBASE.dll+0x1427f
       0x00007ffea5d2bea8 KERNELBASE.dll+0x1bea8
-      0x00007ffdf91ac6d8 kyty_gpu.DLL+0xedc6d8
-      0x00007ffea5d2be70 KERNELBASE.dll+0x1be70
-      0x00007ffdf82f3e2d kyty_gpu.DLL+0x23e2d
-      0x00007ffdf9127c28 kyty_gpu.DLL+0xe57c28
-      0x00007ffea8692b7a ntdll.dll+0x82b7a
-      0x00007ffea8692a12 ntdll.dll+0x82a12
-      0x00007ffea86eff28 ntdll.dll+0xdff28
-      0x00007ffdf9127a3e kyty_gpu.DLL+0xe57a3e
-      0x00007ffdf831b80e kyty_gpu.DLL+0x4b80e
-      0x00007ffdf84f5713 kyty_gpu.DLL+0x225713
+      0x00007ffdf5e9d048 kyty_gpu.DLL+0xedd048
+      0x00007ffe1498c11e graphics-hook64.dll+0xc11e
+      0x00007ffdf5e195f8 kyty_gpu.DLL+0xe595f8
+      0x00007ffdf5e1940e kyty_gpu.DLL+0xe5940e
+      0x00007ffdf500d7ae kyty_gpu.DLL+0x4d7ae
+      0x00007ffdf51e70e3 kyty_gpu.DLL+0x2270e3
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
       0x000000000098967f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x59967f
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
-      0x00007ffdf9323d01 kyty_gpu.DLL+0x1053d01
-      0x00007ffdf912ab21 kyty_gpu.DLL+0xe5ab21
+      0x00007ffdf6014411 kyty_gpu.DLL+0x1054411
+      0x00007ffdf5e1c4f1 kyty_gpu.DLL+0xe5c4f1
       0x00007ffea615c490 ucrtbase.dll+0xc490
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 9804 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x0000010036d4fba8 rbp 0x0000010035835240
+  thread 2456 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000000ffffebfba8 rbp 0x000000ffa2bf0240
+    stack return address candidates:
+      0x00007ffea8698fe3 ntdll.dll+0x88fe3
+      0x00007ffea86d9c40 ntdll.dll+0xc9c40
+      0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
+      0x00007ffea5dedd18 KERNELBASE.dll+0xddd18
+      0x00007ffdf51dba31 kyty_gpu.DLL+0x21ba31
+      0x00007ffea5dd7be9 KERNELBASE.dll+0xc7be9
+      0x00007ffea5dd5acd KERNELBASE.dll+0xc5acd
+      0x00007ffdf6006d4a kyty_gpu.DLL+0x1046d4a
+      0x00007ffdf5dbec81 kyty_gpu.DLL+0xdfec81
+      0x00007ffea617cd30 ucrtbase.dll+0x2cd30
+      0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
+      0x00007ffea86d9c6c ntdll.dll+0xc9c6c
+      0x00007ffea86f7e30 ntdll.dll+0xe7e30
+      0x00007ffea86d7120 ntdll.dll+0xc7120
+      0x00007ffea86f7e30 ntdll.dll+0xe7e30
+      0x00007ffea86d7120 ntdll.dll+0xc7120
+      0x00007ffea86f7e30 ntdll.dll+0xe7e30
+      0x00007ffea86d7120 ntdll.dll+0xc7120
+      0x00007ffea86f7e30 ntdll.dll+0xe7e30
+      0x00007ffea86d7120 ntdll.dll+0xc7120
+      0x00007ffea86f7e30 ntdll.dll+0xe7e30
+      0x00007ffea86d7120 ntdll.dll+0xc7120
+      0x00007ffea86f7e30 ntdll.dll+0xe7e30
+      0x00007ffea86d7120 ntdll.dll+0xc7120
+  thread 7872 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x00000100003dfba8 rbp 0x000000ffa2bf0240
     stack return address candidates:
       0x00007ffea8698fe3 ntdll.dll+0x88fe3
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
       0x00007ffea5dedd18 KERNELBASE.dll+0xddd18
-      0x00007ffdf84ea061 kyty_gpu.DLL+0x21a061
+      0x00007ffdf51dba31 kyty_gpu.DLL+0x21ba31
       0x0000000000400040 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x10040
-      0x00007ffdf931663a kyty_gpu.DLL+0x104663a
-      0x00007ffdf90cd2b1 kyty_gpu.DLL+0xdfd2b1
+      0x00007ffdf6006d4a kyty_gpu.DLL+0x1046d4a
+      0x00007ffdf5dbec81 kyty_gpu.DLL+0xdfec81
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 6180 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x0000010036f5fba8 rbp 0x0000010035835240
+  thread 2220 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x00000100005efba8 rbp 0x000000ffa2bf0200
     stack return address candidates:
       0x00007ffea8698fe3 ntdll.dll+0x88fe3
       0x00007ffea86d9c40 ntdll.dll+0xc9c40
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
       0x00007ffea5dedd18 KERNELBASE.dll+0xddd18
-      0x00007ffdf84ea061 kyty_gpu.DLL+0x21a061
+      0x00007ffdf51dbcf9 kyty_gpu.DLL+0x21bcf9
       0x00007ffea5dd7be9 KERNELBASE.dll+0xc7be9
       0x00007ffea5dd5acd KERNELBASE.dll+0xc5acd
-      0x00007ffdf931663a kyty_gpu.DLL+0x104663a
-      0x00007ffdf90cd2b1 kyty_gpu.DLL+0xdfd2b1
+      0x00007ffdf6006d4a kyty_gpu.DLL+0x1046d4a
+      0x00007ffdf5dbec81 kyty_gpu.DLL+0xdfec81
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 4200 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000001003716fba8 rbp 0x0000010035835200
+  thread 6968 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x00000100007ffba8 rbp 0x000000ffa2bf0200
     stack return address candidates:
       0x00007ffea8698fe3 ntdll.dll+0x88fe3
       0x00007ffea86d9c40 ntdll.dll+0xc9c40
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
       0x00007ffea5dedd18 KERNELBASE.dll+0xddd18
-      0x00007ffdf84ea329 kyty_gpu.DLL+0x21a329
+      0x00007ffdf51dbcf9 kyty_gpu.DLL+0x21bcf9
       0x00007ffea5dd7be9 KERNELBASE.dll+0xc7be9
       0x00007ffea5dd5acd KERNELBASE.dll+0xc5acd
-      0x00007ffdf931663a kyty_gpu.DLL+0x104663a
-      0x00007ffdf90cd2b1 kyty_gpu.DLL+0xdfd2b1
+      0x00007ffdf6006d4a kyty_gpu.DLL+0x1046d4a
+      0x00007ffdf5dbec81 kyty_gpu.DLL+0xdfec81
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 9980 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000001003737fba8 rbp 0x0000010035835200
+  thread 14724 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x0000010000a0fba8 rbp 0x000000ffa2bf0200
     stack return address candidates:
       0x00007ffea8698fe3 ntdll.dll+0x88fe3
       0x00007ffea86d9c40 ntdll.dll+0xc9c40
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
       0x00007ffea5dedd18 KERNELBASE.dll+0xddd18
-      0x00007ffdf84ea329 kyty_gpu.DLL+0x21a329
+      0x00007ffdf51dbcf9 kyty_gpu.DLL+0x21bcf9
       0x00007ffea5dd7be9 KERNELBASE.dll+0xc7be9
       0x00007ffea5dd5acd KERNELBASE.dll+0xc5acd
-      0x00007ffdf931663a kyty_gpu.DLL+0x104663a
-      0x00007ffdf90cd2b1 kyty_gpu.DLL+0xdfd2b1
+      0x00007ffdf6006d4a kyty_gpu.DLL+0x1046d4a
+      0x00007ffdf5dbec81 kyty_gpu.DLL+0xdfec81
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 10768 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000001003758fba8 rbp 0x0000010035835200
+  thread 1408 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x0000010037bafba8 rbp 0x000000ffa2bf0200
     stack return address candidates:
       0x00007ffea8698fe3 ntdll.dll+0x88fe3
       0x00007ffea86d9c40 ntdll.dll+0xc9c40
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
       0x00007ffea5dedd18 KERNELBASE.dll+0xddd18
-      0x00007ffdf84ea329 kyty_gpu.DLL+0x21a329
+      0x00007ffdf51dbcf9 kyty_gpu.DLL+0x21bcf9
       0x00007ffea5dd7be9 KERNELBASE.dll+0xc7be9
       0x00007ffea5dd5acd KERNELBASE.dll+0xc5acd
-      0x00007ffdf931663a kyty_gpu.DLL+0x104663a
-      0x00007ffdf90cd2b1 kyty_gpu.DLL+0xdfd2b1
+      0x00007ffdf6006d4a kyty_gpu.DLL+0x1046d4a
+      0x00007ffdf5dbec81 kyty_gpu.DLL+0xdfec81
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 16344 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000001003779fba8 rbp 0x0000010035835200
-    stack return address candidates:
-      0x00007ffea8698fe3 ntdll.dll+0x88fe3
-      0x00007ffea86d9c40 ntdll.dll+0xc9c40
-      0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
-      0x00007ffea5dedd18 KERNELBASE.dll+0xddd18
-      0x00007ffdf84ea329 kyty_gpu.DLL+0x21a329
-      0x00007ffea5dd7be9 KERNELBASE.dll+0xc7be9
-      0x00007ffea5dd5acd KERNELBASE.dll+0xc5acd
-      0x00007ffdf931663a kyty_gpu.DLL+0x104663a
-      0x00007ffdf90cd2b1 kyty_gpu.DLL+0xdfd2b1
-      0x00007ffea617cd30 ucrtbase.dll+0x2cd30
-      0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
-      0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 11876 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x00000100379aeb18 rbp 0x000000ffa2caaa00
+  thread 1416 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x0000010037dbeb18 rbp 0x000000ffa2c47980
     stack return address candidates:
       0x00007ffea8698fe3 ntdll.dll+0x88fe3
       0x00007ffea5dedd18 KERNELBASE.dll+0xddd18
-      0x00007ffdf91bf558 kyty_gpu.DLL+0xeef558
-      0x00007ffea862d0ef ntdll.dll+0x1d0ef
+      0x00007ffdf5eafec8 kyty_gpu.DLL+0xeefec8
+      0x00007ffea6181637 ucrtbase.dll+0x31637
       0x00007ffea86646a8 ntdll.dll+0x546a8
-      0x00007ffdf82fa8a6 kyty_gpu.DLL+0x2a8a6
+      0x00007ffdf4fec846 kyty_gpu.DLL+0x2c846
       0x00007ffea8637475 ntdll.dll+0x27475
-      0x00007ffdf90770f0 kyty_gpu.DLL+0xda70f0
-      0x00007ffdf91bdb40 kyty_gpu.DLL+0xeedb40
-      0x00007ffdf82f9365 kyty_gpu.DLL+0x29365
-      0x00007ffdf91ba945 kyty_gpu.DLL+0xeea945
-      0x00007ffdf83923fc kyty_gpu.DLL+0xc23fc
-      0x00007ffdf91ba2b9 kyty_gpu.DLL+0xeea2b9
-      0x00007ffdf9250b2c kyty_gpu.DLL+0xf80b2c
-      0x00007ffdf924b9d0 kyty_gpu.DLL+0xf7b9d0
-      0x00007ffdf8392251 kyty_gpu.DLL+0xc2251
-      0x00007ffdf85003c0 kyty_gpu.DLL+0x2303c0
-      0x00007ffdf8392160 kyty_gpu.DLL+0xc2160
-      0x00007ffdf921bcee kyty_gpu.DLL+0xf4bcee
-      0x00007ffdf8390845 kyty_gpu.DLL+0xc0845
-      0x00007ffdf90770ae kyty_gpu.DLL+0xda70ae
+      0x00007ffdf5d68ac0 kyty_gpu.DLL+0xda8ac0
+      0x00007ffdf5eae4b0 kyty_gpu.DLL+0xeee4b0
+      0x00007ffdf4feb305 kyty_gpu.DLL+0x2b305
+      0x00007ffdf5eab2b5 kyty_gpu.DLL+0xeeb2b5
+      0x00007ffdf5083fbc kyty_gpu.DLL+0xc3fbc
+      0x00007ffdf5eaac29 kyty_gpu.DLL+0xeeac29
+      0x00007ffdf5f4149c kyty_gpu.DLL+0xf8149c
+      0x00007ffdf5f3c340 kyty_gpu.DLL+0xf7c340
+      0x00007ffdf5083e11 kyty_gpu.DLL+0xc3e11
+      0x00007ffdf51f1d90 kyty_gpu.DLL+0x231d90
+      0x00007ffdf5083d20 kyty_gpu.DLL+0xc3d20
+      0x00007ffdf5f0c65e kyty_gpu.DLL+0xf4c65e
+      0x00007ffdf5082405 kyty_gpu.DLL+0xc2405
+      0x00007ffdf5d68a7e kyty_gpu.DLL+0xda8a7e
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 404 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x0000010037dcf8b8 rbp 0x000000ffea995b70
+  thread 3568 '': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x00000100381df8b8 rbp 0x000000ffeac50b20
     stack return address candidates:
       0x00007ffea862ba2b ntdll.dll+0x1ba2b
-      0x0000000000589bc8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x199bc8
+      0x000000000056f528 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x17f528
       0x00007ffea5d2bea8 KERNELBASE.dll+0x1bea8
-      0x00007ffdf8479703 kyty_gpu.DLL+0x1a9703
+      0x00007ffdf516b043 kyty_gpu.DLL+0x1ab043
       0x00007ffe90438ddf MSVCP140.dll+0x18ddf
-      0x00007ffdf92b0362 kyty_gpu.DLL+0xfe0362
-      0x00007ffdf926b5bd kyty_gpu.DLL+0xf9b5bd
-      0x00007ffe74b646cb libwinpthread-1.dll+0x46cb
+      0x00007ffdf5fa0a72 kyty_gpu.DLL+0xfe0a72
+      0x00007ffdf5f5bf2d kyty_gpu.DLL+0xf9bf2d
+      0x00007ffe895e46cb libwinpthread-1.dll+0x46cb
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
-      0x00007ffdf82f3b62 kyty_gpu.DLL+0x23b62
-      0x00007ffdf9076271 kyty_gpu.DLL+0xda6271
-      0x00007ffdf9076148 kyty_gpu.DLL+0xda6148
+      0x00007ffdf4fe5b02 kyty_gpu.DLL+0x25b02
+      0x00007ffdf5d67c41 kyty_gpu.DLL+0xda7c41
+      0x00007ffdf5d67b18 kyty_gpu.DLL+0xda7b18
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 10056 '': rip 0x00007ffea8776a74 ntdll.dll+0x166a74 rsp 0x0000010037fdfa28 rbp 0x0000000000000000
+  thread 9296 '': rip 0x00007ffea8776a74 ntdll.dll+0x166a74 rsp 0x00000100383efa28 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea86e31a4 ntdll.dll+0xd31a4
-      0x00007ffe6d9b1966 astrohybrid_host.DLL+0x1966
+      0x00007ffe72601966 astrohybrid_host.DLL+0x1966
       0x00007ffea5d9ccc1 KERNELBASE.dll+0x8ccc1
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
       0x0000000000989680 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x599680
-      0x00007ffdf84e8da5 kyty_gpu.DLL+0x218da5
-      0x00007ffdf907495f kyty_gpu.DLL+0xda495f
-      0x00007ffdf9076148 kyty_gpu.DLL+0xda6148
+      0x00007ffdf51da775 kyty_gpu.DLL+0x21a775
+      0x00007ffdf5d6632f kyty_gpu.DLL+0xda632f
+      0x00007ffdf5d67b18 kyty_gpu.DLL+0xda7b18
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 3368 'SystemService_ATQT': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003824f6d8 rbp 0x000001003824fa20
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+  thread 5572 'SystemService_ATQT': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x0000010039fdf6d8 rbp 0x0000010039fdfa20
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x0000000000411981 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21981
     #4 0x00000000004117a9 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x217a9
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 3376 'SystemWakeup': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003845f7f8 rbp 0x000001003845fb40
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 13564 'SystemWakeup': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003a1ef7f8 rbp 0x000001003a1efb40
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x00000000004017ae AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x117ae
     #2 0x00000000004015bd AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x115bd
     #3 0x00000000004010d3 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110d3
-    #4 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 7916 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003875f798 rbp 0x000001003875fae0
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #4 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 16296 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003a4ef798 rbp 0x000001003a4efae0
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x00000000004017ae AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x117ae
     #2 0x0000000001481a9f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x1091a9f
     #3 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #4 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 12688 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x0000010038a5f798 rbp 0x0000010038a5fae0
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #4 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 3688 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003a7ef798 rbp 0x000001003a7efae0
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x00000000004017ae AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x117ae
     #2 0x0000000001481a9f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x1091a9f
     #3 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #4 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 12232 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x0000010038d5f798 rbp 0x0000010038d5fae0
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #4 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 14832 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003aaef798 rbp 0x000001003aaefae0
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x00000000004017ae AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x117ae
     #2 0x0000000001481a9f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x1091a9f
     #3 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #4 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 10952 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003905f798 rbp 0x000001003905fae0
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #4 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 3472 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003adef798 rbp 0x000001003adefae0
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x00000000004017ae AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x117ae
     #2 0x0000000001481a9f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x1091a9f
     #3 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #4 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 10428 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003935f798 rbp 0x000001003935fae0
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #4 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 9540 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003b0ef798 rbp 0x000001003b0efae0
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x00000000004017ae AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x117ae
     #2 0x0000000001481a9f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x1091a9f
     #3 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #4 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 3656 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003965f798 rbp 0x000001003965fae0
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #4 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 1724 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003b3ef798 rbp 0x000001003b3efae0
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x00000000004017ae AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x117ae
     #2 0x0000000001481a9f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x1091a9f
     #3 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #4 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 13340 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003995f798 rbp 0x000001003995fae0
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #4 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 7628 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003b6ef798 rbp 0x000001003b6efae0
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x00000000004017ae AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x117ae
     #2 0x0000000001481a9f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x1091a9f
     #3 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #4 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 15588 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x0000010039c5f798 rbp 0x0000010039c5fae0
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #4 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 6700 'BackgroundTaskWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003c9bf798 rbp 0x000001003c9bfae0
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x00000000004017ae AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x117ae
     #2 0x0000000001481a9f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x1091a9f
     #3 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #4 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 14352 'GfxTextureStreamerThread': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x0000010039e6f608 rbp 0x0000010039e6f950
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #4 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 7704 'GfxTextureStreamerThread': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003cbcf608 rbp 0x000001003cbcf950
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x000000000780bdcb AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x741bdcb
     #4 0x000000000780b909 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x741b909
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 13352 'GfxModelStreamerThread': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003b04f498 rbp 0x000001003b04f7e0
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 2300 'GfxModelStreamerThread': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003cddf498 rbp 0x000001003cddf7e0
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x000000000745aa00 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x706aa00
     #4 0x0000000007459339 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x7069339
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 2456 'Draw Geometry': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003b25f6b8 rbp 0x000001003b25fa00
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 3984 'Draw Geometry': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003cfef6b8 rbp 0x000001003cfefa00
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x00000000006a9a7b AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b9a7b
     #4 0x00000000006a9869 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b9869
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 4160 'Draw Extra Geometry': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003b46f6b8 rbp 0x000001003b46fa00
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 7892 'Draw Extra Geometry': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003d1ff6b8 rbp 0x000001003d1ffa00
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x00000000006a9a7b AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b9a7b
     #4 0x00000000006a9869 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b9869
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 13588 'Draw Shadow': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003b67f6b8 rbp 0x000001003b67fa00
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 6180 'Draw Shadow': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003d40f6b8 rbp 0x000001003d40fa00
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x00000000006a9a7b AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b9a7b
     #4 0x00000000006a9869 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b9869
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 10684 'Draw Decal': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003b88f6b8 rbp 0x000001003b88fa00
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 14956 'Draw Decal': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003d61f6b8 rbp 0x000001003d61fa00
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x00000000006a9a7b AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b9a7b
     #4 0x00000000006a9869 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b9869
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 16284 'Draw Hmd': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003ba9f6b8 rbp 0x000001003ba9fa00
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 9608 'Draw Hmd': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003d82f6b8 rbp 0x000001003d82fa00
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x00000000006a9a7b AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b9a7b
     #4 0x00000000006a9869 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b9869
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 10736 'Draw SS Shadow': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003bcaf6b8 rbp 0x000001003bcafa00
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 3128 'Draw SS Shadow': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003da3f6b8 rbp 0x000001003da3fa00
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x00000000006a9a7b AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b9a7b
     #4 0x00000000006a9869 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b9869
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 12592 'Draw SocialScreen': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003bebf6b8 rbp 0x000001003bebfa00
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 14820 'Draw SocialScreen': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003dc4f6b8 rbp 0x000001003dc4fa00
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x00000000006a9a7b AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b9a7b
     #4 0x00000000006a9869 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2b9869
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 11736 'DrawThread': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000001003c3bf9f8 rbp 0x000000ffea997610
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 10924 'DrawThread': rip 0x00007ffea877a064 ntdll.dll+0x16a064 rsp 0x000001003e14f9f8 rbp 0x000000ffea732c10
     stack return address candidates:
       0x00007ffea862ba2b ntdll.dll+0x1ba2b
       0x00007ffea5d2bea8 KERNELBASE.dll+0x1bea8
-      0x00007ffdf8479703 kyty_gpu.DLL+0x1a9703
-      0x00007ffdf84792ab kyty_gpu.DLL+0x1a92ab
-      0x00007ffdf8479075 kyty_gpu.DLL+0x1a9075
+      0x00007ffdf516b043 kyty_gpu.DLL+0x1ab043
+      0x00007ffdf516abeb kyty_gpu.DLL+0x1aabeb
+      0x00007ffdf516a9b5 kyty_gpu.DLL+0x1aa9b5
       0x00000000006ac19a AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2bc19a
       0x00000000006aab9d AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2bab9d
       0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-      0x00007ffe17ef511f libkernel.prx+0x7511f
-      0x00007ffe17efe549 libkernel.prx+0x7e549
+      0x00007ffe11a0511f libkernel.prx+0x7511f
+      0x00007ffe11a0e549 libkernel.prx+0x7e549
       0x0000000000401090 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x11090
       0x0000000000401090 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x11090
       0x00007ffea7772a00 KERNEL32.DLL+0x12a00
-      0x00007ffe17f82120 libkernel.prx+0x102120
-      0x00007ffe17f82570 libkernel.prx+0x102570
-      0x00007ffe17f825b0 libkernel.prx+0x1025b0
+      0x00007ffe11a92120 libkernel.prx+0x102120
+      0x00007ffe11a92570 libkernel.prx+0x102570
+      0x00007ffe11a925b0 libkernel.prx+0x1025b0
       0x00007ffea617cd30 ucrtbase.dll+0x2cd30
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 4924 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003c5cf898 rbp 0x000001003c5cfc20
-    #0 0x00007ffe74b63a6f libwinpthread-1.dll+0x3a6f
-    #1 0x00007ffe74b63935 libwinpthread-1.dll+0x3935
-    #2 0x00007ffe74b632e8 libwinpthread-1.dll+0x32e8
-    #3 0x00007ffe17e893b0 libkernel.prx+0x93b0
-    #4 0x00007ffe19a8d4cf libstdc++-6.dll+0x13d4cf
+  thread 5920 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003e35f898 rbp 0x000001003e35fc20
+    #0 0x00007ffe895e3a6f libwinpthread-1.dll+0x3a6f
+    #1 0x00007ffe895e3935 libwinpthread-1.dll+0x3935
+    #2 0x00007ffe895e32e8 libwinpthread-1.dll+0x32e8
+    #3 0x00007ffe119993b0 libkernel.prx+0x93b0
+    #4 0x00007ffe1373d4cf libstdc++-6.dll+0x13d4cf
     #5 0x00007ffea617cd30 ucrtbase.dll+0x2cd30
-  thread 5296 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003c7df898 rbp 0x000001003c7dfc20
-    #0 0x00007ffe74b63a6f libwinpthread-1.dll+0x3a6f
-    #1 0x00007ffe74b63935 libwinpthread-1.dll+0x3935
-    #2 0x00007ffe74b632e8 libwinpthread-1.dll+0x32e8
-    #3 0x00007ffe17e893b0 libkernel.prx+0x93b0
-    #4 0x00007ffe19a8d4cf libstdc++-6.dll+0x13d4cf
+  thread 15044 '': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003e56f898 rbp 0x000001003e56fc20
+    #0 0x00007ffe895e3a6f libwinpthread-1.dll+0x3a6f
+    #1 0x00007ffe895e3935 libwinpthread-1.dll+0x3935
+    #2 0x00007ffe895e32e8 libwinpthread-1.dll+0x32e8
+    #3 0x00007ffe119993b0 libkernel.prx+0x93b0
+    #4 0x00007ffe1373d4cf libstdc++-6.dll+0x13d4cf
     #5 0x00007ffea617cd30 ucrtbase.dll+0x2cd30
-  thread 11452 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003c9ef6d8 rbp 0x000001003c9efa20
-    #0 0x00007ffe17ef43da libkernel.prx+0x743da
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+  thread 10560 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003e77f6d8 rbp 0x000001003e77fa20
+    #0 0x00007ffe11a043da libkernel.prx+0x743da
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x00000000006b9659 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9659
     #3 0x00000000006ba09f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2ca09f
     #4 0x00000000006b9953 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9953
-    #5 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 3676 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003cbff6d8 rbp 0x000001003cbffa20
-    #0 0x00007ffe17ef43da libkernel.prx+0x743da
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #5 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 2960 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003e98f6d8 rbp 0x000001003e98fa20
+    #0 0x00007ffe11a043da libkernel.prx+0x743da
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x00000000006b9659 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9659
     #3 0x00000000006ba09f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2ca09f
     #4 0x00000000006b9953 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9953
-    #5 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 15332 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003ce0f6d8 rbp 0x000001003ce0fa20
-    #0 0x00007ffe17ef43da libkernel.prx+0x743da
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #5 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 2376 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003eb9f6d8 rbp 0x000001003eb9fa20
+    #0 0x00007ffe11a043da libkernel.prx+0x743da
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x00000000006b9659 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9659
     #3 0x00000000006ba09f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2ca09f
     #4 0x00000000006b9953 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9953
-    #5 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 4352 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003d01f6d8 rbp 0x000001003d01fa20
-    #0 0x00007ffe17ef43da libkernel.prx+0x743da
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #5 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 5020 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003edaf6d8 rbp 0x000001003edafa20
+    #0 0x00007ffe11a043da libkernel.prx+0x743da
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x00000000006b9659 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9659
     #3 0x00000000006ba09f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2ca09f
     #4 0x00000000006b9953 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9953
-    #5 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 2848 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003d22f6d8 rbp 0x000001003d22fa20
-    #0 0x00007ffe17ef43da libkernel.prx+0x743da
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #5 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 10744 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003efbf6d8 rbp 0x000001003efbfa20
+    #0 0x00007ffe11a043da libkernel.prx+0x743da
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x00000000006b9659 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9659
     #3 0x00000000006ba09f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2ca09f
     #4 0x00000000006b9953 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9953
-    #5 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 12388 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003d43f6d8 rbp 0x000001003d43fa20
-    #0 0x00007ffe17ef43da libkernel.prx+0x743da
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #5 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 2848 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003f1cf6d8 rbp 0x000001003f1cfa20
+    #0 0x00007ffe11a043da libkernel.prx+0x743da
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x00000000006b9659 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9659
     #3 0x00000000006ba09f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2ca09f
     #4 0x00000000006b9953 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9953
-    #5 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 4168 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003d64f6d8 rbp 0x000001003d64fa20
-    #0 0x00007ffe17ef43da libkernel.prx+0x743da
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #5 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 8592 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003f3df6d8 rbp 0x000001003f3dfa20
+    #0 0x00007ffe11a043da libkernel.prx+0x743da
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x00000000006b9659 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9659
     #3 0x00000000006ba09f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2ca09f
     #4 0x00000000006b9953 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9953
-    #5 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 13360 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003d85f6d8 rbp 0x000001003d85fa20
-    #0 0x00007ffe17ef43da libkernel.prx+0x743da
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #5 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 13348 'WebApiJobWorker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003f5ef6d8 rbp 0x000001003f5efa20
+    #0 0x00007ffe11a043da libkernel.prx+0x743da
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x00000000006b9659 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9659
     #3 0x00000000006ba09f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2ca09f
     #4 0x00000000006b9953 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x2c9953
-    #5 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 11796 'ContentExportThread': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003da6f0f8 rbp 0x000001003da6f440
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #5 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 11208 'ContentExportThread': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003f7ff0f8 rbp 0x000001003f7ff440
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x00000000004017ae AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x117ae
     #2 0x00000000014a7679 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x10b7679
     #3 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #4 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 14908 'Havok Worker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003dc7f7c8 rbp 0x000001003dc7fb10
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #4 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 3852 'Havok Worker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003fa0f7c8 rbp 0x000001003fa0fb10
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x0000000000810c4c AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x420c4c
     #2 0x00000000007ce2b4 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x3de2b4
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 3312 'Havok Worker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003de8f7c8 rbp 0x000001003de8fb10
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 6312 'Havok Worker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003fc1f7c8 rbp 0x000001003fc1fb10
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x0000000000810c4c AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x420c4c
     #2 0x00000000007ce2b4 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x3de2b4
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 13444 'Havok Worker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003e09f7c8 rbp 0x000001003e09fb10
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 16272 'Havok Worker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003fe2f7c8 rbp 0x000001003fe2fb10
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x0000000000810c4c AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x420c4c
     #2 0x00000000007ce2b4 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x3de2b4
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 8072 'Havok Worker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003e2af7c8 rbp 0x000001003e2afb10
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 2200 'Havok Worker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004100f7c8 rbp 0x000001004100fb10
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x0000000000810c4c AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x420c4c
     #2 0x00000000007ce2b4 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x3de2b4
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 11216 'Havok Worker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003e4bf7c8 rbp 0x000001003e4bfb10
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 4636 'Havok Worker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004121f7c8 rbp 0x000001004121fb10
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x0000000000810c4c AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x420c4c
     #2 0x00000000007ce2b4 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x3de2b4
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 6412 'Havok Worker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003e6cf7c8 rbp 0x000001003e6cfb10
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 15760 'Havok Worker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004142f7c8 rbp 0x000001004142fb10
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x0000000000810c4c AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x420c4c
     #2 0x00000000007ce2b4 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x3de2b4
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 5264 'Havok Worker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003f8af7c8 rbp 0x000001003f8afb10
-    #0 0x00007ffe17ed5547 libkernel.prx+0x55547
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 13984 'Havok Worker': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004163f7c8 rbp 0x000001004163fb10
+    #0 0x00007ffe119e5547 libkernel.prx+0x55547
     #1 0x0000000000810c4c AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x420c4c
     #2 0x00000000007ce2b4 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x3de2b4
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 10656 'HavokRigidBodiesCombiner_ATQT': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001003fdaf6d8 rbp 0x000001003fdafa20
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 9104 'HavokRigidBodiesCombiner_ATQT': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x0000010041b3f6d8 rbp 0x0000010041b3fa20
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x0000000000411981 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21981
     #4 0x00000000004117a9 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x217a9
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 3364 'Physics_ATQT': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x00000100402af6d8 rbp 0x00000100402afa20
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 10508 'Physics_ATQT': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004203f6d8 rbp 0x000001004203fa20
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x0000000000411981 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21981
     #4 0x00000000004117a9 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x217a9
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 7908 'sndz_stream_task_service': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x00000100404bf708 rbp 0x00000100404bfa50
-    #0 0x00007ffe17f229ba libkernel.prx+0xa29ba
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 8496 'sndz_stream_task_service': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004224f708 rbp 0x000001004224fa50
+    #0 0x00007ffe11a329ba libkernel.prx+0xa29ba
     #1 0x00000000012b1ffd AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xec1ffd
     #2 0x0000000001218367 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xe28367
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 1948 'SceSndzRenderThread': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x00000100406cf778 rbp 0x00000100406cfac0
-    #0 0x00007ffe17f229ba libkernel.prx+0xa29ba
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 14760 'SceSndzRenderThread': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004245f778 rbp 0x000001004245fac0
+    #0 0x00007ffe11a329ba libkernel.prx+0xa29ba
     #1 0x000000000120d170 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xe1d170
     #2 0x0000000001218367 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xe28367
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 13716 'SceSndzAudioOutMain': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x00000100408df828 rbp 0x00000100408dfad0
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 1104 'SceSndzAudioOutMain': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000001004266f828 rbp 0x000001004266fad0
     #0 0x00000000012ce49f AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xede49f
     #1 0x0000000001218367 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xe28367
-    #2 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 4204 'SDLAudioP2': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x0000010040b3fd68 rbp 0x000000ff6144acc4
+    #2 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 14640 'SDLAudioP2': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000001004287fd68 rbp 0x000000ffea299414
     stack return address candidates:
       0x00007ffea5d2427f KERNELBASE.dll+0x1427f
       0x00007ffe9a881398 AUDIOSES.DLL+0x11398
       0x00007ffea77b7170 KERNEL32.DLL+0x57170
-      0x00007ffe14000f2d libSceAudioOut.prx+0x140f2d
-      0x00007ffe140012c5 libSceAudioOut.prx+0x1412c5
-      0x00007ffe13f7a90f libSceAudioOut.prx+0xba90f
-      0x00007ffe13f6d781 libSceAudioOut.prx+0xad781
-      0x00007ffe13f7a740 libSceAudioOut.prx+0xba740
-      0x00007ffe13f20037 libSceAudioOut.prx+0x60037
-      0x00007ffe13f6d63e libSceAudioOut.prx+0xad63e
+      0x00007ffe104b0f2d libSceAudioOut.prx+0x140f2d
+      0x00007ffe104b12c5 libSceAudioOut.prx+0x1412c5
+      0x00007ffe1042a90f libSceAudioOut.prx+0xba90f
+      0x00007ffe1041d781 libSceAudioOut.prx+0xad781
+      0x00007ffe1042a740 libSceAudioOut.prx+0xba740
+      0x00007ffe103d0037 libSceAudioOut.prx+0x60037
+      0x00007ffe1041d63e libSceAudioOut.prx+0xad63e
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
-  thread 15020 'SndzManualUpdate_ATQT': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x0000010040d4f6d8 rbp 0x0000010040d4fa20
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+  thread 16264 'SndzManualUpdate_ATQT': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x0000010042a8f6d8 rbp 0x0000010042a8fa20
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x0000000000411981 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21981
     #4 0x00000000004117a9 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x217a9
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 12960 'SoundUpdate_ATQT': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x0000010040f5f6d8 rbp 0x0000010040f5fa20
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 9072 'SoundUpdate_ATQT': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x0000010042c9f6d8 rbp 0x0000010042c9fa20
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x0000000000411981 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21981
     #4 0x00000000004117a9 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x217a9
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 14868 'OdxAsyncLoader': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004116f6d8 rbp 0x000001004116fa20
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 11448 'OdxAsyncLoader': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x0000010042eaf6d8 rbp 0x0000010042eafa20
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x00000000011bef8b AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xdcef8b
     #4 0x00000000011beee9 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xdceee9
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 5760 'RoomLoad_ATQT': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004c97f6d8 rbp 0x000001004c97fa20
-    #0 0x00007ffe17ef4211 libkernel.prx+0x74211
-    #1 0x00007ffe17ef47c0 libkernel.prx+0x747c0
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 14812 'RoomLoad_ATQT': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001005092f6d8 rbp 0x000001005092fa20
+    #0 0x00007ffe11a04211 libkernel.prx+0x74211
+    #1 0x00007ffe11a047c0 libkernel.prx+0x747c0
     #2 0x0000000000411dd1 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21dd1
     #3 0x0000000000411981 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x21981
     #4 0x00000000004117a9 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x217a9
     #5 0x00000000004010bc AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0x110bc
-    #6 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 6596 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004ce7f818 rbp 0x000001004ce7fb60
-    #0 0x00007ffe17f07f59 libkernel.prx+0x87f59
-    #1 0x00007ffe17f0837d libkernel.prx+0x8837d
+    #6 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 5836 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004f86f818 rbp 0x000001004f86fb60
+    #0 0x00007ffe11a17f59 libkernel.prx+0x87f59
+    #1 0x00007ffe11a1837d libkernel.prx+0x8837d
     #2 0x0000000000eea6c8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xafa6c8
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 7100 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004d37f818 rbp 0x000001004d37fb60
-    #0 0x00007ffe17f07f59 libkernel.prx+0x87f59
-    #1 0x00007ffe17f0837d libkernel.prx+0x8837d
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 4204 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004fd6f818 rbp 0x000001004fd6fb60
+    #0 0x00007ffe11a17f59 libkernel.prx+0x87f59
+    #1 0x00007ffe11a1837d libkernel.prx+0x8837d
     #2 0x0000000000eea6c8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xafa6c8
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 1716 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004d87f818 rbp 0x000001004d87fb60
-    #0 0x00007ffe17f07f59 libkernel.prx+0x87f59
-    #1 0x00007ffe17f0837d libkernel.prx+0x8837d
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 13704 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001005026f818 rbp 0x000001005026fb60
+    #0 0x00007ffe11a17f59 libkernel.prx+0x87f59
+    #1 0x00007ffe11a1837d libkernel.prx+0x8837d
     #2 0x0000000000eea6c8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xafa6c8
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 14012 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004dd7f818 rbp 0x000001004dd7fb60
-    #0 0x00007ffe17f07f59 libkernel.prx+0x87f59
-    #1 0x00007ffe17f0837d libkernel.prx+0x8837d
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 3540 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x0000010050e2f818 rbp 0x0000010050e2fb60
+    #0 0x00007ffe11a17f59 libkernel.prx+0x87f59
+    #1 0x00007ffe11a1837d libkernel.prx+0x8837d
     #2 0x0000000000eea6c8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xafa6c8
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 11928 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004e27f818 rbp 0x000001004e27fb60
-    #0 0x00007ffe17f07f59 libkernel.prx+0x87f59
-    #1 0x00007ffe17f0837d libkernel.prx+0x8837d
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 13788 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001005132f818 rbp 0x000001005132fb60
+    #0 0x00007ffe11a17f59 libkernel.prx+0x87f59
+    #1 0x00007ffe11a1837d libkernel.prx+0x8837d
     #2 0x0000000000eea6c8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xafa6c8
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 816 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004e77f818 rbp 0x000001004e77fb60
-    #0 0x00007ffe17f07f59 libkernel.prx+0x87f59
-    #1 0x00007ffe17f0837d libkernel.prx+0x8837d
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 7752 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001005182f818 rbp 0x000001005182fb60
+    #0 0x00007ffe11a17f59 libkernel.prx+0x87f59
+    #1 0x00007ffe11a1837d libkernel.prx+0x8837d
     #2 0x0000000000eea6c8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xafa6c8
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 6124 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004ec7f818 rbp 0x000001004ec7fb60
-    #0 0x00007ffe17f07f59 libkernel.prx+0x87f59
-    #1 0x00007ffe17f0837d libkernel.prx+0x8837d
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 3612 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x0000010051d2f818 rbp 0x0000010051d2fb60
+    #0 0x00007ffe11a17f59 libkernel.prx+0x87f59
+    #1 0x00007ffe11a1837d libkernel.prx+0x8837d
     #2 0x0000000000eea6c8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xafa6c8
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 11120 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004f17f818 rbp 0x000001004f17fb60
-    #0 0x00007ffe17f07f59 libkernel.prx+0x87f59
-    #1 0x00007ffe17f0837d libkernel.prx+0x8837d
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 3292 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001005222f818 rbp 0x000001005222fb60
+    #0 0x00007ffe11a17f59 libkernel.prx+0x87f59
+    #1 0x00007ffe11a1837d libkernel.prx+0x8837d
     #2 0x0000000000eea6c8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xafa6c8
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 8068 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004f67f818 rbp 0x000001004f67fb60
-    #0 0x00007ffe17f07f59 libkernel.prx+0x87f59
-    #1 0x00007ffe17f0837d libkernel.prx+0x8837d
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 3548 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001005272f818 rbp 0x000001005272fb60
+    #0 0x00007ffe11a17f59 libkernel.prx+0x87f59
+    #1 0x00007ffe11a1837d libkernel.prx+0x8837d
     #2 0x0000000000eea6c8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xafa6c8
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 9828 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001004fb7f818 rbp 0x000001004fb7fb60
-    #0 0x00007ffe17f07f59 libkernel.prx+0x87f59
-    #1 0x00007ffe17f0837d libkernel.prx+0x8837d
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 4160 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x0000010052c2f818 rbp 0x0000010052c2fb60
+    #0 0x00007ffe11a17f59 libkernel.prx+0x87f59
+    #1 0x00007ffe11a1837d libkernel.prx+0x8837d
     #2 0x0000000000eea6c8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xafa6c8
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 16040 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001005007f818 rbp 0x000001005007fb60
-    #0 0x00007ffe17f07f59 libkernel.prx+0x87f59
-    #1 0x00007ffe17f0837d libkernel.prx+0x8837d
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 9876 'tbb_thead': rip 0x00007ffea8776f44 ntdll.dll+0x166f44 rsp 0x000001005312f818 rbp 0x000001005312fb60
+    #0 0x00007ffe11a17f59 libkernel.prx+0x87f59
+    #1 0x00007ffe11a1837d libkernel.prx+0x8837d
     #2 0x0000000000eea6c8 AstroBot-NonRT-SoftAssert-Fixed1080p.exe+0xafa6c8
-    #3 0x00007ffe17ef511f libkernel.prx+0x7511f
-  thread 6668 '': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000001005028fdc8 rbp 0x0000000000000000
+    #3 0x00007ffe11a0511f libkernel.prx+0x7511f
+  thread 12872 '': rip 0x00007ffea8776474 ntdll.dll+0x166474 rsp 0x000001005047fdc8 rbp 0x0000000000000000
     stack return address candidates:
       0x00007ffea5d2427f KERNELBASE.dll+0x1427f
-      0x00007ffdf647b2e5 nvoglv64.dll+0xa8b2e5
-      0x00007ffdf67a70d2 nvoglv64.dll+0xdb70d2
-      0x00007ffdf642b7f8 nvoglv64.dll+0xa3b7f8
+      0x00007ffdf2fcb2e5 nvoglv64.dll+0xa8b2e5
+      0x00007ffdf32f70d2 nvoglv64.dll+0xdb70d2
+      0x00007ffdf2f7b7f8 nvoglv64.dll+0xa3b7f8
       0x00007ffea778dda7 KERNEL32.DLL+0x2dda7
       0x00007ffea86d9c6c ntdll.dll+0xc9c6c
