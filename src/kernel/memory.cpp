@@ -1161,6 +1161,10 @@ bool QueryGuestBackingAliases(uint64_t vaddr, uint64_t size,
 	return found;
 }
 
+uint64_t GuestBackingMapGeneration() noexcept {
+	return g_guest_address_space != nullptr ? g_guest_address_space->BackingMapGeneration() : 0;
+}
+
 bool TryReadBufferBacking(uint64_t vaddr, void* data, uint64_t size) {
 	if (g_gpu_resources != nullptr && IsGpuAddressRange(vaddr, size)) {
 		if (!Graphics::GuestGpu::IsGpuThread()) {
