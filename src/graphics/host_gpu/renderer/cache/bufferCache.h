@@ -112,6 +112,9 @@ public:
 	[[nodiscard]] BackingOwnership& GetBackingOwnership() noexcept { return m_backing_ownership; }
 	// Publishes every outstanding claim before retiring a cache slot generation.
 	[[nodiscard]] bool RetireBackingOwner(const BackingOwnership::Owner& owner);
+	// Fault-thread fast path: true means at least one backing owner may need GPU-thread
+	// resolution; busy=true is conservative and must not be treated as owner-free.
+	[[nodiscard]] bool HasBackingOwner(uint64_t vaddr, uint64_t size, bool* busy = nullptr);
 	// Resolve central backing claims before a CPU read through any Guest alias. A false
 	// result with busy=true is retryable mapping contention; callers must retry off the GPU thread.
 	[[nodiscard]] bool ResolveBackingForRead(uint64_t vaddr, uint64_t size,
