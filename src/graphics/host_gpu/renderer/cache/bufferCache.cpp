@@ -3874,10 +3874,12 @@ bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ran
 
 	const auto owner = BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, id);
 	uint64_t claim_id = 0;
+	bool handed_off = false;
 	if (!m_backing_ownership.ClaimWithHandoff(
 	        owner, claims, m_scheduler.CurrentTick(), claim_id,
-	        [this](const BackingOwnership::Owner& previous, uint64_t previous_claim,
-	               uint64_t tick, std::span<const BackingOwnership::Entry> entries) {
+	        [this, &handed_off](const BackingOwnership::Owner& previous, uint64_t previous_claim,
+	                            uint64_t tick, std::span<const BackingOwnership::Entry> entries) {
+		        handed_off = true;
 		        return ResolveBackingOwner(previous, previous_claim, tick, entries);
 	        })) {
 		return false;
@@ -3886,6 +3888,18 @@ bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ran
 		// No GPU command has been recorded yet, so the reservation can be cancelled safely.
 		EXIT_IF(!m_backing_ownership.CancelClaim(owner, claim_id));
 		return true;
+	}
+	if (handed_off) {
+		// The previous resource's newest bytes were just published to Guest backing. Refresh this
+		// destination buffer from those bytes before the producer records commands that may read
+		// portions it does not overwrite. The tracker then keeps the new owner GPU-hot.
+		auto& buffer = m_slot_buffers[id];
+		for (const auto& range: claims) {
+			EXIT_IF(!buffer.IsInBounds(range.guest_address, range.range.size));
+			m_memory_tracker.MarkRegionAsCpuModified(range.guest_address, range.range.size);
+			(void)SynchronizeBuffer(buffer, range.guest_address, range.range.size, true, false,
+			                        nullptr, "backing-owner-handoff");
+		}
 	}
 	return true;
 }
