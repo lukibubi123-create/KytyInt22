@@ -135,3 +135,48 @@ No runtime code is changed by this design note. The first code change should fol
 inventory and lock/lifetime audit, not precede it. In particular, do not call
 `FindMappings` from arbitrary tracker callbacks until the lock order between memory
 mapping operations, resource caches, and tracker regions has been established.
+
+
+## GPU ownership is still the next correctness boundary
+
+The current alias query is not sufficient to make fault handling alias-coherent by
+itself. The existing GPU ownership and readback paths are virtual-address indexed:
+
+- `BufferCache::InvalidateMemory(..., write_fault=true)` enters
+  `MemoryTracker::InvalidateRegionOnWriteFault`. A GPU-owned range calls
+  `BufferCache::ReadMemory`, whose GPU-thread drain resolves the buffer with
+  `FindBuffer(vaddr, size)` and consults that VA's GPU-dirty ranges.
+- `TextureCache::InvalidateMemory` resolves image aliases through its own virtual
+  page table and may preserve GPU-owned image bytes through `KeepGpuBytes` /
+  image writeback.
+- `MemoryTracker` GPU-dirty/readback-pending bits and the BufferCache /
+  TextureCache resource registries are not keyed by backing offset.
+
+Therefore, merely marking every alias VA GPU-dirty is incorrect: a readback requested
+through alias A cannot automatically find a buffer or image whose actual GPU owner
+is registered at alias B. Worse, if two aliases have independently become GPU-dirty,
+blindly reading both back in sorted VA order lets the last publication overwrite the
+other's bytes. That is deterministic, but it does not define correct ownership.
+
+The next integration must establish a single coherent owner (or an explicitly
+ordered set of non-conflicting owners) for each backing interval:
+
+1. Before a GPU resource acquires write ownership, resolve any previous owner of
+   overlapping backing bytes and publish it to the common backing. Then establish
+   the new owner with its resource kind, virtual range, and lifetime/timeline token.
+2. On CPU read/write through any alias, resolve the owner by backing interval and
+   perform the readback through the owner's actual virtual resource identity.
+3. For CPU writes, only after all overlapping GPU owners have published, invalidate
+   every affected virtual buffer/image view and publish CPU mutation to their trackers.
+4. Keep synchronization callbacks outside mapping, cache, and tracker locks. Snapshot
+   the alias/owner records, release locks, synchronize on the GPU thread, then revalidate
+   both mapping generation and owner generation before committing the transition.
+5. If an alias snapshot is unavailable because a map transaction is active, do not
+   treat that as "no aliases". The caller must use an explicit retry/repair path; the
+   current-VA fault path remains only a safety fallback.
+
+This is why the next patch should not simply loop over aliases in
+`RenderContext::HandleFault`. That would improve invalidation coverage but would
+still fail to identify the actual GPU resource owner and could silently lose
+conflicting GPU writes. The ownership bridge belongs between resource write intent,
+backing interval state, and the existing buffer/image-specific readback machinery.
