@@ -1369,6 +1369,9 @@ bool BufferCache::HasBackingOwner(uint64_t vaddr, uint64_t size, bool* busy) {
 	if (m_memory_tracker.IsRegionGpuModified(vaddr, size)) {
 		return true;
 	}
+	if (!m_backing_ownership.HasEntries()) {
+		return false;
+	}
 	std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
 	uint64_t map_generation = 0;
 	(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(vaddr, size, &intervals,
