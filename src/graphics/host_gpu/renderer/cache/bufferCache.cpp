@@ -6727,18 +6727,52 @@ void BufferCache::PrepareBdaWrites() {
 	EXIT_IF(!m_pending_bda_claims.empty());
 	m_pending_bda_claims.clear();
 	for (const auto& [address, id]: m_buffers) {
+		(void)address;
 		if (IsBufferInvalid(id)) {
 			continue;
 		}
 		auto& buffer = m_slot_buffers[id];
 		const GuestRange range {buffer.CpuAddress(), buffer.Size()};
-		PendingBdaClaim pending;
-		pending.id = id;
-		EXIT_IF(!ClaimBackingWrite(id, std::span<const GuestRange>(&range, 1),
-		                           pending.claim_id, &pending.ranges, false));
-		if (pending.claim_id != 0 && !pending.ranges.empty()) {
-			m_pending_bda_claims.push_back(std::move(pending));
+		std::vector<Libs::LibKernel::Memory::GuestBackingInterval> backing;
+		uint64_t map_generation = 0;
+		(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+		    range.address, range.size, &backing, &map_generation);
+		if (map_generation == 0 || backing.empty()) {
+			continue; // Mapping transaction or unbacked bytes retain the legacy VA path.
 		}
+		// A descriptor write already claimed by this buffer is already GPU-owned. Do not
+		// replace that live claim with a Reserved BDA claim: its producer path will activate it.
+		RangeSet candidates;
+		candidates.Add(range.address, range.size);
+		const auto owner =
+		    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, id);
+		for (const auto& interval: backing) {
+			std::vector<BackingOwnership::Entry> entries;
+			uint64_t ownership_generation = 0;
+			EXIT_IF(!m_backing_ownership.Query({interval.offset, interval.size}, entries,
+			                                   ownership_generation));
+			for (const auto& entry: entries) {
+				if (!entry.owner.SameResource(owner) ||
+				    entry.state != BackingOwnership::State::GpuOwned) {
+					continue;
+				}
+				const auto begin = std::max(entry.range.offset, interval.offset);
+				const auto end = std::min(entry.range.End(), interval.offset + interval.size);
+				if (begin < end) {
+					candidates.Subtract(interval.source_vaddr + (begin - interval.offset), end - begin);
+				}
+			}
+		}
+		candidates.ForEach([&](uint64_t begin, uint64_t end) {
+			const GuestRange candidate {begin, end - begin};
+			PendingBdaClaim pending;
+			pending.id = id;
+			EXIT_IF(!ClaimBackingWrite(id, std::span<const GuestRange>(&candidate, 1),
+			                           pending.claim_id, &pending.ranges, false));
+			if (pending.claim_id != 0 && !pending.ranges.empty()) {
+				m_pending_bda_claims.push_back(std::move(pending));
+			}
+		});
 	}
 	if (overlaps.empty()) {
 		return;
