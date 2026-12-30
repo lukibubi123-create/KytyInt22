@@ -6775,19 +6775,22 @@ bool TextureCache::IsRegionGpuModified(uint64_t address, uint64_t size) {
 }
 
 void TextureCache::InvalidateBackingAliases(std::span<const GuestRange> ranges) {
-	// UntrackImage defers host unprotection until after m_lock is released.
+	// Pending writeback watcher removal is deferred until after m_lock is released.
 	const PageManager::DeferUnprotectScope defer_unprotect;
 	std::scoped_lock                       lock {m_lock};
 	InvalidateBackingAliasesLocked(ranges);
+	for (const auto& range: ranges) {
+		if (range.Valid()) {
+			NotePendingWritebackCpuWrite(range.address, range.size);
+		}
+	}
 }
 
 void TextureCache::InvalidateBackingAliasesLocked(std::span<const GuestRange> ranges) {
 	for (const auto& range: ranges) {
-		if (!range.Valid()) {
-			continue;
+		if (range.Valid()) {
+			InvalidateBackingOwnerAliasLocked(range.address, range.size);
 		}
-		InvalidateBackingOwnerAliasLocked(range.address, range.size);
-		NotePendingWritebackCpuWrite(range.address, range.size);
 	}
 }
 
@@ -6798,7 +6801,26 @@ void TextureCache::InvalidateBackingOwnerAliasLocked(uint64_t address, uint64_t 
 			continue;
 		}
 		if (owner->ChunkTracked()) {
-			InvalidateChunks(*owner, address, size);
+			// Mark the affected chunks dirty but leave watcher counts intact. This helper is also
+			// used under m_lock by producer handoffs, where page unprotection must be deferred.
+			const auto begin = std::max(Common::AlignDown(address, TRACKER_PAGE_SIZE),
+			                            owner->live.address);
+			const auto end = std::min(Common::AlignUp(address + size, TRACKER_PAGE_SIZE),
+			                          owner->live.End());
+			if (begin < end) {
+				auto& chunks = owner->chunks;
+				const bool whole = chunks.full_streak >= 2;
+				const uint32_t first = whole ? 0u
+				                             : static_cast<uint32_t>((begin - chunks.base) >> chunks.shift);
+				const uint32_t last = whole ? chunks.count
+				                            : static_cast<uint32_t>(((end - 1 - chunks.base) >>
+				                                                     chunks.shift) + 1);
+				chunks.whole_released |= whole;
+				for (uint32_t index = first; index < last; ++index) {
+					(void)owner->MarkChunkDirty(index);
+				}
+				owner->NoteChunkWrite(address, size);
+			}
 			continue;
 		}
 		// The central backing owner has already published the newest bytes. Unlike an ordinary
