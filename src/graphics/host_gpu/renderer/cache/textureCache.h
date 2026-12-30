@@ -480,7 +480,8 @@ private:
 	void ActivateImageBackingWrite(ImageId id, uint64_t claim_id);
 	[[nodiscard]] bool ResolveImageBackingOwnerLocked(
 	    const BackingOwnership::Owner& owner, uint64_t claim_id, uint64_t timeline_tick,
-	    std::span<const BackingOwnership::Entry> entries);
+	    std::span<const BackingOwnership::Entry> entries,
+	    std::span<const GuestRange> alias_snapshot = {}, uint64_t alias_snapshot_generation = 0);
 	[[nodiscard]] bool RetireImageBackingOwnerLocked(const BackingOwnership::Owner& owner);
 	// Caller holds m_lock. Volume layer ranges select depth slices.
 	// Returns false, after reporting once per signature, when `id` cannot take the clear (a depth
