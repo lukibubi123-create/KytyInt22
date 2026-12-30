@@ -4211,7 +4211,7 @@ bool BufferCache::ClaimBackingWrite(
 				if (interval.source_vaddr != range.guest_address + covered ||
 				    interval.offset != range.range.offset + covered) {
 					cancel_reservation();
-					return true;
+					return false;
 				}
 				covered += interval.size;
 			}
