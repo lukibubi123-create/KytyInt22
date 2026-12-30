@@ -122,7 +122,7 @@ public:
 	// Publish a CPU mutation through every virtual view of the same backing interval.
 	[[nodiscard]] bool MarkBackingAliasesCpuModified(uint64_t vaddr, uint64_t size);
 	// Refresh tracked buffer alias watchers after a Guest backing-map transaction.
-	void RefreshBackingAliases();
+	[[nodiscard]] bool RefreshBackingAliases();
 	// While one is alive (GPU thread), CPU-dirty uploads are only queued on the current command
 	// buffer (KYTY_UPLOAD_BATCH, CommandBuffer::RequestUploadCopy); the outermost scope's end
 	// records them all behind one barrier. Every command recorded meanwhile through
@@ -941,7 +941,7 @@ private:
 	    std::vector<BackingOwnership::ClaimRange>* backing_ranges = nullptr,
 	    bool protect_aliases = true);
 	void ActivateBackingWrite(BufferId id, uint64_t claim_id);
-	void UpdateBufferBackingAliases(const Buffer& buffer);
+	[[nodiscard]] bool UpdateBufferBackingAliases(const Buffer& buffer);
 	[[nodiscard]] bool ResolveBackingOwner(const BackingOwnership::Owner& owner, uint64_t claim_id,
 	                                       uint64_t timeline_tick,
 	                                       std::span<const BackingOwnership::Entry> entries,
