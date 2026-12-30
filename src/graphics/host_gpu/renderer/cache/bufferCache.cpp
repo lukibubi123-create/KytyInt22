@@ -6993,6 +6993,19 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 		}
 		if (!cancelled.empty()) {
 			EXIT_IF(!m_backing_ownership.CancelClaim(owner, pending.claim_id, cancelled));
+			// These bytes were protected while the dispatch was pending but were not written.
+			// Release only their corresponding alias slices; active BDA bytes stay protected.
+			for (const auto& range: cancelled) {
+				for (const auto& alias: pending.aliases) {
+					const auto begin = std::max(range.offset, alias.backing_offset);
+					const auto end = std::min(range.End(),
+					                          alias.backing_offset + alias.range.size);
+					if (begin < end) {
+						m_memory_tracker.UnmarkRegionAsGpuModified(
+						    alias.range.address + (begin - alias.backing_offset), end - begin);
+					}
+				}
+			}
 		}
 	}
 	m_pending_bda_claims.clear();
