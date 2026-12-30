@@ -942,7 +942,7 @@ void TestBackingOwnershipIntervals() {
 	                snapshot[0].state == Ownership::State::GpuOwned &&
 	                snapshot[0].timeline_tick == 31 && ownership.IsCurrent(generation),
 	      "backing query did not return the clipped image owner");
-	Check(test, snapshot[0].guest_address == 0x100040,
+	Check(test, snapshot.size() == 1 && snapshot[0].guest_address == 0x100040,
 	      "clipped backing owner lost its Guest VA correspondence");
 	const std::array disjoint_guest_views {
 	    Ownership::ClaimRange {{0x5000, 0x20}, 0x300000},
@@ -958,9 +958,31 @@ void TestBackingOwnershipIntervals() {
 	      "query did not clip disjoint Guest VA mappings independently");
 	Check(test, !ownership.ReleaseResource(disjoint_owner),
 	      "resource with disjoint backing claims was incorrectly released");
-	Check(test, ownership.BeginPublication(disjoint_owner, disjoint_claim, 33) &&
-	                ownership.CompletePublication(disjoint_owner, disjoint_claim),
-	      "disjoint Guest VA claim could not be published");
+	const std::array partial_reclaim {Ownership::ClaimRange {{0x5010, 0x8}, 0x300010}};
+	uint64_t partial_claim = 0;
+	Check(test, ownership.Claim(disjoint_owner, partial_reclaim, 33, partial_claim) &&
+	                partial_claim != 0,
+	      "same-resource partial backing reclaim failed");
+	Check(test, ownership.Query({0x5000, 0x40}, snapshot, generation) &&
+	                snapshot.size() == 4 && snapshot[0].range.size == 0x10 &&
+	                snapshot[0].guest_address == 0x300000 &&
+	                snapshot[1].range.size == 0x8 && snapshot[1].guest_address == 0x300010 &&
+	                snapshot[2].range.size == 0x8 && snapshot[2].guest_address == 0x300018 &&
+	                snapshot[3].guest_address == 0x400000,
+	      "partial claim split lost the Guest VA mapping of retained intervals");
+	Check(test, ownership.BeginPublication(disjoint_owner, disjoint_claim, 34) &&
+	                ownership.CompletePublication(disjoint_owner, disjoint_claim) &&
+	                ownership.BeginPublication(disjoint_owner, partial_claim, 35) &&
+	                ownership.CompletePublication(disjoint_owner, partial_claim),
+	      "split Guest VA claims could not be published independently");
+	const std::array inconsistent_views {
+	    Ownership::ClaimRange {{0x6000, 0x20}, 0x500000},
+	    Ownership::ClaimRange {{0x6010, 0x20}, 0x600010}};
+	uint64_t inconsistent_claim = 0;
+	const auto before_inconsistent = ownership.Generation();
+	Check(test, !ownership.Claim(disjoint_owner, inconsistent_views, 36, inconsistent_claim) &&
+	                inconsistent_claim == 0 && ownership.Generation() == before_inconsistent,
+	      "overlapping backing ranges with inconsistent Guest mappings were accepted");
 
 
 	uint64_t conflicting_claim = 0;
