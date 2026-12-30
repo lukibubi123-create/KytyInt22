@@ -925,10 +925,10 @@ void TestBackingOwnershipIntervals() {
 	using Ownership = Libs::Graphics::BackingOwnership;
 	const char* test = "BackingOwnershipIntervals";
 	Ownership ownership;
-	const Ownership::Owner image {Ownership::ResourceKind::Image, 17, 4, 0x100000};
-	const Ownership::Owner buffer {Ownership::ResourceKind::Buffer, 29, 2, 0x200000};
-	const std::array image_ranges {Ownership::Interval {0x4000, 0x100},
-	                               Ownership::Interval {0x4200, 0x80}};
+	const Ownership::Owner image {Ownership::ResourceKind::Image, 17, 4};
+	const Ownership::Owner buffer {Ownership::ResourceKind::Buffer, 29, 2};
+	const std::array image_ranges {Ownership::ClaimRange {{0x4000, 0x100}, 0x100000},
+	                               Ownership::ClaimRange {{0x4200, 0x80}, 0x100200}};
 	uint64_t image_claim = 0;
 	Check(test, ownership.Claim(image, image_ranges, 31, image_claim) && image_claim != 0,
 	      "initial image ownership claim failed");
@@ -942,9 +942,29 @@ void TestBackingOwnershipIntervals() {
 	                snapshot[0].state == Ownership::State::GpuOwned &&
 	                snapshot[0].timeline_tick == 31 && ownership.IsCurrent(generation),
 	      "backing query did not return the clipped image owner");
+	Check(test, snapshot[0].guest_address == 0x100040,
+	      "clipped backing owner lost its Guest VA correspondence");
+	const std::array disjoint_guest_views {
+	    Ownership::ClaimRange {{0x5000, 0x20}, 0x300000},
+	    Ownership::ClaimRange {{0x5020, 0x20}, 0x400000}};
+	uint64_t disjoint_claim = 0;
+	const Ownership::Owner disjoint_owner {Ownership::ResourceKind::Buffer, 41, 3};
+	Check(test, ownership.Claim(disjoint_owner, disjoint_guest_views, 32, disjoint_claim) &&
+	                disjoint_claim != 0,
+	      "disjoint backing intervals with distinct Guest VAs were not preserved");
+	Check(test, ownership.Query({0x5010, 0x30}, snapshot, generation) &&
+	                snapshot.size() == 2 && snapshot[0].guest_address == 0x300010 &&
+	                snapshot[1].guest_address == 0x400000,
+	      "query did not clip disjoint Guest VA mappings independently");
+	Check(test, !ownership.ReleaseResource(disjoint_owner),
+	      "resource with disjoint backing claims was incorrectly released");
+	Check(test, ownership.BeginPublication(disjoint_owner, disjoint_claim, 33) &&
+	                ownership.CompletePublication(disjoint_owner, disjoint_claim),
+	      "disjoint Guest VA claim could not be published");
+
 
 	uint64_t conflicting_claim = 0;
-	const std::array conflicting_range {Ownership::Interval {0x40f0, 0x30}};
+	const std::array conflicting_range {Ownership::ClaimRange {{0x40f0, 0x2000}, 0x2000f0}};
 	const auto before_conflict = ownership.Generation();
 	Check(test, !ownership.Claim(buffer, conflicting_range, 40, conflicting_claim) &&
 	                conflicting_claim == 0 && ownership.Generation() == before_conflict,
@@ -953,7 +973,7 @@ void TestBackingOwnershipIntervals() {
 	Check(test, ownership.BeginPublication(image, image_claim, 55),
 	      "image owner could not enter publication state");
 	uint64_t overlapping_reclaim = 0;
-	const std::array same_resource_overlap {Ownership::Interval {0x4080, 0x20}};
+	const std::array same_resource_overlap {Ownership::ClaimRange {{0x4080, 0x20}, 0x100080}};
 	Check(test, !ownership.Claim(image, same_resource_overlap, 56, overlapping_reclaim) &&
 	                overlapping_reclaim == 0,
 	      "same-resource write raced an in-flight backing publication");
