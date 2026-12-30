@@ -4234,9 +4234,7 @@ bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint
 			}
 		}
 	}
-	if (texture_lock_held) {
-		m_texture_cache.InvalidateBackingAliasesLocked(alias_ranges);
-	} else {
+	if (!texture_lock_held) {
 		m_texture_cache.InvalidateBackingAliases(alias_ranges);
 	}
 	if (!validate_mapping()) {
