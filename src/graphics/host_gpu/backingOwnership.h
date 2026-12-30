@@ -28,22 +28,35 @@ public:
 		[[nodiscard]] uint64_t End() const noexcept { return offset + size; }
 	};
 
+	// Maps the first backing byte of this claim range to the Guest VA from which this
+	// resource's bytes can be read back. This is per interval: one resource may cover
+	// disjoint backing allocations whose Guest VAs have no common offset relationship.
+	struct ClaimRange {
+		Interval range;
+		uint64_t guest_address = 0;
+
+		[[nodiscard]] bool Valid() const noexcept {
+			return range.Valid() &&
+			       guest_address <= std::numeric_limits<uint64_t>::max() - range.size;
+		}
+	};
+
 	struct Owner {
-		ResourceKind kind                = ResourceKind::Buffer;
-		uint64_t     resource_id          = 0;
-		uint64_t     resource_generation  = 0;
-		uint64_t     guest_address        = 0;
+		ResourceKind kind               = ResourceKind::Buffer;
+		uint64_t     resource_id         = 0;
+		uint64_t     resource_generation = 0;
 
 		[[nodiscard]] bool SameResource(const Owner& other) const noexcept {
 			return kind == other.kind && resource_id == other.resource_id &&
-			       resource_generation == other.resource_generation &&
-			       guest_address == other.guest_address;
+			       resource_generation == other.resource_generation;
 		}
 	};
 
 	struct Entry {
 		Interval range;
 		Owner    owner;
+		// Guest VA corresponding to range.offset. Clipping/splitting adjusts this value.
+		uint64_t guest_address = 0;
 		uint64_t claim_id      = 0;
 		uint64_t timeline_tick = 0;
 		State    state         = State::GpuOwned;
@@ -52,18 +65,19 @@ public:
 	// Claim is an all-or-nothing ownership transition. A different live owner on any
 	// overlapping byte rejects the entire claim; callers must publish/resolve it first.
 	// Re-claiming bytes for the same resource creates a new claim id, so an old completion
-	// cannot retire a newer GPU write.
-	[[nodiscard]] bool Claim(const Owner& owner, std::span<const Interval> ranges,
+	// cannot retire a newer GPU write. A false return must prevent the caller from committing
+	// the GPU write: otherwise the registry would retain a false single-owner view.
+	[[nodiscard]] bool Claim(const Owner& owner, std::span<const ClaimRange> ranges,
 	                         uint64_t timeline_tick, uint64_t& claim_id) {
 		claim_id = 0;
-		std::vector<Interval> normalized;
+		std::vector<ClaimRange> normalized;
 		if (!Normalize(ranges, normalized)) {
 			return false;
 		}
 		std::scoped_lock lock {m_mutex};
 		for (const auto& current: m_entries) {
 			for (const auto& range: normalized) {
-				if (Overlaps(current.range, range) &&
+				if (Overlaps(current.range, range.range) &&
 				    (!current.owner.SameResource(owner) || current.state == State::Publishing)) {
 					// Even the same resource cannot start a newer overlapping write while an
 					// older publication is in flight: its worker could otherwise publish stale bytes.
@@ -76,7 +90,8 @@ public:
 		}
 		const auto next_claim = m_next_claim_id++;
 
-		// Retain the same resource's portions outside the new write claim.
+		// Retain the same resource's portions outside the new write claim. Guest VA advances
+		// with the backing offset, so every retained fragment remains independently readable.
 		std::vector<Entry> retained;
 		retained.reserve(m_entries.size() + normalized.size() * 2);
 		for (const auto& current: m_entries) {
@@ -86,16 +101,13 @@ public:
 			}
 			uint64_t cursor = current.range.offset;
 			for (const auto& range: normalized) {
-				if (range.End() <= cursor || range.offset >= current.range.End()) {
+				if (range.range.End() <= cursor || range.range.offset >= current.range.End()) {
 					continue;
 				}
-				const auto cut_begin = std::max(cursor, range.offset);
-				const auto cut_end   = std::min(current.range.End(), range.End());
+				const auto cut_begin = std::max(cursor, range.range.offset);
+				const auto cut_end   = std::min(current.range.End(), range.range.End());
 				if (cursor < cut_begin) {
-					auto left       = current;
-					left.range.size = cut_begin - cursor;
-					left.range.offset = cursor;
-					retained.push_back(left);
+					retained.push_back(Slice(current, cursor, cut_begin));
 				}
 				cursor = std::max(cursor, cut_end);
 				if (cursor == current.range.End()) {
@@ -103,14 +115,12 @@ public:
 				}
 			}
 			if (cursor < current.range.End()) {
-				auto right       = current;
-				right.range.offset = cursor;
-				right.range.size = current.range.End() - cursor;
-				retained.push_back(right);
+				retained.push_back(Slice(current, cursor, current.range.End()));
 			}
 		}
 		for (const auto& range: normalized) {
-			retained.push_back({range, owner, next_claim, timeline_tick, State::GpuOwned});
+			retained.push_back({range.range, owner, range.guest_address, next_claim,
+			                    timeline_tick, State::GpuOwned});
 		}
 		m_entries = std::move(retained);
 		SortAndMerge();
@@ -188,6 +198,7 @@ public:
 			auto clipped = entry;
 			const auto begin = std::max(entry.range.offset, range.offset);
 			const auto end   = std::min(entry.range.End(), range.End());
+			clipped.guest_address += begin - entry.range.offset;
 			clipped.range = {begin, end - begin};
 			result.push_back(clipped);
 		}
@@ -210,8 +221,15 @@ private:
 		return a.offset < b.End() && b.offset < a.End();
 	}
 
-	[[nodiscard]] static bool Normalize(std::span<const Interval> ranges,
-	                                    std::vector<Interval>& normalized) {
+	[[nodiscard]] static Entry Slice(const Entry& entry, uint64_t begin, uint64_t end) {
+		auto result = entry;
+		result.guest_address += begin - entry.range.offset;
+		result.range = {begin, end - begin};
+		return result;
+	}
+
+	[[nodiscard]] static bool Normalize(std::span<const ClaimRange> ranges,
+	                                    std::vector<ClaimRange>& normalized) {
 		normalized.clear();
 		if (ranges.empty()) {
 			return false;
@@ -223,13 +241,25 @@ private:
 			normalized.push_back(range);
 		}
 		std::sort(normalized.begin(), normalized.end(), [](const auto& a, const auto& b) {
-			return a.offset < b.offset;
+			return a.range.offset < b.range.offset;
 		});
 		std::size_t out = 0;
 		for (const auto& range: normalized) {
-			if (out != 0 && range.offset <= normalized[out - 1].End()) {
-				const auto end = std::max(normalized[out - 1].End(), range.End());
-				normalized[out - 1].size = end - normalized[out - 1].offset;
+			if (out != 0 && range.range.offset < normalized[out - 1].range.End()) {
+				// Overlapping backing bytes with different Guest VA correspondence cannot be
+				// represented as one unambiguous readback owner. Reject rather than guess.
+				const auto& previous = normalized[out - 1];
+				const auto expected_guest = previous.guest_address +
+				                            (range.range.offset - previous.range.offset);
+				if (range.guest_address != expected_guest) {
+					return false;
+				}
+				const auto end = std::max(previous.range.End(), range.range.End());
+				normalized[out - 1].range.size = end - previous.range.offset;
+			} else if (out != 0 && range.range.offset == normalized[out - 1].range.End() &&
+			           range.guest_address == normalized[out - 1].guest_address +
+			                                     normalized[out - 1].range.size) {
+				normalized[out - 1].range.size += range.range.size;
 			} else {
 				normalized[out++] = range;
 			}
@@ -251,6 +281,7 @@ private:
 			if (!merged.empty()) {
 				auto& previous = merged.back();
 				if (previous.range.End() == entry.range.offset &&
+				    previous.guest_address + previous.range.size == entry.guest_address &&
 				    previous.owner.SameResource(entry.owner) &&
 				    previous.claim_id == entry.claim_id && previous.state == entry.state &&
 				    previous.timeline_tick == entry.timeline_tick) {
