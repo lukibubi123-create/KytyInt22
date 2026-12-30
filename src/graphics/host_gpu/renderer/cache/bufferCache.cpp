@@ -4783,7 +4783,7 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainBufferNow(uint64_t vaddr, uint64
 	}
 	auto& buffer = m_slot_buffers[id];
 	TouchBuffer(buffer);
-	(void)SynchronizeBuffer(buffer, vaddr, size, false, is_texel_buffer);
+	(void)SynchronizeBuffer(buffer, vaddr, size, false, is_written ? false : is_texel_buffer);
 	if (is_written) {
 		PreserveImagesForGpuWrite(id, vaddr, size);
 		const std::array backing_write {GuestRange {vaddr, size}};
