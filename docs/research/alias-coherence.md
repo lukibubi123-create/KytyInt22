@@ -235,3 +235,63 @@ entered. Cache lookups are allowed on partially GPU-mapped alias ranges, so an
 alias crossing a GPU-map boundary cannot be silently omitted merely because
 the whole view is not mapped.
 
+
+## Shared backing-interval ownership model (first implementation)
+
+`src/graphics/host_gpu/backingOwnership.h` now defines the common, resource-kind-neutral
+ownership index. It deliberately does not replace the BufferCache or TextureCache
+resource indexes. Those remain the authority for resolving a Guest VA to a concrete
+Vulkan resource; the new index answers the separate question: which resource owns
+these bytes in the common Guest backing?
+
+The initial model records:
+
+- backing offset and exact byte length (not a page-rounded VA range);
+- resource kind (Buffer or Image), stable resource id, resource generation, and
+  the Guest VA needed to call the existing resource-specific readback path;
+- a claim id that changes on each new write claim;
+- ownership state (`GpuOwned` or `Publishing`) and the producer/publication timeline tick.
+
+Its transition contract is intentionally strict:
+
+1. `Claim` is atomic across all requested intervals. It rejects the complete claim if
+   any byte is owned by a different resource. Re-claims by the same resource receive a
+   fresh claim id, so stale completions cannot clear a newer write.
+2. `BeginPublication` retains ownership while a readback is in flight and records
+   the timeline tick readers must wait for.
+3. `CompletePublication` removes only the exact publishing claim. A newer claim by
+   the same resource is unaffected.
+4. `ReleaseResource` refuses retirement while any claim remains. Cache eviction
+   cannot silently discard the only current copy.
+5. `Query` returns clipped backing intervals and a generation. The snapshot is
+   metadata only: callers must release the registry lock before GPU waits or cache
+   callbacks, then validate the generation before committing a transition.
+
+This is the first shared data model, not yet the runtime authority. It is currently
+a correctness-first vector implementation with O(number of owned intervals) mutation
+and query cost. It must not be called from per-instruction or page-fault hot paths.
+Before broad runtime use, measure real interval counts/churn and replace the scan with
+an interval index if justified. Reusable per-thread query scratch and batched claims
+are later optimizations; they do not change the ownership contract.
+
+### Integration sequence
+
+- [x] Define exact backing intervals, resource identity, claim generations, publication
+      state, conflict rejection, and lifetime guard.
+- [x] Add unit-style coverage for clipped queries, cross-kind conflicts, publication,
+      and resource retirement.
+- [ ] Give BufferCache and TextureCache access to one shared registry instance.
+- [ ] Claim buffer ownership at the actual GPU-write commit point and image ownership
+      at `CommitGpuWrite`, after resolving any prior owner.
+- [ ] Retire ownership only after the corresponding backing publication completes.
+- [ ] Route CPU read/write synchronization through the registry, resolving the owner
+      by backing interval and then using its retained Guest VA/resource id.
+- [ ] Add owner-generation and map-generation revalidation around waits; never hold
+      registry, mapping, cache, or tracker locks across callbacks.
+- [ ] Migrate alias-byte transfers and BDA writes into the same ownership ordering.
+
+The first two checked items establish the model and its transition tests. They do not
+yet change runtime ownership decisions. The existing VA-indexed caches and guarded
+fallback remain active until each producer and retirement path is integrated; mixing
+the new registry with only some write producers would create false-clean gaps and is
+therefore explicitly not enabled yet.
