@@ -140,10 +140,20 @@ must be re-examined before GPU reuse. Existing BDA hot-page semantics must remai
 
 ## Current implementation boundary
 
-No runtime code is changed by this design note. The first code change should follow the
-inventory and lock/lifetime audit, not precede it. In particular, do not call
-`FindMappings` from arbitrary tracker callbacks until the lock order between memory
-mapping operations, resource caches, and tracker regions has been established.
+The first runtime consumer now uses the alias snapshot as a fail-closed ownership
+guard for clean backing reads (`IsGpuRangeCleanForBackingRead` in
+`src/kernel/memory.cpp`). The ordinary non-aliased path remains allocation-free;
+direct-memory ranges enumerate their backing aliases, reject a clean verdict if any
+view has GPU-dirty bytes, a pending buffer publication, or GPU-modified image bytes,
+and revalidate the mapping generation before accepting the snapshot. A contended or
+in-flight mapping transaction is not interpreted as an empty alias set.
+
+This is deliberately a read-safety gate, not yet the ownership bridge described below:
+it prevents a stale backing read from being certified, but it does not locate and
+read back the actual GPU owner through another alias, nor does it route CPU mutations
+through a central backing-interval owner. Those remain the next implementation steps.
+Do not call `FindMappings` from arbitrary tracker callbacks until the lock order between
+memory mapping operations, resource caches, and tracker regions has been established.
 
 
 ## GPU ownership is still the next correctness boundary
