@@ -466,6 +466,34 @@ public:
 	[[nodiscard]] static uint64_t BackingMapGeneration() {
 		return s_backing_map_generation.load(std::memory_order_acquire);
 	}
+	// Writers serialize their complete OS-view + m_maps transaction. The even/odd generation
+	// lets readers reject an in-flight transaction without blocking a GPU thread that the writer
+	// may itself be waiting on (e.g. UnmapMemory's GPU drain).
+	class MappingTransaction {
+	public:
+		explicit MappingTransaction(GuestBackingStore& store)
+		    : m_store(store), m_lock(store.m_transaction_mutex) {
+			if (s_mapping_transaction_owner != &store) {
+				EXIT_IF(s_mapping_transaction_owner != nullptr || s_mapping_transaction_depth != 0);
+				s_mapping_transaction_owner = &store;
+				store.s_backing_map_generation.fetch_add(1, std::memory_order_acq_rel);
+			}
+			++s_mapping_transaction_depth;
+		}
+		~MappingTransaction() {
+			EXIT_IF(s_mapping_transaction_owner != &m_store || s_mapping_transaction_depth == 0);
+			if (--s_mapping_transaction_depth == 0) {
+				m_store.s_backing_map_generation.fetch_add(1, std::memory_order_release);
+				s_mapping_transaction_owner = nullptr;
+			}
+		}
+		KYTY_CLASS_NO_COPY(MappingTransaction);
+	private:
+		GuestBackingStore& m_store;
+		std::unique_lock<std::recursive_mutex> m_lock;
+	};
+	inline static thread_local GuestBackingStore* s_mapping_transaction_owner = nullptr;
+	inline static thread_local uint32_t s_mapping_transaction_depth = 0;
 	// The tag a record for an access at `vaddr` is valid for (BackingAliasCached's `generation`):
 	// a reader of the alias checks it again after copying.
 	[[nodiscard]] static uint64_t MappingTag(uint64_t vaddr) {
@@ -501,8 +529,12 @@ public:
 		ranges.clear();
 		generation = 0;
 		if (!IsAvailable() || size == 0 || UINT64_MAX - vaddr < size) return false;
+		const auto snapshot_generation = BackingMapGeneration();
+		// Mapping transactions can wait for the GPU thread. Never take their writer lock here:
+		// fail fast while one is active and validate again before publishing the snapshot.
+		if ((snapshot_generation & 1u) != 0) return false;
 		std::shared_lock lock(m_mutex);
-		generation = BackingMapGeneration();
+		if (BackingMapGeneration() != snapshot_generation) return false;
 		const auto end = vaddr + size;
 		auto current = vaddr;
 		while (current < end) {
@@ -536,6 +568,11 @@ public:
 			if (a.source_vaddr != b.source_vaddr) return a.source_vaddr < b.source_vaddr;
 			return a.alias_vaddr < b.alias_vaddr;
 		});
+		if (BackingMapGeneration() != snapshot_generation) {
+			ranges.clear();
+			return false;
+		}
+		generation = snapshot_generation;
 		return !ranges.empty();
 	}
 
@@ -569,6 +606,7 @@ public:
 
 	bool MapFixed(uint64_t vaddr, uint64_t size, uint64_t backing_offset,
 	              VirtualMemory::Mode mode, FailureReason* failure_reason = nullptr) {
+		const MappingTransaction transaction(*this);
 		if (!IsAvailable() || !RangeOk(backing_offset, size)) {
 			SetFailure(failure_reason, !IsAvailable() ? FailureReason::BackingUnavailable
 			                                          : FailureReason::PhysicalRangeOutOfBounds);
@@ -617,6 +655,7 @@ public:
 	}
 
 	bool Unmap(uint64_t vaddr, uint64_t size, bool* placeholder_preserved = nullptr) {
+		const MappingTransaction transaction(*this);
 		if (size == 0 || UINT64_MAX - vaddr < size) {
 			return false;
 		}
@@ -850,9 +889,9 @@ private:
 
 	// Starts at 1 so zero-initialized GuestBackingMappingCache entries never match.
 	inline static std::atomic<uint64_t> s_map_generation {1};
-	// Unlike the read-translation cache generation, this advances for every map-table mutation,
-	// including when KYTY_MAP_REGION_EPOCH keeps unrelated cache regions valid.
-	inline static std::atomic<uint64_t> s_backing_map_generation {1};
+	// Even values identify committed map-table states; odd values mean a mapping transaction
+	// (including its OS view changes and any rollback) is in progress. Readers never wait on it.
+	inline static std::atomic<uint64_t> s_backing_map_generation {2};
 	// KYTY_MAP_REGION_EPOCH: a change count per 64 MiB of guest address (1 TiB), each starting at
 	// (region + 1) << 32, so no region's tag equals another's or the global generation's.
 	static constexpr uint64_t RegionEpochBits  = 26;
@@ -1080,7 +1119,7 @@ private:
 	void InvalidateMapHints() {
 		m_map_hints = {};
 		s_map_generation.fetch_add(1, std::memory_order_seq_cst);
-		s_backing_map_generation.fetch_add(1, std::memory_order_release);
+		// The transaction generation is advanced once at begin and once at commit.
 	}
 	// The same for a change of the mappings in [vaddr, vaddr + size) only (every mapping the change
 	// adds, removes or replaces lies inside it): with KYTY_MAP_REGION_EPOCH the records of other
@@ -1091,7 +1130,7 @@ private:
 			return;
 		}
 		m_map_hints     = {};
-		s_backing_map_generation.fetch_add(1, std::memory_order_release);
+		// The transaction generation is advanced once at begin and once at commit.
 		const auto last = (vaddr + size - 1) >> RegionEpochBits;
 		if (last >= RegionEpochCount) {
 			s_map_generation.fetch_add(1, std::memory_order_seq_cst);
@@ -1226,6 +1265,7 @@ private:
 
 	uint8_t*                     m_backing_base = nullptr;
 	uint64_t                     m_size         = 0;
+	std::recursive_mutex         m_transaction_mutex;
 	std::shared_mutex            m_mutex;
 	std::map<uint64_t, MapEntry> m_maps;
 	mutable std::array<MapEntry, 4> m_map_hints {};
