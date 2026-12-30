@@ -1229,13 +1229,13 @@ bool QueryGuestBackingIntervals(uint64_t vaddr, uint64_t size,
 				continue;
 			}
 			const auto tail_offset = segment.offset + (covered_until - segment.vaddr);
-			intervals->push_back({tail_offset, segment_end - covered_until});
+			intervals->push_back({covered_until, tail_offset, segment_end - covered_until});
 			covered_until = segment_end;
 			active_source_start = segment.vaddr;
 			active_backing_start = segment.offset;
 			continue;
 		}
-		intervals->push_back({segment.offset, segment.size});
+		intervals->push_back({segment.vaddr, segment.offset, segment.size});
 		covered_until = segment_end;
 		active_source_start = segment.vaddr;
 		active_backing_start = segment.offset;
@@ -1245,16 +1245,16 @@ bool QueryGuestBackingIntervals(uint64_t vaddr, uint64_t size,
 		return false;
 	}
 
-	std::sort(intervals->begin(), intervals->end(), [](const auto& a, const auto& b) {
-		return a.offset < b.offset;
-	});
+	// Coalesce only adjacent pieces of the same linear VA-to-backing mapping. Never merge
+	// distinct Guest VAs merely because they resolve to the same backing bytes: those views are
+	// separate resource access paths and may carry different GPU-side representations.
 	std::vector<GuestBackingInterval> merged;
 	merged.reserve(intervals->size());
 	for (const auto& interval: *intervals) {
-		if (!merged.empty() && interval.offset <= merged.back().offset + merged.back().size) {
-			const auto end = std::max(merged.back().offset + merged.back().size,
-			                          interval.offset + interval.size);
-			merged.back().size = end - merged.back().offset;
+		if (!merged.empty() &&
+		    merged.back().source_vaddr + merged.back().size == interval.source_vaddr &&
+		    merged.back().offset + merged.back().size == interval.offset) {
+			merged.back().size += interval.size;
 		} else {
 			merged.push_back(interval);
 		}
