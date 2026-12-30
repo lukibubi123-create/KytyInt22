@@ -3812,6 +3812,156 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainWrittenEpoch(uint64_t vaddr, uin
 	return result;
 }
 
+bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ranges) {
+	if (!GuestGpu::IsGpuThread() || IsBufferInvalid(id) || ranges.empty()) {
+		return false;
+	}
+	std::vector<BackingOwnership::ClaimRange> claims;
+	uint64_t map_generation = 0;
+	for (const auto& range: ranges) {
+		if (!range.Valid()) {
+			return false;
+		}
+		std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+		uint64_t generation = 0;
+		(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+		    range.address, range.size, &intervals, &generation);
+		if (generation == 0) {
+			// A map/unmap transaction is in flight. Preserve the existing VA/fault path rather
+			// than waiting on the mapping writer from the GPU thread.
+			return true;
+		}
+		if (map_generation == 0) {
+			map_generation = generation;
+		} else if (map_generation != generation) {
+			return true;
+		}
+		for (const auto& interval: intervals) {
+			claims.push_back({{interval.offset, interval.size}, interval.source_vaddr});
+		}
+	}
+	if (claims.empty()) {
+		return true; // Non-backing bytes keep their existing virtual-address coherence path.
+	}
+
+	const auto owner = BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, id);
+	uint64_t claim_id = 0;
+	if (!m_backing_ownership.ClaimWithHandoff(
+	        owner, claims, m_scheduler.CurrentTick(), claim_id,
+	        [this](const BackingOwnership::Owner& previous, uint64_t previous_claim,
+	               uint64_t tick, std::span<const BackingOwnership::Entry> entries) {
+		        return ResolveBackingOwner(previous, previous_claim, tick, entries);
+	        })) {
+		return false;
+	}
+	if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation) {
+		// No GPU command has been recorded yet, so the reservation can be cancelled safely.
+		EXIT_IF(!m_backing_ownership.CancelClaim(owner, claim_id));
+		return true;
+	}
+	return true;
+}
+
+bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint64_t claim_id,
+                                      uint64_t timeline_tick,
+                                      std::span<const BackingOwnership::Entry> entries) {
+	if (!GuestGpu::IsGpuThread() || !owner.Valid() || claim_id == 0 || entries.empty()) {
+		return false;
+	}
+	std::vector<GuestRange> guest_ranges;
+	guest_ranges.reserve(entries.size());
+	const auto validate_mapping = [&] {
+		const auto generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+		for (const auto& entry: entries) {
+			std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+			uint64_t current = 0;
+			if (!Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+			        entry.guest_address, entry.range.size, &intervals, &current) ||
+			    current == 0 || current != generation || intervals.size() != 1 ||
+			    intervals[0].source_vaddr != entry.guest_address ||
+			    intervals[0].offset != entry.range.offset ||
+			    intervals[0].size != entry.range.size) {
+				return false;
+			}
+		}
+		return true;
+	};
+	if (!validate_mapping()) {
+		return false;
+	}
+	for (const auto& entry: entries) {
+		if (!entry.range.Valid() || !GuestRange {entry.guest_address, entry.range.size}.Valid()) {
+			return false;
+		}
+		guest_ranges.emplace_back(entry.guest_address, entry.range.size);
+	}
+	if (!m_backing_ownership.BeginPublication(owner, claim_id, m_scheduler.CurrentTick())) {
+		return false;
+	}
+
+	bool published = false;
+	if (owner.kind == BackingOwnership::ResourceKind::Buffer) {
+		if (owner.resource_id >= Common::SlotId::INVALID_INDEX ||
+		    owner.resource_generation > std::numeric_limits<uint32_t>::max()) {
+			return false;
+		}
+		const BufferId buffer_id {static_cast<uint32_t>(owner.resource_id),
+		                          static_cast<uint32_t>(owner.resource_generation)};
+		auto* buffer = m_slot_buffers.try_get(buffer_id);
+		if (buffer == nullptr) {
+			return false;
+		}
+		published = true;
+		for (const auto& range: guest_ranges) {
+			if (!buffer->IsInBounds(range.address, range.size)) {
+				published = false;
+				break;
+			}
+			if (HasGpuDirtyBytes(range.address, range.size)) {
+				ReadMemory(range.address, range.size);
+			}
+			if (const auto pending = PendingBackingPublicationTick(range.address, range.size)) {
+				m_scheduler.Wait(*pending);
+				m_scheduler.WaitPriorityOperations(*pending);
+			}
+			if (HasGpuDirtyBytes(range.address, range.size) ||
+			    PendingBackingPublicationTick(range.address, range.size).has_value()) {
+				published = false;
+				break;
+			}
+		}
+	} else if (owner.kind == BackingOwnership::ResourceKind::Image) {
+		const bool dirty = std::any_of(guest_ranges.begin(), guest_ranges.end(), [&](const auto& range) {
+			return m_texture_cache.IsRegionGpuModified(range.address, range.size);
+		});
+		published = !dirty;
+		if (dirty) {
+			ImageId image_id {};
+			GuestRange image_range {};
+			if (m_texture_cache.ScheduleUniqueBackingReadback(guest_ranges, image_id, image_range)) {
+				const auto pending =
+				    PendingBackingPublicationTick(image_range.address, image_range.size);
+				if (pending) {
+					m_scheduler.Wait(*pending);
+					m_scheduler.WaitPriorityOperations(*pending);
+					published = m_texture_cache.CompleteBackingReadback(image_id, image_range);
+				}
+			}
+		}
+		if (published) {
+			published = std::none_of(guest_ranges.begin(), guest_ranges.end(), [&](const auto& range) {
+				return m_texture_cache.IsRegionGpuModified(range.address, range.size);
+			});
+		}
+	}
+	if (!published || !validate_mapping()) {
+		return false;
+	}
+	// All publication waits and cache callbacks are complete before the registry is touched again.
+	(void)timeline_tick; // The readback's own scheduler tick is waited above.
+	return m_backing_ownership.CompletePublication(owner, claim_id);
+}
+
 std::pair<Buffer*, uint64_t> BufferCache::ApplyWrittenEpochHit(BufferId id, uint64_t vaddr,
                                                                uint64_t size,
                                                                std::span<const GuestRange> written,
