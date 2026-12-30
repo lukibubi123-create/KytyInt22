@@ -1153,6 +1153,10 @@ const void* GuestBackingAlias(uint64_t vaddr, uint64_t size) {
 
 bool QueryGuestBackingAliases(uint64_t vaddr, uint64_t size,
                               std::vector<GuestBackingAliasRange>* ranges, uint64_t* generation) {
+	// All Guest map/unmap entry points and batch operations hold this recursive mutex for their
+	// complete transaction, including OS view replacement and rollback. Taking it before the
+	// backing-store shared lock makes the returned alias table a committed transaction snapshot.
+	std::lock_guard<std::recursive_mutex> memory_operation_lock(g_memory_operation_mutex);
 	if (ranges == nullptr || g_guest_address_space == nullptr) return false;
 	uint64_t snapshot_generation = 0;
 	const bool found = g_guest_address_space->QueryBackingAliases(vaddr, size, *ranges,
@@ -1161,7 +1165,8 @@ bool QueryGuestBackingAliases(uint64_t vaddr, uint64_t size,
 	return found;
 }
 
-uint64_t GuestBackingMapGeneration() noexcept {
+uint64_t GuestBackingMapGeneration() {
+	std::lock_guard<std::recursive_mutex> memory_operation_lock(g_memory_operation_mutex);
 	return g_guest_address_space != nullptr ? g_guest_address_space->BackingMapGeneration() : 0;
 }
 
