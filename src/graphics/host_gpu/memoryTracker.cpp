@@ -362,6 +362,13 @@ void MemoryTracker::MarkRegionAsGpuModified(uint64_t vaddr, uint64_t size) {
 	});
 }
 
+void MemoryTracker::MarkRegionAsGpuModifiedAfterBackingUpload(uint64_t vaddr, uint64_t size) {
+	CheckNotInUploadCallback();
+	CleanVerdict::Invalidate(vaddr, size, Coherence::Source::TrackerGpuMark);
+	ForEachUploadRange(vaddr, size, true,
+	                   [](uint64_t, uint64_t) noexcept {}, []() noexcept {});
+}
+
 void MemoryTracker::UnmarkRegionAsGpuModified(uint64_t vaddr, uint64_t size) {
 	CheckNotInUploadCallback();
 	CleanVerdict::Invalidate(vaddr, size, Coherence::Source::TrackerGpuUnmark);
