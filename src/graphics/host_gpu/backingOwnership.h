@@ -299,6 +299,36 @@ public:
 		return true;
 	}
 
+	// Rolls back a failed readback attempt without releasing ownership. The original owner
+	// remains GPU-authoritative and a later handoff can retry after the underlying cause is fixed.
+	[[nodiscard]] bool AbortPublication(const Owner& owner, uint64_t claim_id,
+	                                    uint64_t previous_tick) {
+		if (!owner.Valid() || claim_id == 0) {
+			return false;
+		}
+		std::scoped_lock lock {m_mutex};
+		bool found = false;
+		for (const auto& entry: m_entries) {
+			if (entry.owner.SameResource(owner) && entry.claim_id == claim_id) {
+				if (entry.state != State::Publishing) {
+					return false;
+				}
+				found = true;
+			}
+		}
+		if (!found) {
+			return false;
+		}
+		for (auto& entry: m_entries) {
+			if (entry.owner.SameResource(owner) && entry.claim_id == claim_id) {
+				entry.state = State::GpuOwned;
+				entry.timeline_tick = previous_tick;
+			}
+		}
+		++m_generation;
+		return true;
+	}
+
 	// Completes only the published subset. Unpublished fragments retain their original claim
 	// id, Guest VA correspondence and GPU ownership, so a later readback can retire them.
 	[[nodiscard]] bool CompletePublication(const Owner& owner, uint64_t claim_id,
