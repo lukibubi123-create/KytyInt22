@@ -722,14 +722,17 @@ The earlier BDA limitation above is superseded by the current implementation:
   has no store ordering, so this implementation deliberately fails closed rather than
   guessing which representation contains the final bytes. A batch-wide multi-producer
   merge/retarget protocol remains open.
-- `ResolveBackingForRead` now reports retryable mapping contention separately. A
+- `ResolveBackingForRead` reports retryable mapping contention separately. A
   guest-thread fault returns from its synchronous GPU callback before retrying, allowing
-  a mapping writer to use the command lane. The GPU thread itself never spins or waits
-  for an odd mapping generation. Before sending that callback, the fault thread checks
-  tracker GPU ownership and the backing registry; a clean page with an empty registry
-  skips the extra command-lane handoff. Producer-side claim preparation still fails
-  closed when its mapping snapshot is unavailable; those call sites are not yet a
-  resumable deferred producer queue.
+  a mapping writer to use the command lane. Before sending that callback, the fault
+  thread checks tracker GPU ownership and the backing registry; a clean page with an
+  empty registry skips the extra command-lane handoff. The GPU thread never spins or
+  waits for an odd mapping generation, but its own fault path does not yet have a
+  general deferred-instruction replay mechanism: mapped faults leave the owner-resolution
+  loop for the VA-local fallback, while an unmapped alias fault is rejected. This
+  GPU-thread contention case still needs a reachability audit and a deliberate retry/
+  deferral design. Producer-side BDA claim preparation likewise fails closed when its
+  mapping snapshot is unavailable; it is not yet a resumable deferred producer queue.
 - `KYTY_BACKING_COHERENCE=0` is a startup-only diagnostic rollback to VA-local
   tracking. It must not be changed while the process has live backing claims.
 
