@@ -197,6 +197,12 @@ public:
 	[[nodiscard]] uint32_t CountImagesOutsideGpuWrite(uint64_t address, uint64_t size,
 	                                                  std::span<const GuestRange> written);
 	[[nodiscard]] bool IsRegionGpuModified(uint64_t address, uint64_t size);
+	// GPU-thread readback bridge for a set of virtual views of the same backing request.
+	// Schedules only when exactly one live image owns any queried bytes; ambiguous image
+	// ownership remains a fail-closed fallback until the backing-owner registry is authoritative.
+	[[nodiscard]] bool ScheduleUniqueBackingReadback(std::span<const GuestRange> ranges,
+	                                                ImageId& id, GuestRange& image_range);
+	[[nodiscard]] bool CompleteBackingReadback(ImageId id, GuestRange image_range);
 	// Whether any cached image overlaps the range (RenderContext::UnmapMemory: CPU-only unmaps skip
 	// the GPU drain).
 	[[nodiscard]] bool IsRegionRegistered(uint64_t address, uint64_t size);
