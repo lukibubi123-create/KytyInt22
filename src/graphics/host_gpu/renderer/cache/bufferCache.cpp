@@ -1490,8 +1490,10 @@ static bool StreamRingHostEnabled() {
 }
 
 BufferCache::BufferCache(GraphicContext& graphics, CommandScheduler& scheduler,
-                         PageManager& page_manager, TextureCache& texture_cache)
-    : m_graphics(graphics), m_scheduler(scheduler), m_fault_manager(graphics, scheduler, *this),
+                         PageManager& page_manager, TextureCache& texture_cache,
+                         BackingOwnership& backing_ownership)
+    : m_graphics(graphics), m_scheduler(scheduler), m_backing_ownership(backing_ownership),
+      m_fault_manager(graphics, scheduler, *this),
       m_gds_buffer(graphics, scheduler, MemoryUsage::Stream, 0, AllFlags, GdsBufferSize),
       m_bda_pagetable_buffer(graphics, scheduler, MemoryUsage::DeviceLocal, 0, AllFlags,
                              BDA_PAGETABLE_SIZE, false, false,
