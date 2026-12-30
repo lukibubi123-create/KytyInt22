@@ -848,6 +848,9 @@ struct BufferCache::SideReadback {
 	uint64_t                value       = 0;
 	uint32_t                slot        = 0;
 	uint32_t                batch_slot  = 0;
+	// Shared by every page in one batch: the command buffer slot is released exactly once,
+	// after the shared side-timeline signal proves that the whole batch has completed.
+	std::shared_ptr<std::atomic<bool>> batch_released;
 	bool                    eager       = false;
 	uint64_t                publication = 0;
 	// Master tick the readback batch waits for; writer_tick is this page's newest exact writer.
@@ -2690,7 +2693,10 @@ bool BufferCache::CompleteSideReadback(SideReadback& readback) {
 		side.Wait(readback.value);
 	}
 	if (readback.eager) {
-		side.eager_batches[readback.batch_slot].busy.store(false, std::memory_order_release);
+		EXIT_IF(readback.batch_released == nullptr);
+		if (!readback.batch_released->exchange(true, std::memory_order_acq_rel)) {
+			side.eager_batches[readback.batch_slot].busy.store(false, std::memory_order_release);
+		}
 		staging = side.eager_staging.get();
 		staging_base = uint64_t {readback.slot} * TRACKER_PAGE_SIZE;
 	} else {
@@ -3032,8 +3038,13 @@ void BufferCache::IssueEagerReadbacks() {
 	}
 	const auto producer_spread = producer - oldest_writer;
 	EXIT_IF(producer >= tick);
+	// All pages in this batch share the same GPU completion point. Keep one shared once-flag
+	// so the first completed page releases the reusable command buffer, and later page
+	// publications cannot accidentally free a slot that has already been reused by a new batch.
+	const auto batch_released = std::make_shared<std::atomic<bool>>(false);
 	const auto value = ++m_side->next_value;
 	for (auto& readback: batch) {
+		readback->batch_released = batch_released;
 		readback->producer = producer;
 		readback->value = value;
 		readback->publication = BeginBackingPublication(readback->ranges, producer);
