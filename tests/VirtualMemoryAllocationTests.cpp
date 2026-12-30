@@ -1143,14 +1143,15 @@ void TestBackingOwnershipIntervals() {
 	                                         80, rejected_transfer) &&
 	                rejected_transfer == 0,
 	      "transfer accepted bytes owned by a third resource");
-	const std::array finish_transfer_source {
-	    Ownership::Interval {0xa000, 0x40}, Ownership::Interval {0xa060, 0xa0}};
 	Check(test, ownership.BeginPublication(transfer_source, transfer_source_claim, 80) &&
 	                ownership.CompletePublication(transfer_source, transfer_source_claim) &&
 	                ownership.BeginPublication(transfer_target, transfer_target_claim, 81) &&
 	                ownership.CompletePublication(transfer_target, transfer_target_claim) &&
 	                ownership.ReleaseResource(transfer_source) &&
-	                ownership.ReleaseResource(transfer_target),
+	                ownership.ReleaseResource(transfer_target) &&
+	                ownership.BeginPublication(transfer_conflict_owner, transfer_conflict_claim, 82) &&
+	                ownership.CompletePublication(transfer_conflict_owner, transfer_conflict_claim) &&
+	                ownership.ReleaseResource(transfer_conflict_owner),
 	      "transferred GPU owners could not be independently published and retired");
 
 	uint64_t retired_claim = 0;
