@@ -307,6 +307,32 @@ public:
 		                            State::GpuOwned, 0, true);
 	}
 
+	// Cancels a producer reservation which has not been submitted. Publishing claims cannot
+	// be cancelled: their publication must finish or the resource must remain owned.
+	[[nodiscard]] bool CancelClaim(const Owner& owner, uint64_t claim_id) {
+		if (!owner.Valid() || claim_id == 0) {
+			return false;
+		}
+		std::scoped_lock lock {m_mutex};
+		bool found = false;
+		for (const auto& entry: m_entries) {
+			if (entry.owner.SameResource(owner) && entry.claim_id == claim_id) {
+				if (entry.state != State::GpuOwned) {
+					return false;
+				}
+				found = true;
+			}
+		}
+		if (!found) {
+			return false;
+		}
+		std::erase_if(m_entries, [&](const Entry& entry) {
+			return entry.owner.SameResource(owner) && entry.claim_id == claim_id;
+		});
+		++m_generation;
+		return true;
+	}
+
 	// Permanently retires this exact slot generation. Retirement is atomic with Claim:
 	// once this returns true, no delayed producer can attach a new claim to a freed slot.
 	// A reused SlotVector index has a different generation and is a distinct Owner.
