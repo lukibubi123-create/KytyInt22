@@ -138,6 +138,47 @@ must be re-examined before GPU reuse. Existing BDA hot-page semantics must remai
 - Treating a lower fault count as proof of correctness.
 - Enabling asynchronous dirty harvesting before ownership and alias semantics are covered.
 
+## Producer integration checkpoint (2026-12-30)
+
+The shared ownership registry is now connected to these regular producer/consumer paths:
+
+- Buffer writable acquisition paths reserve exact backing ranges, including the narrowed written
+  ranges and the memoized written-epoch path. Claims activate after the corresponding producer
+  bookkeeping is committed.
+- Primary image writers reserve exact WriteClaim ranges for storage bindings, render targets,
+  depth targets and explicit MarkGpuWritten paths. Stencil-associated images remain a separate
+  gap.
+- Cross-kind handoff resolves the previous owner outside the registry mutex. Readback publication
+  is waited and the claim is retired only after the backing bytes are current. Alias snapshots are
+  captured before waits and reused if a mapping transaction starts while the GPU command is in
+  flight.
+- Publishing any owner marks all known alias buffer views CPU-dirty and invalidates overlapping
+  image cache bytes without preserving stale GPU data. Disjoint image-owned bytes remain owned.
+- Image-to-buffer materialization and image byte-ownership takeover between image SlotId generations
+  now transfer exact backing intervals after the GPU copy. Partial claims are split.
+- CPU read/write faults and GPU unmap teardown enter the shared resolver; alias write watchers are
+  maintained for both buffer and image resources. Mapping changes schedule watcher refresh, but
+  the asynchronous refresh still has the documented first-write window.
+
+Still not integrated into the authoritative registry:
+
+1. BDA/address writes: PrepareBdaWrites and SettleBdaWrittenRange still settle through the
+   legacy VA tracker. The write-set is known only after dispatch, so it needs a batch/pending-write
+   protocol and exact post-dispatch takeover; a naive late ClaimWithHandoff would read back stale
+   bytes over the BDA result.
+2. Remaining image producers: direct clear/DCC materialization, depth-overlap replacement,
+   stencil associations, helper copies and conversion paths need exact pre-command or explicit
+   GPU-to-GPU transfer ownership.
+3. Integration tests: current tests exercise the registry and mapping transaction primitives, not
+   the complete renderer producer -> handoff -> alias CPU mutation -> next GPU use sequence.
+4. Build/runtime validation: no build or runtime test has been executed in this environment. The
+   branch must not be described as build-verified or test-ready yet.
+
+Performance notes: registry interval operations remain vector-backed and O(number of live claims);
+alias snapshots allocate vectors and scan mapped views. These are correctness-first paths outside
+per-instruction access. Add interval indexes, reusable scratch storage and batched BDA reservations
+only after profiling, preserving the no-callback-under-registry-lock rule.
+
 ## Current implementation boundary
 
 The first runtime consumer now uses the alias snapshot as a fail-closed ownership
