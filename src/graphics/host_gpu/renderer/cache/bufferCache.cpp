@@ -6721,6 +6721,25 @@ void BufferCache::PrepareBdaWrites() {
 			}
 		});
 	}
+	// Reserve every cache-backed BDA destination before the dispatch. These reservations
+	// force any previous buffer/image owner to publish first, but deliberately do not mark
+	// alias tracker pages GPU-dirty until the written-page bitmap identifies the actual writes.
+	EXIT_IF(!m_pending_bda_claims.empty());
+	m_pending_bda_claims.clear();
+	for (const auto& [address, id]: m_buffers) {
+		if (IsBufferInvalid(id)) {
+			continue;
+		}
+		auto& buffer = m_slot_buffers[id];
+		const GuestRange range {buffer.CpuAddress(), buffer.Size()};
+		PendingBdaClaim pending;
+		pending.id = id;
+		EXIT_IF(!ClaimBackingWrite(id, std::span<const GuestRange>(&range, 1),
+		                           pending.claim_id, &pending.ranges, false));
+		if (pending.claim_id != 0 && !pending.ranges.empty()) {
+			m_pending_bda_claims.push_back(std::move(pending));
+		}
+	}
 	if (overlaps.empty()) {
 		return;
 	}
