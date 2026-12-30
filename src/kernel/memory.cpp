@@ -1194,14 +1194,13 @@ static bool IsGpuRangeCleanForBackingRead(uint64_t vaddr, uint64_t size) {
 
 	// A direct-memory view can have other Guest VAs for the same backing bytes. A clean
 	// verdict on this VA alone is insufficient: a GPU writer registered through another
-	// view must also be settled before the shared backing can be read. Keep the ordinary
-	// non-aliased path allocation-free; only enumerate views for direct-memory backing.
-	if (GuestBackingAlias(vaddr, size) == nullptr) {
-		return true;
-	}
-	std::vector<GuestBackingAliasRange> aliases;
-	uint64_t                           generation = 0;
-	const bool                         found = QueryGuestBackingAliases(vaddr, size, &aliases, &generation);
+	// view must also be settled before the shared backing can be read. Reuse per-thread
+	// storage so repeated alias checks do not allocate; QueryGuestBackingAliases quickly
+	// rejects ranges that do not refer to mapped Guest backing.
+	static thread_local std::vector<GuestBackingAliasRange> aliases;
+	aliases.clear();
+	uint64_t generation = 0;
+	const bool found = QueryGuestBackingAliases(vaddr, size, &aliases, &generation);
 	// A zero generation means the mapping snapshot was unavailable (transaction/contention),
 	// not that the range has no aliases. Fail closed and let the existing fallback handle it.
 	if (generation == 0) {
