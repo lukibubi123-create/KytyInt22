@@ -4857,6 +4857,205 @@ void TextureCache::SyncAliasFromOwner(ImageId id) {
 	}
 }
 
+bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteClaim& claim,
+                                                    uint64_t& claim_id) {
+	claim_id = 0;
+	if (!GuestGpu::IsGpuThread() || image.depth_id || image.info.data.Empty()) {
+		return true; // Stencil associations and non-backed metadata retain their existing path.
+	}
+	std::vector<GuestRange> guest_ranges;
+	if (claim.ranges == nullptr) {
+		guest_ranges.push_back(image.info.data);
+	} else {
+		claim.ranges->ForEach([&](uint64_t begin, uint64_t end) {
+			if (begin < end) {
+				guest_ranges.emplace_back(begin, end - begin);
+			}
+		});
+	}
+	if (guest_ranges.empty()) {
+		return true; // Empty scissor: no bytes are transferred to this image.
+	}
+
+	std::vector<BackingOwnership::ClaimRange> backing_ranges;
+	uint64_t map_generation = 0;
+	for (const auto& range: guest_ranges) {
+		std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+		uint64_t generation = 0;
+		(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+		    range.address, range.size, &intervals, &generation);
+		if (generation == 0) {
+			return true; // Mapping transaction in flight: leave this access on the legacy fallback.
+		}
+		if (map_generation == 0) {
+			map_generation = generation;
+		} else if (map_generation != generation) {
+			return true;
+		}
+		for (const auto& interval: intervals) {
+			backing_ranges.push_back({{interval.offset, interval.size}, interval.source_vaddr});
+		}
+	}
+	if (backing_ranges.empty()) {
+		return true;
+	}
+
+	const auto owner = BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image, id);
+	bool handed_off = false;
+	if (!m_backing_ownership.ClaimWithHandoff(
+	        owner, backing_ranges, m_scheduler.CurrentTick(), claim_id,
+	        [this, &handed_off](const BackingOwnership::Owner& previous, uint64_t previous_claim,
+	                            uint64_t tick, std::span<const BackingOwnership::Entry> entries) {
+		        handed_off = true;
+		        if (previous.kind == BackingOwnership::ResourceKind::Buffer) {
+			        return m_buffer_cache.ResolveBackingOwner(previous, previous_claim, tick, entries);
+		        }
+		        return ResolveImageBackingOwnerLocked(previous, previous_claim, tick, entries);
+	        }, 8, BackingOwnership::State::Reserved)) {
+		return false;
+	}
+	const auto cancel_reservation = [&] {
+		EXIT_IF(!m_backing_ownership.CancelClaim(owner, claim_id));
+		claim_id = 0;
+	};
+	if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation) {
+		cancel_reservation();
+		return true;
+	}
+
+	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> alias_views;
+	bool alias_cpu_dirty = false;
+	for (const auto& range: backing_ranges) {
+		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+		uint64_t generation = 0;
+		(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+		    range.guest_address, range.range.size, &aliases, &generation);
+		if (generation == 0 || generation != map_generation || aliases.empty()) {
+			cancel_reservation();
+			return true;
+		}
+		for (const auto& alias: aliases) {
+			alias_cpu_dirty = alias_cpu_dirty ||
+			                  m_buffer_cache.m_memory_tracker.IsRegionCpuModified(alias.alias_vaddr,
+			                                                                      alias.size);
+			const bool seen = std::any_of(alias_views.begin(), alias_views.end(), [&](const auto& old) {
+				return old.alias_vaddr == alias.alias_vaddr &&
+				       old.backing_offset == alias.backing_offset && old.size == alias.size;
+			});
+			if (!seen) {
+				alias_views.push_back(alias);
+			}
+		}
+	}
+	if (handed_off || alias_cpu_dirty) {
+		// A prior buffer/image owner or a CPU write through another VA changed the backing after
+		// this image's first refresh. Re-read it before the image becomes the new GPU owner.
+		RefreshImage(id, RefreshIntent::Write);
+	}
+	for (const auto& alias: alias_views) {
+		m_buffer_cache.m_memory_tracker.MarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
+	}
+	return true;
+}
+
+void TextureCache::ActivateImageBackingWrite(ImageId id, uint64_t claim_id) {
+	if (claim_id == 0) {
+		return;
+	}
+	const auto owner = BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image, id);
+	EXIT_IF(!m_backing_ownership.ActivateClaim(owner, claim_id, m_scheduler.CurrentTick()));
+}
+
+bool TextureCache::ResolveImageBackingOwnerLocked(
+    const BackingOwnership::Owner& owner, uint64_t claim_id, uint64_t timeline_tick,
+    std::span<const BackingOwnership::Entry> entries) {
+	if (!GuestGpu::IsGpuThread() || owner.kind != BackingOwnership::ResourceKind::Image ||
+	    !owner.Valid() || owner.resource_id >= Common::SlotId::INVALID_INDEX ||
+	    owner.resource_generation > std::numeric_limits<uint32_t>::max() || claim_id == 0 ||
+	    entries.empty()) {
+		return false;
+	}
+	const ImageId image_id {static_cast<uint32_t>(owner.resource_id),
+	                        static_cast<uint32_t>(owner.resource_generation)};
+	auto* image = m_slot_images.try_get(image_id);
+	if (image == nullptr || !image->registered || image->depth_id) {
+		return false;
+	}
+	const auto validate_mapping = [&] {
+		const auto generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+		for (const auto& entry: entries) {
+			std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+			uint64_t current = 0;
+			if (!Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+			        entry.guest_address, entry.range.size, &intervals, &current) ||
+			    current == 0 || current != generation || intervals.size() != 1 ||
+			    intervals[0].source_vaddr != entry.guest_address ||
+			    intervals[0].offset != entry.range.offset ||
+			    intervals[0].size != entry.range.size) {
+				return false;
+			}
+		}
+		return true;
+	};
+	if (!validate_mapping() ||
+	    !m_backing_ownership.BeginPublication(owner, claim_id, m_scheduler.CurrentTick())) {
+		return false;
+	}
+	struct PublicationRollback {
+		BackingOwnership& ownership;
+		BackingOwnership::Owner owner;
+		uint64_t claim_id;
+		uint64_t previous_tick;
+		bool committed = false;
+		~PublicationRollback() {
+			if (!committed) {
+				(void)ownership.AbortPublication(owner, claim_id, previous_tick);
+			}
+		}
+	} rollback {m_backing_ownership, owner, claim_id, timeline_tick};
+
+	if (image->IsGpuModified()) {
+		if (!SafeToDownload(*image) || !DownloadImageMemory(image_id)) {
+			return false;
+		}
+		const auto range = image->info.data;
+		const auto pending = m_buffer_cache.PendingBackingPublicationTick(range.address, range.size);
+		if (!pending) {
+			return false;
+		}
+		m_scheduler.Wait(*pending);
+		m_scheduler.WaitPriorityOperations(*pending);
+		image = m_slot_images.try_get(image_id);
+		if (image == nullptr || !image->registered || !image->IsGpuModified()) {
+			return false;
+		}
+		image->ClearGpuModified();
+		InvalidateCleanImageProofs(image->live.address, image->live.size,
+		                           Coherence::Source::ImageGpuClear);
+	}
+	if (!validate_mapping()) {
+		return false;
+	}
+	const auto map_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+	for (const auto& entry: entries) {
+		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+		uint64_t generation = 0;
+		(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+		    entry.guest_address, entry.range.size, &aliases, &generation);
+		if (generation == 0 || generation != map_generation) {
+			return false;
+		}
+		for (const auto& alias: aliases) {
+			m_buffer_cache.m_memory_tracker.UnmarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
+		}
+	}
+	if (!validate_mapping() || !m_backing_ownership.CompletePublication(owner, claim_id)) {
+		return false;
+	}
+	rollback.committed = true;
+	return true;
+}
+
 void TextureCache::CommitGpuWrite(Image& image) {
 	CommitGpuWrite(image, WriteClaim {});
 }
