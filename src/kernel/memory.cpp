@@ -1267,6 +1267,14 @@ uint64_t GuestBackingMapGeneration() noexcept {
 	return g_guest_address_space != nullptr ? g_guest_address_space->BackingMapGeneration() : 0;
 }
 
+void NotifyGuestBackingMapChanged() noexcept {
+	// MappingTransaction calls this only after publishing an even generation. The renderer
+	// queues an asynchronous GPU-thread refresh; the mapping writer must never wait for that lane.
+	if (g_gpu_resources != nullptr) {
+		g_gpu_resources->QueueBackingAliasRefresh();
+	}
+}
+
 bool TryReadBufferBacking(uint64_t vaddr, void* data, uint64_t size) {
 	if (g_gpu_resources != nullptr && IsGpuAddressRange(vaddr, size)) {
 		if (!Graphics::GuestGpu::IsGpuThread()) {
