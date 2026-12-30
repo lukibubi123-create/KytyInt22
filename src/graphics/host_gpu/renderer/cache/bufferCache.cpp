@@ -3024,9 +3024,12 @@ void BufferCache::IssueEagerReadbacks() {
 	// All pages in this command buffer share one timeline wait and one semaphore signal.
 	// Waiting for the maximum exact writer tick is still narrower than waiting for this recording.
 	uint64_t producer = m_unbounded_write_tick;
+	uint64_t oldest_writer = UINT64_MAX;
 	for (const auto& readback: batch) {
 		producer = std::max(producer, readback->writer_tick);
+		oldest_writer = std::min(oldest_writer, readback->writer_tick);
 	}
+	const auto producer_spread = producer - oldest_writer;
 	EXIT_IF(producer >= tick);
 	const auto value = ++m_side->next_value;
 	for (auto& readback: batch) {
@@ -3122,6 +3125,8 @@ void BufferCache::IssueEagerReadbacks() {
 	static uint64_t log_bytes = 0;
 	static uint64_t log_tick_gap = 0;
 	static uint64_t log_max_tick_gap = 0;
+	static uint64_t log_producer_spread = 0;
+	static uint64_t log_max_producer_spread = 0;
 	static uint64_t log_submit_us = 0;
 	static uint64_t log_last_current_tick = 0;
 	static uint64_t log_last_producer_tick = 0;
@@ -3134,6 +3139,8 @@ void BufferCache::IssueEagerReadbacks() {
 	log_bytes += batch_bytes;
 	log_tick_gap += tick_gap;
 	log_max_tick_gap = std::max(log_max_tick_gap, tick_gap);
+	log_producer_spread += producer_spread;
+	log_max_producer_spread = std::max(log_max_producer_spread, producer_spread);
 	log_submit_us += submit_us;
 	log_last_current_tick = tick;
 	log_last_producer_tick = producer;
@@ -3143,16 +3150,20 @@ void BufferCache::IssueEagerReadbacks() {
 	if (now_ms - log_start_ms >= 10'000) {
 		std::printf("Kyty eager-side 10s: batches %" PRIu64 ", pages %" PRIu64
 		            ", bytes %" PRIu64 ", avg pages/batch %.2f, avg/max tick gap %" PRIu64
-		            "/%" PRIu64 ", avg queue-submit %.1f us, queue %s, last current/producer tick %" PRIu64
+		            "/%" PRIu64 ", avg/max batch writer spread %" PRIu64 "/%" PRIu64
+		            ", avg queue-submit %.1f us, queue %s, last current/producer tick %" PRIu64
 		            "/%" PRIu64 "\n",
 		            log_batches, log_pages, log_bytes,
 		            log_batches != 0 ? static_cast<double>(log_pages) / log_batches : 0.0,
 		            log_batches != 0 ? log_tick_gap / log_batches : 0, log_max_tick_gap,
+		            log_batches != 0 ? log_producer_spread / log_batches : 0,
+		            log_max_producer_spread,
 		            log_batches != 0 ? static_cast<double>(log_submit_us) / log_batches : 0.0,
 		            side_queue ? "side" : "graphics", log_last_current_tick, log_last_producer_tick);
 		std::fflush(stdout);
 		log_start_ms = now_ms;
-		log_batches = log_pages = log_bytes = log_tick_gap = log_max_tick_gap = log_submit_us = 0;
+		log_batches = log_pages = log_bytes = log_tick_gap = log_max_tick_gap = 0;
+		log_producer_spread = log_max_producer_spread = log_submit_us = 0;
 	}
 }
 
