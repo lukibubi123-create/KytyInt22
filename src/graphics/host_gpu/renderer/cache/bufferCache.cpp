@@ -1436,7 +1436,9 @@ bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* res
 		}
 		snapshots.push_back(std::move(snapshot));
 	}
-	if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation) {
+	const auto snapshot_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+	if (snapshot_generation == 0 ||
+	    ((snapshot_generation & 1u) == 0 && snapshot_generation != map_generation)) {
 		return false;
 	}
 	for (const auto& snapshot: snapshots) {
