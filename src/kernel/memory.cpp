@@ -1181,9 +1181,41 @@ bool TryReadBufferBacking(uint64_t vaddr, void* data, uint64_t size) {
 // The exact GPU-ownership predicates of a clean backing read. GPU thread only.
 static bool IsGpuRangeCleanForBackingRead(uint64_t vaddr, uint64_t size) {
 	auto& resources = GetGpuResources();
-	return !resources.GetBufferCache().HasGpuDirtyBytes(vaddr, size) &&
-	       !resources.GetBufferCache().HasPendingBackingPublication(vaddr, size) &&
-	       !resources.GetTextureCache().IsRegionGpuModified(vaddr, size);
+	auto& buffers   = resources.GetBufferCache();
+	auto& textures  = resources.GetTextureCache();
+	const auto clean = [&](uint64_t address, uint64_t bytes) {
+		return !buffers.HasGpuDirtyBytes(address, bytes) &&
+		       !buffers.HasPendingBackingPublication(address, bytes) &&
+		       !textures.IsRegionGpuModified(address, bytes);
+	};
+	if (!clean(vaddr, size)) {
+		return false;
+	}
+
+	// A direct-memory view can have other Guest VAs for the same backing bytes. A clean
+	// verdict on this VA alone is insufficient: a GPU writer registered through another
+	// view must also be settled before the shared backing can be read. Keep the ordinary
+	// non-aliased path allocation-free; only enumerate views for direct-memory backing.
+	if (GuestBackingAlias(vaddr, size) == nullptr) {
+		return true;
+	}
+	std::vector<GuestBackingAliasRange> aliases;
+	uint64_t                           generation = 0;
+	const bool                         found = QueryGuestBackingAliases(vaddr, size, &aliases, &generation);
+	// A zero generation means the mapping snapshot was unavailable (transaction/contention),
+	// not that the range has no aliases. Fail closed and let the existing fallback handle it.
+	if (generation == 0) {
+		return false;
+	}
+	if (found) {
+		for (const auto& alias: aliases) {
+			if (!clean(alias.alias_vaddr, alias.size)) {
+				return false;
+			}
+		}
+	}
+	// Do not certify bytes against an alias set that changed while ownership was inspected.
+	return GuestBackingMapGeneration() == generation;
 }
 
 // KYTY_CLEAN_UNTOUCHED (drawPrep.cpp): no page of the range was ever touched by a GPU-side
