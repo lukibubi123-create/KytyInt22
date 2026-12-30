@@ -85,3 +85,34 @@ GPU-thread integration layer consume snapshots and fan out coherence transitions
 The integration must perform GPU readback/synchronization outside mapping and tracker
 locks, then revalidate the mapping generation before publishing state. This keeps
 the normal path complete without introducing lock inversion or stale-alias updates.
+
+
+## Initial read-only alias query
+
+The first runtime primitive is now present:
+
+- `QueryGuestBackingAliases(vaddr, size, ranges, generation)` translates each mapped
+  source segment into backing offsets, enumerates every overlapping Guest view, and
+  clips each result to the exact shared interval. It includes the source view itself,
+  skips holes in the source range, and returns deterministic backing/source/alias order.
+- The query reads `GuestBackingStore::m_maps` under a shared mapping lock. It does
+  not call the renderer, caches, or tracker while holding that lock.
+- `GuestBackingMapGeneration()` exposes a dedicated generation that advances on
+  every mapping-table invalidation. It is separate from the optional per-region
+  generation used to keep read-translation cache entries valid under
+  `KYTY_MAP_REGION_EPOCH`.
+- The current implementation scans the mapping table for each source segment
+  (`O(source segments × mapped views)`). This is deliberately a correctness-first
+  discovery primitive, not yet a hot-path index. Before frequent normal-path use,
+  measure mapping counts and add an interval index only if the measured fanout/cost
+  warrants it.
+- The generation identifies a mapping-table snapshot; it is not yet a transaction
+  token for concurrent OS view replacement. Do not use it to authorize GPU coherence
+  fan-out until map/unmap publication ordering is made transactional across both the
+  OS views and `m_maps`.
+
+A focused test now covers clipped partial overlap, unrelated backing intervals,
+source holes, remapping to an overlapping backing offset, split adjacent source
+mappings, and generation changes. The test is registered in both the full
+`VirtualMemoryAllocationTests` suite and its backing-transfer subset. It has not yet
+been built or run in this environment.
