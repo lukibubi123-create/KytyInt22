@@ -594,6 +594,19 @@ families before describing the normal path as complete:
   holding the backing-map or ownership-registry mutex.
 
 
+
+### Implementation progress
+
+The first runtime slice is now on `research/memory-residency`:
+
+- Writable descriptor claims are established before BDA batch preparation, so already-owned descriptor ranges are not replaced by a new Reserved claim.
+- Remaining cache-backed ranges are reserved before dispatch. Previous backing owners are handed off first; all Guest-VA aliases of each pending reservation are write-protected.
+- After the written-page bitmap is collected, only the exact written backing intervals become GPU-owned. Untouched intervals are cancelled and only their alias protection is released.
+- The BDA store-log path checks the common backing registry as well as VA-local dirty/publication state before writing directly to guest backing.
+- Alias mappings are revalidated before protection and before activation. A backing interval represented by multiple live cache buffers is currently excluded from the new batch path and remains on the legacy path; safely retargeting such a pending reservation to the actual post-dispatch producer is still open work.
+
+The new registry transition unit test is registered in CMake/CTest. A runtime build, test execution and end-to-end BDA alias test have not yet been run; this implementation slice must not be treated as fully validated.
+
 ## BDA batch ownership handoff design (2026-12-30)
 
 The current BDA settle path is still outside the authoritative backing registry.
