@@ -749,12 +749,18 @@ only the first reader after a mapping change takes the rebuild lock. The index i
 invalidated implicitly by the generation change; mapping transactions remain the
 source of truth.
 
-The ownership registry still stores disjoint, offset-sorted fragments in its vector,
-but hot range queries and claim-conflict probes now use strict upper-bound searches
-instead of scanning all fragments. Handoff conflict discovery similarly probes only
-overlapping intervals, deduplicates exact owner-generation/claim-ID keys, and
-collects each complete claim once. Partial publication validation and splitting are
-also limited to intersecting fragments, including ownership-transfer validation and splitting.
+The ownership registry still stores disjoint, offset-sorted fragments in its vector.
+Hot range queries and claim-conflict probes now use strict upper-bound searches instead
+of scanning all fragments. Handoff conflict discovery probes only overlapping intervals,
+deduplicates exact owner-generation/claim-ID keys, and collects each complete claim
+once. Partial publication validation uses interval lookup, and splitting visits only
+the requested ranges within each matching fragment.
+
+The write-side registry mutations are not fully indexed yet: Claim still rebuilds and
+sorts the fragment vector, while owner-wide state transitions scan for that owner's
+fragments. Replacing the vector with an offset-ordered interval map (plus a claim index)
+remains a worthwhile next step; it should be done with invariant-focused tests rather
+than presented as solved by the current lookup changes.
 
 These are structural complexity improvements, not measured FPS claims. The mapping
 index is exercised by the existing alias-query test across map, unmap, and remap
