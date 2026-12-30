@@ -446,14 +446,19 @@ but coverage and lifecycle validation are still incomplete.
   CPU-dirty in the buffer tracker (after its GPU-dirty state is released). This forces any other
   cached buffer representation of the same backing bytes to upload the newly-published common copy
   before its next GPU use; clearing only the old owner's GPU-dirty bit was insufficient.
-- Image-to-buffer alias materialization has a separate GPU-to-GPU ownership transfer: after exact
-  image bytes are copied into the destination buffer, the registry atomically moves those intervals
+- Image-to-buffer alias materialization has a separate GPU-to-GPU ownership transfer: the
+  backing interval and alias-view snapshot is taken before the copy is recorded, then after exact
+  image bytes are copied into the destination buffer the registry atomically moves those intervals
   from the image SlotId generation to the buffer SlotId generation. Partial source claims are split,
-  so untouched image-owned bytes remain with the image. This is not a Guest-backing publication.
+  so untouched image-owned bytes remain with the image. If the mapping is already unstable before
+  the copy, materialization is skipped and the image remains owner. This is not a Guest-backing
+  publication.
 - Image-to-image alias copies that transfer byte ownership through TakeOverOwnedBytes now
   perform the same exact registry transfer between image SlotId generations. The transfer uses the
-  Guest VA overlap ranges already selected by the image byte-ownership model; copies whose source
-  ownership is not represented by those ranges remain an open audit item.
+  Guest VA overlap ranges already selected by the image byte-ownership model; if a mapping
+  transaction is already unstable, the source retains ownership and the copy remains a secondary
+  representation. Copies whose source ownership is not represented by those ranges remain an open
+  audit item.
 - Buffer and image cache slots attempt to publish outstanding claims before their SlotVector
   generation is released.
 - CPU read/write faults query the central owner registry before taking the old VA-indexed fallback.
