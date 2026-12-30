@@ -5137,7 +5137,7 @@ bool TextureCache::ResolveImageBackingOwnerLocked(
 }
 
 bool TextureCache::RetireImageBackingOwnerLocked(const BackingOwnership::Owner& owner) {
-	for (uint32_t attempt = 0; attempt < 4096; ++attempt) {
+	for (;;) {
 		std::vector<BackingOwnership::Entry> snapshot;
 		uint64_t generation = 0;
 		if (!m_backing_ownership.QueryOwner(owner, snapshot, generation)) {
@@ -5157,9 +5157,16 @@ bool TextureCache::RetireImageBackingOwnerLocked(const BackingOwnership::Owner& 
 		    !ResolveImageBackingOwnerLocked(owner, claim_id, snapshot.front().timeline_tick, claim)) {
 			return false;
 		}
-		(void)generation;
+		std::vector<BackingOwnership::Entry> remaining;
+		uint64_t next_generation = 0;
+		if (!m_backing_ownership.QueryOwner(owner, remaining, next_generation) ||
+		    next_generation == generation ||
+		    std::any_of(remaining.begin(), remaining.end(), [&](const auto& entry) {
+			    return entry.claim_id == claim_id;
+		    })) {
+			return false;
+		}
 	}
-	return false;
 }
 
 void TextureCache::CommitGpuWrite(Image& image) {
