@@ -6890,17 +6890,16 @@ void TextureCache::InvalidateBackingOwnerAliasLocked(uint64_t address, uint64_t 
 					(void)owner->MarkChunkDirty(index);
 				}
 				owner->NoteChunkWrite(address, size);
+				(void)owner->DisownBytes(address, size);
 			}
 			continue;
 		}
 		// The central backing owner has already published the newest bytes. Unlike an ordinary
-		// CPU write fault, this must not KeepGpuBytes from an older image alias. Keep its page
-		// watcher installed for now; a later CPU write fault will retire it through the normal
-		// invalidation path, avoiding unprotection while a cache lock is held.
-		if (!owner->kept_holes.empty() || owner->HasKeptDirty()) {
-			owner->InvalidateCpuWrite(owner->live.address, owner->live.size);
-		} else if (owner->Overlaps(address, size)) {
+		// CPU write fault, this must not KeepGpuBytes from an older image alias. Retire only the
+		// exact bytes now represented by Guest backing; disjoint GPU-owned bytes remain with image.
+		if (owner->Overlaps(address, size)) {
 			owner->InvalidateCpuWrite(address, size);
+			(void)owner->DisownBytes(address, size);
 		}
 	}
 }
