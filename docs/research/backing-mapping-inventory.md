@@ -119,29 +119,26 @@ been built or run in this environment.
 
 ## Mapping transaction publication
 
-The public alias-query wrapper now acquires `g_memory_operation_mutex` before
-entering the backing store. This mutex is already held across the complete Guest
-map/unmap ABI operations and batch operations, including platform view replacement,
-partial-unmap reconstruction, and rollback. The recursive form also permits safe
-queries from code already executing inside a memory operation on the same thread.
+The alias query does **not** acquire `g_memory_operation_mutex`: an ABI
+unmap may hold that mutex while waiting for the GPU thread, so a GPU-thread query
+must never block on it. Instead, `MapFixed` and the outer `Unmap` use a
+recursive writer transaction guard that publishes an odd generation before OS
+view replacement and an even generation after commit or rollback. Readers do not
+acquire the writer mutex.
 
-Consequently, a query cannot observe the intermediate states produced while
-`Unmap` removes and reconstructs split mappings. The backing-store shared lock
-still protects `m_maps` itself; the outer operation lock supplies transaction
-atomicity across the OS view and the registry. The returned generation therefore
-identifies a committed mapping-operation boundary, rather than an intermediate
-registry mutation. This relies on all Guest backing map/unmap mutations continuing
-to flow through the serialized memory-operation layer; new internal mutation paths
-must preserve that rule or introduce an equivalent transaction guard.
+The query checks the generation before and after taking the mapping-table lock,
+and again after collecting aliases. It now takes the shared mapping lock with
+`std::try_to_lock`. If a writer already holds the table lock, the query returns
+without waiting. This closes the race where a transaction could begin after the
+initial even-generation check but acquire the exclusive table lock before the
+reader. A failed query (generation zero) means retry/fallback, never "no aliases".
+A false result with a nonzero even generation means the source range contains no
+mapped backing bytes.
 
-Lock order for this API is:
-
-1. `g_memory_operation_mutex`
-2. `GuestBackingStore::m_mutex` (shared for the snapshot)
-
-No renderer, cache, or tracker callback runs while either lock is held. A future
-GPU coherence consumer must copy the snapshot, release both locks, perform any
-required GPU synchronization, then reacquire/revalidate before publishing state.
+No renderer, cache, or tracker callback runs while the mapping-table lock is held.
+A future GPU coherence consumer must copy the snapshot, release all mapping locks,
+perform GPU synchronization, then revalidate the mapping generation before
+publishing state.
 
 ## Mapping transaction publication
 
