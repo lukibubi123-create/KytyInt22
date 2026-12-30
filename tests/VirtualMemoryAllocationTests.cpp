@@ -1113,36 +1113,36 @@ void TestBackingOwnershipIntervals() {
 	// A resolver may retire or replace another owner while handling the first conflict.
 	// The handoff must discard its old snapshot before invoking the next callback.
 	Ownership race_ownership;
-	const Ownership::Owner first_owner {Ownership::ResourceKind::Buffer, 61, 1};
-	const Ownership::Owner stale_owner {Ownership::ResourceKind::Image, 62, 1};
-	const Ownership::Owner replacement_owner {Ownership::ResourceKind::Image, 63, 1};
-	const Ownership::Owner race_target {Ownership::ResourceKind::Buffer, 64, 1};
+	const Ownership::Owner race_first_owner {Ownership::ResourceKind::Buffer, 61, 1};
+	const Ownership::Owner race_stale_owner {Ownership::ResourceKind::Image, 62, 1};
+	const Ownership::Owner race_replacement_owner {Ownership::ResourceKind::Image, 63, 1};
+	const Ownership::Owner race_target_owner {Ownership::ResourceKind::Buffer, 64, 1};
 	const std::array first_range {Ownership::ClaimRange {{0xa000, 0x20}, 0x730000}};
 	const std::array stale_range {Ownership::ClaimRange {{0xb000, 0x20}, 0x740000}};
 	const std::array target_ranges {first_range[0], stale_range[0]};
-	uint64_t first_claim = 0, stale_claim = 0, replacement_claim = 0, race_target_claim = 0;
-	Check(test, race_ownership.Claim(first_owner, first_range, 91, first_claim) &&
-	                race_ownership.Claim(stale_owner, stale_range, 92, stale_claim),
+	uint64_t first_claim = 0, stale_claim = 0, replacement_claim = 0, race_target_owner_claim = 0;
+	Check(test, race_ownership.Claim(race_first_owner, first_range, 91, first_claim) &&
+	                race_ownership.Claim(race_stale_owner, stale_range, 92, stale_claim),
 	      "multi-owner handoff setup failed");
 	std::vector<uint64_t> resolved_owners;
 	Check(test, race_ownership.ClaimWithHandoff(
-	                race_target, target_ranges, 93, race_target_claim,
+	                race_target_owner, target_ranges, 93, race_target_owner_claim,
 	                [&](const Ownership::Owner& old_owner, uint64_t old_claim, uint64_t old_tick,
 	                    std::span<const Ownership::Entry> fragments) {
 		                resolved_owners.push_back(old_owner.resource_id);
-		                if (old_owner.SameResource(first_owner)) {
+		                if (old_owner.SameResource(race_first_owner)) {
 			                if (old_claim != first_claim || old_tick != 91 ||
-			                    !race_ownership.BeginPublication(first_owner, first_claim, 94) ||
-			                    !race_ownership.CompletePublication(first_owner, first_claim) ||
-			                    !race_ownership.BeginPublication(stale_owner, stale_claim, 95) ||
-			                    !race_ownership.CompletePublication(stale_owner, stale_claim) ||
-			                    !race_ownership.Claim(replacement_owner, stale_range, 96,
+			                    !race_ownership.BeginPublication(race_first_owner, first_claim, 94) ||
+			                    !race_ownership.CompletePublication(race_first_owner, first_claim) ||
+			                    !race_ownership.BeginPublication(race_stale_owner, stale_claim, 95) ||
+			                    !race_ownership.CompletePublication(race_stale_owner, stale_claim) ||
+			                    !race_ownership.Claim(race_replacement_owner, stale_range, 96,
 			                                             replacement_claim)) {
 				                return false;
 			                }
 			                return true;
 		                }
-		                const auto expected_claim = old_owner.SameResource(replacement_owner)
+		                const auto expected_claim = old_owner.SameResource(race_replacement_owner)
 		                                               ? replacement_claim
 		                                               : 0;
 		                if (expected_claim == 0 || old_claim != expected_claim || old_tick != 96 ||
@@ -1152,15 +1152,15 @@ void TestBackingOwnershipIntervals() {
 		                }
 		                return race_ownership.CompletePublication(old_owner, old_claim);
 	                }) &&
-	                race_target_claim != 0 &&
-	                resolved_owners == std::vector<uint64_t>({first_owner.resource_id,
-	                                                           replacement_owner.resource_id}),
+	                race_target_owner_claim != 0 &&
+	                resolved_owners == std::vector<uint64_t>({race_first_owner.resource_id,
+	                                                           race_replacement_owner.resource_id}),
 	      "handoff invoked a resolver from a stale multi-owner snapshot");
 	Check(test, race_ownership.Query({0xa000, 0x1020}, snapshot, generation) &&
 	                snapshot.size() == 2 &&
 	                std::all_of(snapshot.begin(), snapshot.end(), [&](const auto& entry) {
-		                return entry.owner.SameResource(race_target) &&
-		                       entry.claim_id == race_target_claim;
+		                return entry.owner.SameResource(race_target_owner) &&
+		                       entry.claim_id == race_target_owner_claim;
 	                }),
 	      "multi-owner handoff did not leave the target as the unique owner");
 	const Ownership::Owner blocked_target {Ownership::ResourceKind::Image, 57, 1};
@@ -1193,17 +1193,17 @@ void TestBackingOwnershipIntervals() {
 
 	const Common::SlotId first_slot {7, 11};
 	const Common::SlotId reused_slot {7, 12};
-	const auto first_owner = Ownership::Owner::FromSlot(Ownership::ResourceKind::Buffer,
+	const auto race_first_owner = Ownership::Owner::FromSlot(Ownership::ResourceKind::Buffer,
 	                                                    first_slot);
 	const auto reused_owner = Ownership::Owner::FromSlot(Ownership::ResourceKind::Buffer,
 	                                                     reused_slot);
-	Check(test, first_owner.Valid() && reused_owner.Valid() &&
-	                !first_owner.SameResource(reused_owner),
+	Check(test, race_slot_first_owner.Valid() && reused_owner.Valid() &&
+	                !race_first_owner.SameResource(reused_owner),
 	      "reused SlotVector index was treated as the same resource generation");
-	const Ownership::Owner invalid_owner {};
+	const Ownership::Owner invalid_claim_owner {};
 	uint64_t invalid_claim = 0;
 	const std::array valid_range {Ownership::ClaimRange {{0x8000, 0x10}, 0x700000}};
-	Check(test, !ownership.Claim(invalid_owner, valid_range, 80, invalid_claim) &&
+	Check(test, !ownership.Claim(invalid_claim_owner, valid_range, 80, invalid_claim) &&
 	                invalid_claim == 0,
 	      "invalid/default resource identity was accepted for backing ownership");
 	std::printf("[host]    %-48s ok\\n", test);
