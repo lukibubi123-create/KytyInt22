@@ -205,6 +205,82 @@ void TestDeterministicDisjointClaimModel() {
 	}
 }
 
+void TestPublicationRollbackAndResourceGenerationReuse() {
+	BackingOwnership ownership;
+	const BackingOwnership::Owner old_owner {BackingOwnership::ResourceKind::Buffer, 61, 1};
+	const BackingOwnership::Owner reused_owner {BackingOwnership::ResourceKind::Buffer, 61, 2};
+	const std::array range {
+	    BackingOwnership::ClaimRange {{0x60000, 0x100}, 0x160000}};
+	uint64_t old_claim = 0;
+	Check(ownership.Claim(old_owner, range, 30, old_claim),
+	      "old resource claim failed");
+	Check(!ownership.ReleaseResource(old_owner),
+	      "resource with live ownership was retired");
+
+	Check(ownership.BeginPublication(old_owner, old_claim, 40),
+	      "publication did not begin");
+	Check(ownership.AbortPublication(old_owner, old_claim, 30),
+	      "failed publication could not restore GPU ownership");
+	std::vector<BackingOwnership::Entry> entries;
+	uint64_t generation = 0;
+	Check(ownership.Query({0x60000, 0x100}, entries, generation) && entries.size() == 1 &&
+	          entries[0].state == BackingOwnership::State::GpuOwned &&
+	          entries[0].timeline_tick == 30,
+	      "publication rollback did not restore the prior owner state");
+
+	Check(ownership.BeginPublication(old_owner, old_claim, 41),
+	      "second publication did not begin");
+	Check(ownership.CompletePublication(old_owner, old_claim),
+	      "completed publication did not retire the old claim");
+	Check(ownership.ReleaseResource(old_owner),
+	      "resource generation could not retire after publication");
+	uint64_t stale_claim = 0;
+	Check(!ownership.Claim(old_owner, range, 42, stale_claim) && stale_claim == 0,
+	      "retired resource generation accepted a delayed producer");
+
+	uint64_t new_claim = 0;
+	Check(ownership.Claim(reused_owner, range, 43, new_claim),
+	      "reused slot generation could not claim backing bytes");
+	Check(!ownership.CompletePublication(old_owner, old_claim),
+	      "stale completion unexpectedly retired a reused slot generation");
+	Check(ownership.Query({0x60000, 0x100}, entries, generation) && entries.size() == 1 &&
+	          entries[0].owner.SameResource(reused_owner) &&
+	          entries[0].claim_id == new_claim,
+	      "stale completion changed the reused resource's ownership");
+}
+
+void TestPartialOwnershipTransferPreservesSourceFragments() {
+	BackingOwnership ownership;
+	const BackingOwnership::Owner source {BackingOwnership::ResourceKind::Image, 71, 3};
+	const BackingOwnership::Owner destination {BackingOwnership::ResourceKind::Image, 72, 5};
+	const std::array source_range {
+	    BackingOwnership::ClaimRange {{0x70000, 0x100}, 0x170000}};
+	uint64_t source_claim = 0;
+	Check(ownership.Claim(source, source_range, 50, source_claim),
+	      "source image claim failed");
+
+	const std::array transfer {
+	    BackingOwnership::ClaimRange {{0x70040, 0x40}, 0x170040}};
+	uint64_t destination_claim = 0;
+	Check(ownership.TransferOwnership(source, destination, transfer, 60, destination_claim),
+	      "partial image ownership transfer failed");
+
+	std::vector<BackingOwnership::Entry> entries;
+	uint64_t generation = 0;
+	Check(ownership.Query({0x70000, 0x100}, entries, generation) && entries.size() == 3,
+	      "partial transfer did not split source and destination ownership");
+	Check(entries[0].owner.SameResource(source) && entries[0].range.offset == 0x70000 &&
+	          entries[0].range.size == 0x40 && entries[0].guest_address == 0x170000,
+	      "leading source fragment was not preserved");
+	Check(entries[1].owner.SameResource(destination) && entries[1].range.offset == 0x70040 &&
+	          entries[1].range.size == 0x40 && entries[1].guest_address == 0x170040 &&
+	          entries[1].claim_id == destination_claim,
+	      "transferred fragment has incorrect destination metadata");
+	Check(entries[2].owner.SameResource(source) && entries[2].range.offset == 0x70080 &&
+	          entries[2].range.size == 0x80 && entries[2].guest_address == 0x170080,
+	      "trailing source fragment was not preserved");
+}
+
 void TestPartialActivationAndCancellation() {
 	BackingOwnership ownership;
 	const BackingOwnership::Owner owner {BackingOwnership::ResourceKind::Buffer, 7, 3};
@@ -274,6 +350,8 @@ int main() {
 		TestPartialActivationAndCancellation();
 		TestOverlappingAliasProducerIsRejectedAtomically();
 		TestDeterministicDisjointClaimModel();
+		TestPublicationRollbackAndResourceGenerationReuse();
+		TestPartialOwnershipTransferPreservesSourceFragments();
 		TestLargeDisjointClaimLookupAndHandoff();
 		TestHandoffAcrossMoreThanEightOwners();
 		TestHandoffRejectsResolverWithoutRetiringClaim();
