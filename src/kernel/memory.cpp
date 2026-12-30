@@ -1206,13 +1206,41 @@ bool QueryGuestBackingIntervals(uint64_t vaddr, uint64_t size,
 	}), source.end());
 
 	uint64_t covered_until = vaddr;
+	uint64_t active_source_start = 0;
+	uint64_t active_backing_start = 0;
+	bool     have_active_source = false;
 	for (const auto& segment: source) {
-		if (segment.vaddr != covered_until) {
-			// A gap or overlapping source translation is not safe for a complete ownership claim.
+		const auto segment_end = segment.vaddr + segment.size;
+		if (segment.vaddr > covered_until) {
+			// A source hole cannot be turned into a successful (partial) ownership claim.
 			return false;
 		}
-		covered_until += segment.size;
+		if (segment.vaddr < covered_until) {
+			// Alias views can split a source mapping into overlapping observations. Accept them
+			// only when their overlapping VA bytes resolve to the exact same backing offsets.
+			if (!have_active_source ||
+			    segment.offset + (covered_until > segment.vaddr ? 0 : segment.size) < segment.offset) {
+				return false;
+			}
+			const auto expected_offset = active_backing_start + (segment.vaddr - active_source_start);
+			if (segment.offset != expected_offset) {
+				return false;
+			}
+			if (segment_end <= covered_until) {
+				continue;
+			}
+			const auto tail_offset = segment.offset + (covered_until - segment.vaddr);
+			intervals->push_back({tail_offset, segment_end - covered_until});
+			covered_until = segment_end;
+			active_source_start = segment.vaddr;
+			active_backing_start = segment.offset;
+			continue;
+		}
 		intervals->push_back({segment.offset, segment.size});
+		covered_until = segment_end;
+		active_source_start = segment.vaddr;
+		active_backing_start = segment.offset;
+		have_active_source = true;
 	}
 	if (covered_until != vaddr + size) {
 		return false;
