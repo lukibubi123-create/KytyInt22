@@ -145,7 +145,7 @@ public:
 	[[nodiscard]] bool          RepeatGpuRangesLost(const RepeatLookup& record);
 	void                        UpdateImage(ImageId id);
 	// Refresh page-watcher aliases after a committed Guest backing-map transaction (GPU thread).
-	void                        RefreshBackingAliases();
+	[[nodiscard]] bool          RefreshBackingAliases();
 	[[nodiscard]] BackingOwnership& GetBackingOwnership() noexcept { return m_backing_ownership; }
 	// buffer_sync: the caller copies the image into the buffer at its own range (texel reads),
 	// where GPU-dirty bytes it supersedes do not block it (SafeToSyncIntoBuffer).
