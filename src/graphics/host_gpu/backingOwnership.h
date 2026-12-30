@@ -250,6 +250,36 @@ public:
 		return found;
 	}
 
+	// Marks the complete claim as in-flight publication. The owner remains authoritative
+	// until the publication completes; readers can wait for timeline_tick without guessing a VA.
+	[[nodiscard]] bool BeginPublication(const Owner& owner, uint64_t claim_id,
+	                                    uint64_t timeline_tick) {
+		std::scoped_lock lock {m_mutex};
+		bool found = false;
+		for (auto& entry: m_entries) {
+			if (entry.owner.SameResource(owner) && entry.claim_id == claim_id) {
+				entry.state         = State::Publishing;
+				entry.timeline_tick = timeline_tick;
+				found               = true;
+			}
+		}
+		if (found) {
+			++m_generation;
+		}
+		return found;
+	}
+
+	// Starts publication for only the backing intervals actually being read back. A claim may
+	// cover several disjoint Guest views and a buffer readback may publish only one subset; the
+	// remaining bytes must stay GPU-owned. The operation is all-or-nothing and rejects ranges
+	// which are not completely covered by this exact live claim.
+	[[nodiscard]] bool BeginPublication(const Owner& owner, uint64_t claim_id,
+	                                    std::span<const Interval> ranges,
+	                                    uint64_t timeline_tick) {
+		return TransformPublication(owner, claim_id, ranges, State::GpuOwned,
+		                            State::Publishing, timeline_tick, false);
+	}
+
 	// Removes only the exact claim that was published. A newer write by the same resource
 	// has a different claim id and cannot be accidentally cleared by this completion.
 	[[nodiscard]] bool CompletePublication(const Owner& owner, uint64_t claim_id) {
@@ -271,6 +301,14 @@ public:
 		});
 		++m_generation;
 		return true;
+	}
+
+	// Completes only the published subset. Unpublished fragments retain their original claim
+	// id, Guest VA correspondence and GPU ownership, so a later readback can retire them.
+	[[nodiscard]] bool CompletePublication(const Owner& owner, uint64_t claim_id,
+	                                       std::span<const Interval> ranges) {
+		return TransformPublication(owner, claim_id, ranges, State::Publishing,
+		                            State::GpuOwned, 0, true);
 	}
 
 	// A resource may leave the cache only after all of its claims have been published.
@@ -319,6 +357,93 @@ public:
 	}
 
 private:
+	// Atomically transitions/removes a selected subset of one claim. Every requested byte must
+	// be covered by entries in the expected state before any entry is changed.
+	[[nodiscard]] bool TransformPublication(const Owner& owner, uint64_t claim_id,
+	                                       std::span<const Interval> ranges, State expected,
+	                                       State replacement, uint64_t timeline_tick, bool erase) {
+		if (!owner.Valid() || claim_id == 0 || ranges.empty()) {
+			return false;
+		}
+		std::vector<Interval> normalized;
+		normalized.reserve(ranges.size());
+		for (const auto& range: ranges) {
+			if (!range.Valid()) {
+				return false;
+			}
+			normalized.push_back(range);
+		}
+		std::sort(normalized.begin(), normalized.end(), [](const auto& a, const auto& b) {
+			return a.offset < b.offset;
+		});
+		std::size_t out = 0;
+		for (const auto& range: normalized) {
+			if (out != 0 && range.offset <= normalized[out - 1].End()) {
+				const auto end = std::max(normalized[out - 1].End(), range.End());
+				normalized[out - 1].size = end - normalized[out - 1].offset;
+			} else {
+				normalized[out++] = range;
+			}
+		}
+		normalized.resize(out);
+
+		std::scoped_lock lock {m_mutex};
+		for (const auto& range: normalized) {
+			uint64_t cursor = range.offset;
+			for (const auto& entry: m_entries) {
+				if (!entry.owner.SameResource(owner) || entry.claim_id != claim_id ||
+				    entry.state != expected || entry.range.End() <= cursor ||
+				    entry.range.offset > cursor) {
+					continue;
+				}
+				cursor = std::min(range.End(), entry.range.End());
+				if (cursor == range.End()) {
+					break;
+				}
+			}
+			if (cursor != range.End()) {
+				return false;
+			}
+		}
+
+		std::vector<Entry> updated;
+		updated.reserve(m_entries.size() + normalized.size() * 2);
+		for (const auto& entry: m_entries) {
+			if (!entry.owner.SameResource(owner) || entry.claim_id != claim_id) {
+				updated.push_back(entry);
+				continue;
+			}
+			uint64_t cursor = entry.range.offset;
+			for (const auto& range: normalized) {
+				if (range.End() <= cursor || range.offset >= entry.range.End()) {
+					continue;
+				}
+				const auto begin = std::max(cursor, range.offset);
+				const auto end = std::min(entry.range.End(), range.End());
+				if (cursor < begin) {
+					updated.push_back(Slice(entry, cursor, begin));
+				}
+				if (!erase) {
+					auto selected = Slice(entry, begin, end);
+					selected.state = replacement;
+					selected.timeline_tick = timeline_tick;
+					updated.push_back(selected);
+				}
+				cursor = end;
+				if (cursor == entry.range.End()) {
+					break;
+				}
+			}
+			if (cursor < entry.range.End()) {
+				updated.push_back(Slice(entry, cursor, entry.range.End()));
+			}
+		}
+		m_entries = std::move(updated);
+		SortAndMerge();
+		++m_generation;
+		return true;
+	}
+
 	[[nodiscard]] static bool Overlaps(Interval a, Interval b) noexcept {
 		return a.offset < b.End() && b.offset < a.End();
 	}
