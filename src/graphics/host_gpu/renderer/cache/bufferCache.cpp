@@ -4112,6 +4112,24 @@ bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint
 	if (!published || !validate_mapping()) {
 		return false;
 	}
+	// The claim is still Publishing, so no new owner can enter while its alias protections are
+	// retired. Clear every Guest VA watcher, not just the resource's original virtual view.
+	const auto map_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+	for (const auto& entry: entries) {
+		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+		uint64_t generation = 0;
+		(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+		    entry.guest_address, entry.range.size, &aliases, &generation);
+		if (generation == 0 || generation != map_generation) {
+			return false;
+		}
+		for (const auto& alias: aliases) {
+			m_memory_tracker.UnmarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
+		}
+	}
+	if (!validate_mapping()) {
+		return false;
+	}
 	// All publication waits and cache callbacks are complete before the registry is touched again.
 	if (!m_backing_ownership.CompletePublication(owner, claim_id)) {
 		return false;
