@@ -112,6 +112,7 @@ private:
 	// KYTY_VRAM_STATS (vramStats.h): what this buffer was counted as (0 bytes: not counted).
 	uint64_t                      m_vram_bytes        = 0;
 	uint8_t                       m_vram_kind         = 0;
+	uint32_t                      m_vram_memory_type = UINT32_MAX;
 	bool                          m_vram_device_local = false;
 };
 
