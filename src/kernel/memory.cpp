@@ -2011,7 +2011,10 @@ static bool ReplaceFixedRangeWithReserved(uint64_t start, uint64_t size);
 
 void AdoptHostPlaceholders(uint64_t vaddr, uint64_t size) {
 	EXIT_IF(g_guest_address_space != nullptr);
-	EXIT_IF(size == 0);
+	EXIT_IF(vaddr == 0 || size == 0 || UINT64_MAX - vaddr < size);
+	for (const auto& [existing_vaddr, existing_size]: g_host_placeholders) {
+		EXIT_IF(VirtualRangesOverlap(vaddr, size, existing_vaddr, existing_size));
+	}
 	g_host_placeholders.emplace_back(vaddr, size);
 }
 
