@@ -472,12 +472,7 @@ public:
 	class MappingTransaction {
 	public:
 		explicit MappingTransaction(GuestBackingStore& store)
-		    : m_store(store),
-		      m_admission(g_gpu_resources != nullptr
-		                      ? std::make_unique<Graphics::GuestGpu::MappingGuard>(
-		                            g_gpu_resources->GetGpu())
-		                      : nullptr),
-		      m_lock(store.m_transaction_mutex) {
+		    : m_store(store), m_lock(store.m_transaction_mutex) {
 			if (s_mapping_transaction_owner != &store) {
 				EXIT_IF(s_mapping_transaction_owner != nullptr || s_mapping_transaction_depth != 0);
 				// Retire clean-read verdicts on both sides of publishing the odd mapping
@@ -506,10 +501,6 @@ public:
 		KYTY_CLASS_NO_COPY(MappingTransaction);
 	private:
 		GuestBackingStore& m_store;
-		// Close GPU submission admission and drain before taking the mapping writer lock or
-		// publishing an odd backing generation. Nested MapFixed rollback transactions reuse
-		// the recursive admission gate.
-		std::unique_ptr<Graphics::GuestGpu::MappingGuard> m_admission;
 		std::unique_lock<std::recursive_mutex> m_lock;
 	};
 	inline static thread_local GuestBackingStore* s_mapping_transaction_owner = nullptr;
@@ -1597,6 +1588,11 @@ public:
 	bool MapBacking(uint64_t vaddr, uint64_t size, uint64_t backing_offset,
 	                VirtualMemory::Mode               mode,
 	                GuestBackingStore::FailureReason* failure_reason = nullptr) {
+		// Acquire admission before m_mutex: GPU completion/fault handling may need this lock.
+		std::unique_ptr<Graphics::GuestGpu::MappingGuard> admission;
+		if (g_gpu_resources != nullptr) {
+			admission = std::make_unique<Graphics::GuestGpu::MappingGuard>(g_gpu_resources->GetGpu());
+		}
 		std::lock_guard lock(m_mutex);
 #if KYTY_PLATFORM == KYTY_PLATFORM_LINUX
 		const bool replacing = ContainsMappedUnlocked(vaddr, size, MappingType::Backing);
@@ -1625,6 +1621,11 @@ public:
 	}
 
 	bool UnmapBacking(uint64_t vaddr, uint64_t size) {
+		// Acquire admission before m_mutex: GPU completion/fault handling may need this lock.
+		std::unique_ptr<Graphics::GuestGpu::MappingGuard> admission;
+		if (g_gpu_resources != nullptr) {
+			admission = std::make_unique<Graphics::GuestGpu::MappingGuard>(g_gpu_resources->GetGpu());
+		}
 		bool unmapped = false;
 		{
 			std::lock_guard lock(m_mutex);
