@@ -4184,6 +4184,11 @@ bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ran
 		alias_ranges = std::move(refreshed_ranges);
 		map_generation = current_generation;
 	}
+	if (handed_off) {
+		// The resolver used the pre-wait snapshot; include any aliases added by an unrelated
+		// mapping transaction that completed while the previous owner was being published.
+		m_texture_cache.InvalidateBackingAliases(alias_ranges);
+	}
 	const bool alias_cpu_dirty = std::any_of(
 	    alias_views.begin(), alias_views.end(), [&](const auto& alias) {
 		    return m_memory_tracker.IsRegionCpuModified(alias.alias_vaddr, alias.size);
