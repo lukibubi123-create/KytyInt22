@@ -144,6 +144,7 @@ public:
 	// write fault's flush, a side readback) changed it: the full lookup raced the check.
 	[[nodiscard]] bool          RepeatGpuRangesLost(const RepeatLookup& record);
 	void                        UpdateImage(ImageId id);
+	[[nodiscard]] BackingOwnership& GetBackingOwnership() noexcept { return m_backing_ownership; }
 	// buffer_sync: the caller copies the image into the buffer at its own range (texel reads),
 	// where GPU-dirty bytes it supersedes do not block it (SafeToSyncIntoBuffer).
 	[[nodiscard]] ImageId       FindImageFromRange(uint64_t address, uint64_t size,
