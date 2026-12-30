@@ -7079,107 +7079,90 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 			written.Add(page, CACHING_PAGESIZE);
 		}
 	}
-	// Resolve each batch reservation into the exact pages the dispatch reported. The
-	// registry transition is split by backing interval, not by cache-buffer VA, so aliases
-	// retain their original mapping and untouched bytes remain Reserved only until cancellation.
+	// Resolve every batch candidate into the exact pages the dispatch reported. Reserved
+	// candidates activate their existing claim; ambiguous candidates install a new claim only
+	// now that the bitmap identifies the actual Guest VA producer.
 	if (BackingCoherenceEnabled()) {
 		for (const auto& pending: m_pending_bda_claims) {
-		const auto owner =
-		    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, pending.id);
-		std::vector<BackingOwnership::Interval> activated;
-		std::vector<BackingOwnership::Interval> cancelled;
-		std::vector<BackingOwnership::ClaimRange> activated_guest;
-		for (const auto& claim: pending.ranges) {
-			const auto guest_begin = claim.guest_address;
-			const auto guest_end = guest_begin + claim.range.size;
-			uint64_t cursor = guest_begin;
-			RangeSet selected;
-			written.ForEach([&](uint64_t write_begin, uint64_t write_end) {
-				const auto begin = std::max(guest_begin, write_begin);
-				const auto end = std::min(guest_end, write_end);
-				if (begin < end) {
-					selected.Add(begin, end - begin);
-				}
-			});
-			selected.ForEach([&](uint64_t begin, uint64_t end) {
-				if (begin > cursor) {
-					cancelled.push_back({claim.range.offset + (cursor - guest_begin),
-					                     begin - cursor});
-				}
-				const auto backing_offset = claim.range.offset + (begin - guest_begin);
-				activated.push_back({backing_offset, end - begin});
-				activated_guest.push_back({{backing_offset, end - begin}, begin});
-				cursor = end;
-			});
-			if (cursor < guest_end) {
-				cancelled.push_back({claim.range.offset + (cursor - guest_begin),
-				                     guest_end - cursor});
-			}
-		}
-		if (!activated.empty()) {
-			EXIT_IF(!m_backing_ownership.ActivateClaim(owner, pending.claim_id, activated,
-			                                           m_scheduler.CurrentTick()));
-			// Only now are the written bytes authoritative GPU data. Protect every alias VA
-			// so a CPU access routes through the normal owner publication path.
-			for (const auto& range: activated_guest) {
-				std::vector<Libs::LibKernel::Memory::GuestBackingInterval> current;
-				uint64_t generation = 0;
-				(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
-				    range.guest_address, range.range.size, &current, &generation);
-				uint64_t covered = 0;
-				for (const auto& interval: current) {
-					EXIT_IF(generation == 0 ||
-					        interval.source_vaddr != range.guest_address + covered ||
-					        interval.offset != range.range.offset + covered);
-					covered += interval.size;
-				}
-				EXIT_IF(covered != range.range.size ||
-				        Libs::LibKernel::Memory::GuestBackingMapGeneration() != generation);
-				std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
-				uint64_t alias_generation = 0;
-				(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
-				    range.guest_address, range.range.size, &aliases, &alias_generation);
-				EXIT_IF(alias_generation != generation || aliases.empty());
-				for (const auto& alias: aliases) {
-					m_memory_tracker.MarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
-				}
-			}
-		}
-		if (!cancelled.empty()) {
-			EXIT_IF(!m_backing_ownership.CancelClaim(owner, pending.claim_id, cancelled));
-			// These bytes were protected while the dispatch was pending but were not written.
-			// Release only their corresponding alias slices; active BDA bytes stay protected.
-			for (const auto& range: cancelled) {
-				for (const auto& alias: pending.aliases) {
-					const auto begin = std::max(range.offset, alias.backing_offset);
-					const auto end = std::min(range.End(),
-					                          alias.backing_offset + alias.range.size);
+			const auto owner =
+			    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, pending.id);
+			std::vector<BackingOwnership::Interval> activated;
+			std::vector<BackingOwnership::Interval> cancelled;
+			std::vector<BackingOwnership::ClaimRange> activated_guest;
+			for (const auto& claim: pending.ranges) {
+				const auto guest_begin = claim.guest_address;
+				const auto guest_end = guest_begin + claim.range.size;
+				uint64_t cursor = guest_begin;
+				RangeSet selected;
+				written.ForEach([&](uint64_t write_begin, uint64_t write_end) {
+					const auto begin = std::max(guest_begin, write_begin);
+					const auto end = std::min(guest_end, write_end);
 					if (begin < end) {
-						m_memory_tracker.UnmarkRegionAsGpuModified(
-						    alias.range.address + (begin - alias.backing_offset), end - begin);
+						selected.Add(begin, end - begin);
+					}
+				});
+				selected.ForEach([&](uint64_t begin, uint64_t end) {
+					if (begin > cursor) {
+						cancelled.push_back({claim.range.offset + (cursor - guest_begin),
+						                     begin - cursor});
+					}
+					const auto backing_offset = claim.range.offset + (begin - guest_begin);
+					activated.push_back({backing_offset, end - begin});
+					activated_guest.push_back({{backing_offset, end - begin}, begin});
+					cursor = end;
+				});
+				if (cursor < guest_end) {
+					cancelled.push_back({claim.range.offset + (cursor - guest_begin),
+					                     guest_end - cursor});
+				}
+			}
+			if (!activated.empty()) {
+				if (pending.claim_id != 0) {
+					EXIT_IF(!m_backing_ownership.ActivateClaim(owner, pending.claim_id, activated,
+					                                           m_scheduler.CurrentTick()));
+				} else {
+					// Older owners were published before dispatch and the candidate buffer was
+					// uploaded from that common backing. Do not run ClaimBackingWrite's CPU-dirty
+					// upload here: it would overwrite the just-produced BDA bytes.
+					uint64_t claim_id = 0;
+					EXIT_IF(!m_backing_ownership.Claim(owner, activated_guest,
+					                                  m_scheduler.CurrentTick(), claim_id,
+					                                  BackingOwnership::State::GpuOwned));
+				}
+				// The saved alias snapshot remains valid until this GPU command yields to a
+				// mapping writer. Protect only the backing slices actually written by this batch.
+				for (const auto& range: activated) {
+					for (const auto& alias: pending.aliases) {
+						const auto begin = std::max(range.offset, alias.backing_offset);
+						const auto end = std::min(range.End(),
+						                          alias.backing_offset + alias.range.size);
+						if (begin < end) {
+							m_memory_tracker.MarkRegionAsGpuModified(
+							    alias.range.address + (begin - alias.backing_offset), end - begin);
+						}
+					}
+				}
+			}
+			if (!cancelled.empty()) {
+				if (pending.claim_id != 0) {
+					EXIT_IF(!m_backing_ownership.CancelClaim(owner, pending.claim_id, cancelled));
+				}
+				// Untouched bytes were protected while the dispatch was pending; release only
+				// their corresponding alias slices. Active BDA bytes stay protected.
+				for (const auto& range: cancelled) {
+					for (const auto& alias: pending.aliases) {
+						const auto begin = std::max(range.offset, alias.backing_offset);
+						const auto end = std::min(range.End(),
+						                          alias.backing_offset + alias.range.size);
+						if (begin < end) {
+							m_memory_tracker.UnmarkRegionAsGpuModified(
+							    alias.range.address + (begin - alias.backing_offset), end - begin);
+						}
 					}
 				}
 			}
 		}
 	}
-	}
-	// Ambiguous aliases could not be reserved before dispatch because the bitmap had not
-	// identified which cached VA supplied the write. Their previous owners were drained in
-	// PrepareBdaWrites; now claim only the exact producer ranges the bitmap reports.
-	for (const auto& [id, candidate]: m_pending_bda_unclaimed) {
-		written.ForEach([&](uint64_t write_begin, uint64_t write_end) {
-			const auto begin = std::max(candidate.address, write_begin);
-			const auto end = std::min(candidate.End(), write_end);
-			if (begin >= end) {
-				return;
-			}
-			const GuestRange actual {begin, end - begin};
-			uint64_t claim_id = 0;
-			EXIT_IF(!ClaimBackingWrite(id, std::span<const GuestRange>(&actual, 1), claim_id));
-			ActivateBackingWrite(id, claim_id);
-		});
-	}
-	m_pending_bda_unclaimed.clear();
 	m_pending_bda_claims.clear();
 
 	uint64_t settled_pages = 0;
