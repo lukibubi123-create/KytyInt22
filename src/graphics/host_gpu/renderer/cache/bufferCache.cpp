@@ -1358,8 +1358,13 @@ bool BufferCache::RetireBackingOwner(const BackingOwnership::Owner& owner) {
 	}
 }
 
-bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* resolved_owner,\n                                       bool* busy) {
-	if (busy != nullptr) {\n\t\t*busy = false;\n\t}\n\tif (!BackingCoherenceEnabled()) {\n\t\tif (resolved_owner != nullptr) {
+bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* resolved_owner,
+                                       bool* busy) {
+	if (busy != nullptr) {
+		*busy = false;
+	}
+	if (!BackingCoherenceEnabled()) {
+		if (resolved_owner != nullptr) {
 			*resolved_owner = false;
 		}
 		return true;
@@ -1374,7 +1379,12 @@ bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* res
 	uint64_t map_generation = 0;
 	(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(vaddr, size, &intervals,
 	                                                          &map_generation);
-	if (map_generation == 0) {\n\t\tif (busy != nullptr) {\n\t\t\t*busy = true;\n\t\t}\n\t\treturn false;\n\t}
+	if (map_generation == 0 || (map_generation & 1u) != 0) {
+		if (busy != nullptr) {
+			*busy = true;
+		}
+		return false;
+	}
 	if (intervals.empty()) {
 		return true;
 	}
@@ -1432,7 +1442,14 @@ bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* res
 			uint64_t alias_generation = 0;
 			(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
 			    entry.guest_address, entry.range.size, &aliases, &alias_generation);
-			if (alias_generation != map_generation || aliases.empty()) {\n\t\t\t\tif (busy != nullptr &&\n\t\t\t\t    (alias_generation == 0 ||\n\t\t\t\t     Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation)) {\n\t\t\t\t\t*busy = true;\n\t\t\t\t}\n\t\t\t\treturn false;\n\t\t\t}
+			if (alias_generation != map_generation || aliases.empty()) {
+				if (busy != nullptr &&
+				    (alias_generation == 0 ||
+				     Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation)) {
+					*busy = true;
+				}
+				return false;
+			}
 			for (const auto& alias: aliases) {
 				const GuestRange range {alias.alias_vaddr, alias.size};
 				if (range.Valid() &&
@@ -1447,17 +1464,43 @@ bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* res
 		snapshots.push_back(std::move(snapshot));
 	}
 	const auto snapshot_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
-	if (snapshot_generation == 0 ||\n\t    ((snapshot_generation & 1u) == 0 && snapshot_generation != map_generation)) {\n\t\tif (busy != nullptr) {\n\t\t\t*busy = true;\n\t\t}\n\t\treturn false;\n\t}
+	if (snapshot_generation == 0 || (snapshot_generation & 1u) != 0 ||
+	    snapshot_generation != map_generation) {
+		if (busy != nullptr) {
+			*busy = true;
+		}
+		return false;
+	}
 	for (const auto& snapshot: snapshots) {
-		if (!ResolveBackingOwner(snapshot.key.owner, snapshot.key.claim_id,\n\t\t                         snapshot.entries.front().timeline_tick, snapshot.entries, false,\n\t\t                         snapshot.aliases, map_generation)) {\n\t\t\tconst auto current = Libs::LibKernel::Memory::GuestBackingMapGeneration();\n\t\t\tif (busy != nullptr &&\n\t\t\t    (current == 0 || ((current & 1u) == 0 && current != map_generation))) {\n\t\t\t\t*busy = true;\n\t\t\t}\n\t\t\treturn false;\n\t\t}
+		if (!ResolveBackingOwner(snapshot.key.owner, snapshot.key.claim_id,
+		                         snapshot.entries.front().timeline_tick, snapshot.entries, false,
+		                         snapshot.aliases, map_generation)) {
+			const auto current = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+			if (busy != nullptr &&
+			    (current == 0 || (current & 1u) != 0 || current != map_generation)) {
+				*busy = true;
+			}
+			return false;
+		}
 		const auto current_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
-		if (current_generation == 0) {\n\t\t\tif (busy != nullptr) {\n\t\t\t\t*busy = true;\n\t\t\t}\n\t\t\treturn false;\n\t\t}
-		if ((current_generation & 1u) == 0 && current_generation != map_generation) {
+		if (current_generation == 0 || (current_generation & 1u) != 0) {
+			if (busy != nullptr) {
+				*busy = true;
+			}
+			return false;
+		}
+		if (current_generation != map_generation) {
 			std::vector<Libs::LibKernel::Memory::GuestBackingInterval> current;
 			uint64_t current_map_generation = 0;
 			(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
 			    vaddr, size, &current, &current_map_generation);
-			if (current_map_generation != current_generation || current.size() != intervals.size()) {
+			if (current_map_generation != current_generation) {
+				if (busy != nullptr) {
+					*busy = true;
+				}
+				return false;
+			}
+			if (current.size() != intervals.size()) {
 				return false;
 			}
 			for (size_t i = 0; i < intervals.size(); ++i) {
@@ -1469,9 +1512,16 @@ bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* res
 			map_generation = current_generation;
 		}
 	}
-	// Every claim in the stable pre-wait snapshot has been published and retired. A mapping\n\t// transaction may have started or completed meanwhile; report that as retryable Busy.\n\tconst auto final_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();\n\tif (final_generation == 0 && busy != nullptr) {\n\t\t*busy = true;\n\t}\n\treturn final_generation != 0;
+	// The GPU thread must not wait for a mapping writer: it may be waiting for this command lane.
+	const auto final_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+	if (final_generation == 0 || (final_generation & 1u) != 0) {
+		if (busy != nullptr) {
+			*busy = true;
+		}
+		return false;
+	}
+	return true;
 }
-
 bool BufferCache::MarkBackingAliasesCpuModified(uint64_t vaddr, uint64_t size) {
 	if (!BackingCoherenceEnabled()) {
 		return true;
