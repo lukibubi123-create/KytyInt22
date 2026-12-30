@@ -306,8 +306,7 @@ std::atomic<uint64_t> g_readback_flush_side_copies {0};
 // the GPU; the bytes the write sees and the order against newer writers are the same. Other
 // CPU-dirty transitions (emulator writes reported through InvalidateMemory, direct HandleFault
 // calls) still drain: nothing faults again after them.
-// KYTY_BACKING_COHERENCE (live, default on; =0 restores VA-local coherence without shared backing ownership).
-Live::Switch g_backing_coherence("KYTY_BACKING_COHERENCE", Live::ParseDefaultOn);
+// KYTY_BACKING_COHERENCE is startup-only: changing ownership mode with live claims would strand them.
 
 Live::Switch g_readback_side_writes("KYTY_READBACK_SIDE_WRITES", Live::ParseDefaultOn);
 std::atomic<uint64_t> g_readback_side_writes_copies {0};
@@ -6740,7 +6739,11 @@ bool FirstBdaWriteNote(uint64_t shader_hash, uint32_t kind) {
 } // namespace
 
 bool BackingCoherenceEnabled() {
-	return g_backing_coherence.On();
+	static const bool enabled = [] {
+		const auto* value = std::getenv("KYTY_BACKING_COHERENCE");
+		return value == nullptr || !(value[0] == '0' && value[1] == '\0');
+	}();
+	return enabled;
 }
 
 bool BdaWritesEnabled() {
