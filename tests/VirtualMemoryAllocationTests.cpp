@@ -1487,6 +1487,18 @@ void TestFragmentedBackingUnmapRollback() {
 	            "KernelMunmap(injected second-view failure)");
 	ExpectRange(test, Query(test, fragmented), fragmented, fragmented + SceKernelPageSize * 2,
 	            SceKernelProtCpuRw, 1, 0, 0, 1, "fragmented_backing");
+	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+	uint64_t alias_generation = 0;
+	Check(test, Libs::LibKernel::Memory::QueryGuestBackingAliases(
+	                fragmented, SceKernelPageSize * 2, &aliases, &alias_generation) &&
+	                aliases.size() == 2 &&
+	                std::all_of(aliases.begin(), aliases.end(), [](const auto& range) {
+		                return range.source_vaddr == range.alias_vaddr &&
+		                       range.size == SceKernelPageSize;
+	                }),
+	      "alias snapshot did not reflect the two restored backing segments after rollback");
+	Check(test, alias_generation == Libs::LibKernel::Memory::GuestBackingMapGeneration(),
+	      "rollback alias snapshot generation was stale");
 	Check(test, *first_word == 0x465241474c454654ull && *last_word == 0x4652414752474854ull,
 	      "transactional backing-unmap rollback lost mapped contents");
 
