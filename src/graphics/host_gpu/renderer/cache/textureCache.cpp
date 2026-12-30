@@ -1347,6 +1347,16 @@ void TextureCache::UpdateImageBackingAliases(Image& image) {
 	image.backing_alias_generation = generation;
 }
 
+void TextureCache::RefreshBackingAliases() {
+	EXIT_IF(!GuestGpu::IsGpuThread());
+	std::scoped_lock lock {m_lock};
+	m_slot_images.ForEach([this](ImageId, Image& image) {
+		if (image.registered && image.IsTracked()) {
+			UpdateImageBackingAliases(image);
+		}
+	});
+}
+
 void TextureCache::TrackImage(ImageId id) {
 	auto& image = m_slot_images[id];
 	if (!image.registered) {
