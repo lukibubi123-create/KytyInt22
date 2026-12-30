@@ -4403,7 +4403,9 @@ bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint
 		// buffer representations must upload them before their next GPU use.
 		m_memory_tracker.MarkRegionAsCpuModified(alias.address, alias.size);
 	}
-	if (!texture_lock_held) {
+	if (texture_lock_held) {
+		m_texture_cache.InvalidateBackingAliasesLocked(alias_ranges);
+	} else {
 		m_texture_cache.InvalidateBackingAliases(alias_ranges);
 	}
 	// All publication waits and cache callbacks are complete before the registry is touched again.
