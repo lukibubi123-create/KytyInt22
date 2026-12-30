@@ -1298,17 +1298,19 @@ void TextureCache::MarkAsMaybeDirty(ImageId id, Image& image) {
 	UntrackImage(id);
 }
 
-void TextureCache::UpdateImageBackingAliases(Image& image) {
+bool TextureCache::UpdateImageBackingAliases(Image& image) {
 	if (!image.registered || image.live.Empty() ||
 	    Libs::LibKernel::Memory::GuestBackingMapGeneration() == image.backing_alias_generation) {
-		return;
+		return true;
 	}
 	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
 	uint64_t generation = 0;
 	(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
 	    image.live.address, image.live.size, &aliases, &generation);
 	if (generation == 0) {
-		return; // A mapping transaction is in flight; keep the last stable watcher snapshot.
+		// QueryAliases is deliberately non-blocking on the GPU thread. Preserve the old watcher
+		// set and report incomplete so the mapping refresh can retry after lock contention clears.
+		return false;
 	}
 	std::vector<GuestRange> next;
 	next.reserve(aliases.size());
@@ -1347,14 +1349,16 @@ void TextureCache::UpdateImageBackingAliases(Image& image) {
 	image.backing_alias_generation = generation;
 }
 
-void TextureCache::RefreshBackingAliases() {
+bool TextureCache::RefreshBackingAliases() {
 	EXIT_IF(!GuestGpu::IsGpuThread());
 	std::scoped_lock lock {m_lock};
-	m_slot_images.ForEach([this](ImageId, Image& image) {
+	bool complete = true;
+	m_slot_images.ForEach([this, &complete](ImageId, Image& image) {
 		if (image.registered && image.IsTracked()) {
-			UpdateImageBackingAliases(image);
+			complete = UpdateImageBackingAliases(image) && complete;
 		}
 	});
+	return complete;
 }
 
 void TextureCache::TrackImage(ImageId id) {
