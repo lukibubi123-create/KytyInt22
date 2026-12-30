@@ -528,12 +528,6 @@ void RenderExecutor::DispatchDirect(uint64_t submit_id, CommandBuffer& buffer,
 	if (program.info.uses_bvh) {
 		Profiler::CountFrameEvent(Profiler::FrameEvent::RtStubDispatches);
 	}
-	if (program.info.bda_writes) {
-		// KYTY_BDA_WRITES: settled synchronously right after the dispatch below. The settle relies
-		// on PrepareBda's pass above having uploaded every CPU-dirty page first.
-		EXIT_IF(!program.info.uses_dma);
-		m_context.GetBufferCache().PrepareBdaWrites();
-	}
 	CpGaps::Phase(CpGaps::Cat::DispatchRebind);
 	RebindImages(bindings);
 	if (PassTrace::Active()) [[unlikely]] {
@@ -551,6 +545,12 @@ void RenderExecutor::DispatchDirect(uint64_t submit_id, CommandBuffer& buffer,
 			m_rebind_epoch = cache.UnregisterEpoch();
 			RebindBuffers(bindings);
 		}
+	}
+	if (program.info.bda_writes) {
+		// Descriptor-backed writes are claimed by RebindBuffers first. The BDA batch then
+		// reserves only the remaining cache-backed destinations before command emission.
+		EXIT_IF(!program.info.uses_dma);
+		m_context.GetBufferCache().PrepareBdaWrites();
 	}
 	CpGaps::Phase(CpGaps::Cat::DispatchEmit);
 
@@ -814,12 +814,6 @@ void RenderExecutor::DispatchIndirect(uint64_t submit_id, CommandBuffer& buffer,
 	if (program.info.uses_bvh) {
 		Profiler::CountFrameEvent(Profiler::FrameEvent::RtStubDispatches);
 	}
-	if (program.info.bda_writes) {
-		// KYTY_BDA_WRITES: settled synchronously right after the dispatch below. The settle relies
-		// on PrepareBda's pass above having uploaded every CPU-dirty page first.
-		EXIT_IF(!program.info.uses_dma);
-		m_context.GetBufferCache().PrepareBdaWrites();
-	}
 	CpGaps::Phase(CpGaps::Cat::DispatchRebind);
 	BindComputeLds(input_info, bindings, nullptr);
 	RebindImages(bindings);
@@ -844,6 +838,10 @@ void RenderExecutor::DispatchIndirect(uint64_t submit_id, CommandBuffer& buffer,
 			EXIT_IF(args_buffer == nullptr || (args_offset & 3u) != 0);
 			RebindBuffers(bindings);
 		}
+	}
+	if (program.info.bda_writes) {
+		EXIT_IF(!program.info.uses_dma);
+		m_context.GetBufferCache().PrepareBdaWrites();
 	}
 	CpGaps::Phase(CpGaps::Cat::DispatchEmit);
 	PreparedBindings* descriptor_stage = &bindings;
