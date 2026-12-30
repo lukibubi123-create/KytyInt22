@@ -5124,6 +5124,9 @@ bool TextureCache::ResolveImageBackingOwnerLocked(
 		}
 		for (const auto& alias: aliases) {
 			m_buffer_cache.m_memory_tracker.UnmarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
+			// The image bytes are now in Guest backing. Every aliased buffer view must
+			// upload that common copy before it can become a later GPU writer.
+			m_buffer_cache.m_memory_tracker.MarkRegionAsCpuModified(alias.alias_vaddr, alias.size);
 		}
 	}
 	if (!validate_mapping() || !m_backing_ownership.CompletePublication(owner, claim_id)) {
