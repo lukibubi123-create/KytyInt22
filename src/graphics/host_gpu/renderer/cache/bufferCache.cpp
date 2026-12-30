@@ -1249,6 +1249,34 @@ void BufferCache::TouchBuffer(const Buffer& buffer) {
 	m_lru_cache.Touch(buffer.lru_id, m_gc_tick);
 }
 
+bool BufferCache::RetireBackingOwner(const BackingOwnership::Owner& owner) {
+	for (uint32_t attempt = 0; attempt < 4096; ++attempt) {
+		std::vector<BackingOwnership::Entry> snapshot;
+		uint64_t generation = 0;
+		if (!m_backing_ownership.QueryOwner(owner, snapshot, generation)) {
+			return false;
+		}
+		if (snapshot.empty()) {
+			return m_backing_ownership.ReleaseResource(owner);
+		}
+		const auto claim_id = snapshot.front().claim_id;
+		const auto tick = snapshot.front().timeline_tick;
+		std::vector<BackingOwnership::Entry> claim;
+		for (const auto& entry: snapshot) {
+			if (entry.claim_id == claim_id) {
+				claim.push_back(entry);
+			}
+		}
+		if (claim.empty() || !ResolveBackingOwner(owner, claim_id, tick, claim)) {
+			return false;
+		}
+		// Resolution changes the registry generation. Re-snapshot rather than trusting this
+		// potentially stale owner list; ReleaseResource closes the final producer race atomically.
+		(void)generation;
+	}
+	return false;
+}
+
 void BufferCache::DeleteBuffer(BufferId id) {
 	if (IsBufferInvalid(id)) {
 		return;
@@ -1260,7 +1288,7 @@ void BufferCache::DeleteBuffer(BufferId id) {
 		CompleteSideReadbacks(buffer.CpuAddress(), buffer.Size());
 	}
 	// Retire the exact SlotVector generation before unregistering or deferring its storage erase.
-	EXIT_IF(!m_backing_ownership.ReleaseResource(
+	EXIT_IF(!RetireBackingOwner(
 	    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, id)));
 	Unregister(id);
 	if (m_scheduler.Active()) {
@@ -5559,7 +5587,7 @@ void BufferCache::RunGarbageCollector() {
 			EXIT("BufferCache: garbage collection retained GPU ownership\n");
 		}
 		m_memory_tracker.UntrackMemory(buffer.CpuAddress(), buffer.Size());
-		EXIT_IF(!m_backing_ownership.ReleaseResource(
+		EXIT_IF(!RetireBackingOwner(
 		    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, id)));
 		Unregister(id);
 		m_slot_buffers.erase(id);
