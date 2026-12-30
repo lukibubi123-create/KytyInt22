@@ -306,6 +306,9 @@ std::atomic<uint64_t> g_readback_flush_side_copies {0};
 // the GPU; the bytes the write sees and the order against newer writers are the same. Other
 // CPU-dirty transitions (emulator writes reported through InvalidateMemory, direct HandleFault
 // calls) still drain: nothing faults again after them.
+// KYTY_BACKING_COHERENCE (live, default on; =0 restores VA-local coherence without shared backing ownership).
+Live::Switch g_backing_coherence("KYTY_BACKING_COHERENCE", Live::ParseDefaultOn);
+
 Live::Switch g_readback_side_writes("KYTY_READBACK_SIDE_WRITES", Live::ParseDefaultOn);
 std::atomic<uint64_t> g_readback_side_writes_copies {0};
 
@@ -1245,6 +1248,9 @@ static bool BufferLruSkipEnabled() {
 }
 
 void BufferCache::UpdateBufferBackingAliases(const Buffer& buffer) {
+	if (!BackingCoherenceEnabled()) {
+		return;
+	}
 	auto& tracking = m_backing_alias_tracking[buffer.CpuAddress()];
 	if (Libs::LibKernel::Memory::GuestBackingMapGeneration() == tracking.generation) {
 		return;
@@ -1317,6 +1323,9 @@ void BufferCache::TouchBuffer(const Buffer& buffer) {
 }
 
 bool BufferCache::RetireBackingOwner(const BackingOwnership::Owner& owner) {
+	if (!BackingCoherenceEnabled()) {
+		return true;
+	}
 	for (;;) {
 		std::vector<BackingOwnership::Entry> snapshot;
 		uint64_t generation = 0;
@@ -1350,6 +1359,12 @@ bool BufferCache::RetireBackingOwner(const BackingOwnership::Owner& owner) {
 }
 
 bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* resolved_owner) {
+	if (!BackingCoherenceEnabled()) {
+		if (resolved_owner != nullptr) {
+			*resolved_owner = false;
+		}
+		return true;
+	}
 	if (resolved_owner != nullptr) {
 		*resolved_owner = false;
 	}
@@ -1474,6 +1489,9 @@ bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* res
 }
 
 bool BufferCache::MarkBackingAliasesCpuModified(uint64_t vaddr, uint64_t size) {
+	if (!BackingCoherenceEnabled()) {
+		return true;
+	}
 	if (!GuestRange {vaddr, size}.Valid()) {
 		return false;
 	}
@@ -4057,6 +4075,9 @@ bool BufferCache::ClaimBackingWrite(
     BufferId id, std::span<const GuestRange> ranges, uint64_t& claim_id,
     std::vector<BackingOwnership::ClaimRange>* backing_ranges, bool protect_aliases) {
 	claim_id = 0;
+	if (!BackingCoherenceEnabled()) {
+		return true;
+	}
 	if (!GuestGpu::IsGpuThread() || IsBufferInvalid(id) || ranges.empty()) {
 		return false;
 	}
@@ -5651,7 +5672,7 @@ bool BufferCache::CommitImageBytes(Buffer& buffer, const RangeSet& ranges,
 	    &m_slot_buffers[found->second] != &buffer) {
 		return false;
 	}
-	if (!backing.claims.empty()) {
+	if (BackingCoherenceEnabled() && !backing.claims.empty()) {
 		const auto current_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
 		if (backing.map_generation == 0 || current_generation == 0) {
 			return false;
@@ -6681,6 +6702,10 @@ bool FirstBdaWriteNote(uint64_t shader_hash, uint32_t kind) {
 
 } // namespace
 
+bool BackingCoherenceEnabled() {
+	return g_backing_coherence.On();
+}
+
 bool BdaWritesEnabled() {
 	return GetBdaWritesMode() != BdaWritesMode::Off;
 }
@@ -6977,6 +7002,7 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 	// Resolve each batch reservation into the exact pages the dispatch reported. The
 	// registry transition is split by backing interval, not by cache-buffer VA, so aliases
 	// retain their original mapping and untouched bytes remain Reserved only until cancellation.
+	if (BackingCoherenceEnabled()) {
 	for (const auto& pending: m_pending_bda_claims) {
 		const auto owner =
 		    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, pending.id);
@@ -7055,6 +7081,7 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 				}
 			}
 		}
+	}
 	}
 	m_pending_bda_claims.clear();
 
@@ -7162,6 +7189,7 @@ uint32_t BufferCache::ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> s
 		// another Guest VA may expose the same backing bytes through a live buffer/image claim.
 		bool has_backing_owner = false;
 		std::vector<Libs::LibKernel::Memory::GuestBackingInterval> backing;
+		if (BackingCoherenceEnabled()) {
 		uint64_t map_generation = 0;
 		(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
 		    start, bytes, &backing, &map_generation);
@@ -7178,6 +7206,7 @@ uint32_t BufferCache::ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> s
 					break;
 				}
 			}
+		}
 		}
 		if (has_backing_owner || HasGpuDirtyBytes(start, bytes) ||
 		    HasPendingBackingPublication(start, bytes) ||
