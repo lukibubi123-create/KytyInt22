@@ -285,6 +285,13 @@ Its transition contract is intentionally strict:
    metadata only: callers must release the registry lock before GPU waits or cache
    callbacks, then validate the generation before committing a transition.
 
+The publication lifecycle is now represented in the shared model, including partial
+readback completion and permanent retirement of a specific resource-slot generation.
+`BufferCache::DeleteBuffer` (including the dirty-GC erase path) and
+`TextureCache::DeleteImage` now refuse to erase a slot while the registry still names
+that generation. This closes the resource-lifetime side of the contract; producer claims
+and readback resolvers are still not wired, so these guards currently see no runtime claims.
+
 This is the first shared data model, not yet the runtime authority. It is currently
 a correctness-first vector implementation with O(number of owned intervals) mutation
 and query cost. It must not be called from per-instruction or page-fault hot paths.
