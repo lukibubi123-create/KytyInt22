@@ -5,6 +5,7 @@
 #include "common/common.h"
 #include "common/lruCache.h"
 #include "common/slotVector.h"
+#include "graphics/host_gpu/backingOwnership.h"
 #include "graphics/host_gpu/eagerReadbackPages.h"
 #include "graphics/host_gpu/memoryTracker.h"
 #include "graphics/host_gpu/rangeSet.h"
@@ -97,7 +98,7 @@ public:
 	    BDA_STORE_LOG_WORD * sizeof(uint32_t) + BDA_STORE_LOG_BYTES;
 
 	BufferCache(GraphicContext& graphics, CommandScheduler& scheduler, PageManager& page_manager,
-	            TextureCache& texture_cache);
+	            TextureCache& texture_cache, BackingOwnership& backing_ownership);
 	~BufferCache();
 	KYTY_CLASS_NO_COPY(BufferCache);
 
@@ -716,6 +717,7 @@ private:
 
 	GraphicContext&                                   m_graphics;
 	CommandScheduler&                                 m_scheduler;
+	BackingOwnership&                                 m_backing_ownership;
 	FaultManager                                      m_fault_manager;
 	// KYTY_BDA_PAGETABLE_SPARSE (GraphicContext::sparse_residency_buffer_enabled): the BDA page
 	// table is a sparse residency buffer. Its blocks get zeroed memory, bound before any entry in
