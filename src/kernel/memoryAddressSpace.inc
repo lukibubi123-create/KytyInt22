@@ -589,10 +589,10 @@ public:
 			const auto source_end = std::min(end, source.vaddr + source.size);
 			const auto backing_start = source.backing_offset + current - source.vaddr;
 			const auto backing_end = backing_start + source_end - current;
-			auto alias = std::lower_bound(
+			auto alias = std::upper_bound(
 			    m_backing_index.begin(), m_backing_index.end(), backing_start,
-			    [](const BackingIndexEntry& entry, uint64_t offset) {
-				    return entry.prefix_max_end <= offset;
+			    [](uint64_t offset, const BackingIndexEntry& entry) {
+				    return offset < entry.prefix_max_end;
 			    });
 			for (; alias != m_backing_index.end() && alias->entry.backing_offset < backing_end;
 			     ++alias) {
