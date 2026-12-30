@@ -37,8 +37,8 @@ struct MemoryTypeTotals {
 	int64_t bytes = 0;
 	int64_t count = 0;
 };
-void             NoteMemoryType(uint32_t memory_type, int64_t bytes) noexcept;
-[[nodiscard]] MemoryTypeTotals MemoryType(uint32_t memory_type) noexcept;
+void             NoteMemoryType(Kind kind, uint32_t memory_type, int64_t bytes) noexcept;
+[[nodiscard]] MemoryTypeTotals MemoryType(Kind kind, uint32_t memory_type) noexcept;
 
 struct KindTotals {
 	int64_t bytes[2] {}; // [0]: not device-local (system memory), [1]: device-local
