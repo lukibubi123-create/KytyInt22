@@ -5910,7 +5910,9 @@ uint64_t TextureCache::MaterializeOwnedBytes(GuestRange range, ImageId only, Ima
 			                        vk::PipelineStageFlagBits::eAllCommands, {}, 0, nullptr, 1, &after,
 			                        0, nullptr);
 		}
-		m_buffer_cache.CommitImageBytes(buffer, owner.ranges);
+		const auto source_owner =
+		    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image, owner.id);
+		EXIT_IF(!m_buffer_cache.CommitImageBytes(buffer, owner.ranges, source_owner));
 		// The buffer owns these bytes now; the image's native contents still equal them.
 		owner.ranges.ForEach([&](uint64_t begin, uint64_t end) {
 			(void)image.DisownBytes(begin, end - begin);
