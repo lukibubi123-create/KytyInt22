@@ -214,6 +214,27 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 	FaultCost::FaultRecord   record;
 	MemoryStats::Count(access == PageFaultAccess::Write ? MemoryStats::Counter::WriteFaults
 	                                                    : MemoryStats::Counter::ReadFaults);
+	bool backing_owner_resolved = false;
+	const auto backing_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+	if ((backing_generation & 1u) == 0) {
+		const auto page = Common::AlignDown(fault_vaddr, TRACKER_PAGE_SIZE);
+		const auto resolve = [&] {
+			return m_buffer_cache.ResolveBackingForRead(page, TRACKER_PAGE_SIZE,
+			                                             &backing_owner_resolved);
+		};
+		bool resolved = false;
+		if (GuestGpu::IsGpuThread()) {
+			resolved = resolve();
+		} else if (m_gpu != nullptr && !m_gpu->IsStopping()) {
+			m_gpu->SendCommandSync([&] { resolved = resolve(); });
+		} else {
+			// Shutdown has stopped the command lane; retain the established fault fallback.
+			resolved = true;
+		}
+		if (!resolved) {
+			return false;
+		}
+	}
 	if (access == PageFaultAccess::Write) {
 		// Both caches' releases of the page reach the host once, when the scope ends and no
 		// tracking lock is held (KYTY_DEFER_UNPROTECT).
@@ -264,6 +285,10 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 		if (nested) {
 			Profiler::CountFrameEvent(Profiler::FrameEvent::DeferredUnprotectNestedFaults);
 		}
+	} else if (backing_owner_resolved) {
+		// The central resolver already published the bytes and removed all alias GPU watchers.
+		m_page_manager.Reconcile(Common::AlignDown(fault_vaddr, TRACKER_PAGE_SIZE),
+		                         TRACKER_PAGE_SIZE, false);
 	} else {
 		m_buffer_cache.ReadMemory(fault_vaddr, fault_size);
 	}
