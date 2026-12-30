@@ -315,19 +315,21 @@ public:
 		    m_next_claim_id == std::numeric_limits<uint64_t>::max()) {
 			return false;
 		}
-		for (const auto& current: m_entries) {
-			for (const auto& range: normalized) {
-				if (!Overlaps(current.range, range.range)) {
-					continue;
-				}
-				if ((!current.owner.SameResource(source) &&
-				     !current.owner.SameResource(destination)) ||
-				    current.state != State::GpuOwned) {
+		for (const auto& range: normalized) {
+			auto current = std::upper_bound(
+			    m_entries.begin(), m_entries.end(), range.range.offset,
+			    [](uint64_t offset, const Entry& entry) {
+				    return offset < entry.range.End();
+			    });
+			for (; current != m_entries.end() && current->range.offset < range.range.End(); ++current) {
+				if ((!current->owner.SameResource(source) &&
+				     !current->owner.SameResource(destination)) ||
+				    current->state != State::GpuOwned) {
 					return false;
 				}
-				const auto begin = std::max(current.range.offset, range.range.offset);
+				const auto begin = std::max(current->range.offset, range.range.offset);
 				const auto expected_guest = range.guest_address + (begin - range.range.offset);
-				const auto current_guest = current.guest_address + (begin - current.range.offset);
+				const auto current_guest = current->guest_address + (begin - current->range.offset);
 				if (expected_guest != current_guest) {
 					return false;
 				}
