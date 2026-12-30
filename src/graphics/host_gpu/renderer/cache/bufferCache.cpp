@@ -3898,6 +3898,18 @@ bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint
 	if (!m_backing_ownership.BeginPublication(owner, claim_id, m_scheduler.CurrentTick())) {
 		return false;
 	}
+	struct PublicationRollback {
+		BackingOwnership& ownership;
+		BackingOwnership::Owner owner;
+		uint64_t claim_id;
+		uint64_t previous_tick;
+		bool committed = false;
+		~PublicationRollback() {
+			if (!committed) {
+				(void)ownership.AbortPublication(owner, claim_id, previous_tick);
+			}
+		}
+	} rollback {m_backing_ownership, owner, claim_id, timeline_tick};
 
 	bool published = false;
 	if (owner.kind == BackingOwnership::ResourceKind::Buffer) {
@@ -3958,8 +3970,11 @@ bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint
 		return false;
 	}
 	// All publication waits and cache callbacks are complete before the registry is touched again.
-	(void)timeline_tick; // The readback's own scheduler tick is waited above.
-	return m_backing_ownership.CompletePublication(owner, claim_id);
+	if (!m_backing_ownership.CompletePublication(owner, claim_id)) {
+		return false;
+	}
+	rollback.committed = true;
+	return true;
 }
 
 std::pair<Buffer*, uint64_t> BufferCache::ApplyWrittenEpochHit(BufferId id, uint64_t vaddr,
