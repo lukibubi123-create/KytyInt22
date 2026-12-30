@@ -5126,10 +5126,18 @@ bool TextureCache::ResolveImageBackingOwnerLocked(
 			uint64_t current = 0;
 			if (!Libs::LibKernel::Memory::QueryGuestBackingIntervals(
 			        entry.guest_address, entry.range.size, &intervals, &current) ||
-			    current == 0 || current != generation || intervals.size() != 1 ||
-			    intervals[0].source_vaddr != entry.guest_address ||
-			    intervals[0].offset != entry.range.offset ||
-			    intervals[0].size != entry.range.size) {
+			    current == 0 || current != generation) {
+				return false;
+			}
+			uint64_t covered = 0;
+			for (const auto& interval: intervals) {
+				if (interval.source_vaddr != entry.guest_address + covered ||
+				    interval.offset != entry.range.offset + covered) {
+					return false;
+				}
+				covered += interval.size;
+			}
+			if (covered != entry.range.size) {
 				return false;
 			}
 		}
