@@ -1389,7 +1389,7 @@ public:
 	const uint8_t* BackingAliasCached(uint64_t vaddr, uint64_t size, uint64_t& generation) const {
 		return m_backing->BackingAliasCached(vaddr, size, generation);
 	}
-	[[nodiscard]] static uint64_t BackingMapGeneration() { return GuestBackingStore::MapGeneration(); }
+	[[nodiscard]] static uint64_t BackingMapGeneration() { return GuestBackingStore::BackingMapGeneration(); }
 	[[nodiscard]] static uint64_t BackingMappingTag(uint64_t vaddr) {
 		return GuestBackingStore::MappingTag(vaddr);
 	}
