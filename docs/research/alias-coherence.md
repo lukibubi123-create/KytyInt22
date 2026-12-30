@@ -269,6 +269,14 @@ Its transition contract is intentionally strict:
    the timeline tick readers must wait for.
 4. `CompletePublication` removes only the exact publishing claim. A newer claim by
    the same resource is unaffected.
+   Partial publication is explicit: `BeginPublication(owner, claim, ranges, tick)`
+   transitions only fully covered backing subranges to Publishing, and
+   `CompletePublication(owner, claim, ranges)` retires only those published bytes.
+   Both operations are atomic and reject ranges not wholly covered by the exact claim
+   in the expected state. Unselected fragments retain their claim id, backing-to-Guest-VA
+   correspondence and ownership state. This is required when a buffer drain publishes
+   only a widened window or selected dirty ranges; the rest of the resource must remain
+   GPU-owned.
 5. `ReleaseResource` refuses retirement while any claim remains. Cache eviction
    cannot silently discard the only current copy.
 6. `Query` returns clipped backing intervals, their corresponding Guest VAs, and a
