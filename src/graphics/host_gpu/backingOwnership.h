@@ -216,14 +216,13 @@ public:
 						if (current->owner.SameResource(owner)) {
 							continue;
 						}
-					const ClaimKey key {current->owner, current->claim_id};
-					if (std::none_of(conflict_keys.begin(), conflict_keys.end(),
-					                 [&](const ClaimKey& item) { return same_key(item, key); })) {
-						conflict_keys.push_back(key);
-					}
+					conflict_keys.push_back({current->owner, current->claim_id});
 					}
 				}
 				std::sort(conflict_keys.begin(), conflict_keys.end(), key_less);
+				conflict_keys.erase(
+				    std::unique(conflict_keys.begin(), conflict_keys.end(), same_key),
+				    conflict_keys.end());
 				// Pull each conflicting claim's complete fragment set in one registry pass.
 				// Sorting by key also makes resolver grouping deterministic even when fragments
 				// of one claim are separated by unrelated backing intervals.
