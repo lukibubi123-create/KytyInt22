@@ -154,12 +154,14 @@ struct GuestBackingAliasRange {
                                             std::vector<GuestBackingAliasRange>* ranges,
                                             uint64_t* generation = nullptr);
 struct GuestBackingInterval {
-	uint64_t offset = 0;
-	uint64_t size   = 0;
+	uint64_t source_vaddr = 0;
+	uint64_t offset       = 0;
+	uint64_t size         = 0;
 };
-// Translates the source VA range into exact backing intervals. Returns true only when every
-// source byte is backed; on a stable hole it returns false with a nonzero generation and keeps
-// the partial intervals for diagnostics. A zero generation means the mapping snapshot was unstable.
+// Translates the source VA range into exact source-VA/backing interval pairs. Distinct Guest VAs
+// that alias the same backing remain distinct. Returns true only when every source byte is backed;
+// on a stable hole it returns false with a nonzero generation and keeps partial intervals for
+// diagnostics. A zero generation means the mapping snapshot was unstable.
 [[nodiscard]] bool QueryGuestBackingIntervals(uint64_t vaddr, uint64_t size,
                                                std::vector<GuestBackingInterval>* intervals,
                                                uint64_t* generation = nullptr);
