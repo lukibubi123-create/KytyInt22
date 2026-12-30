@@ -1,0 +1,292 @@
+[src/HostCpu.cpp:193 operator()] host CPU AMD Ryzen 7 5700X 8-Core Processor: has SSE, SSE2, SSE3, SSSE3, SSE4.1, SSE4.2, POPCNT, LZCNT, BMI1, BMI2, MOVBE, CMPXCHG16B, LAHF/SAHF, AVX, AVX2, FMA, F16C, AES, PCLMULQDQ, RDRAND, RDSEED, ADX, SHA, CLFLUSHOPT, CLWB, RDPID, XSAVEOPT, XSAVEC, SSE4A, PREFETCHW, CLZERO, OS AVX state (XCR0); lacks none
+Kyty V-cache placement (KYTY_VCACHE_PLACEMENT=auto, startup): not a dual-CCD X3D: one L3 (32 MiB on logical 0-15); no change
+Kyty CPU placement (KYTY_CPU_RESERVE, startup): process mask 0-15: CP on logical 4-5 (core 4, preference 6), other threads on 0-3,6-15
+Initialized: Config
+Initialized: Log
+Initialized: Timer
+Initialized: Pthread
+Initialized: Profiler
+Initialized: Memory
+Initialized: Controller
+Kyty GPU: ANYPS5_GPU="RTX 3070" selects the matching device (devices: NVIDIA GeForce RTX 3070)
+Kyty GPU: NVIDIA GeForce RTX 3070 (automatic choice)
+Kyty side-copy queue: queue 1 (family 0 has 16 queues, KYTY_SIDE_QUEUE)
+Kyty upload DMA queue: family 1 (KYTY_UPLOAD_DMA)
+Kyty shader clock (S_MEMREALTIME, KYTY_REALTIME_CLOCK): device clock; timestamp period 1.000 ns, shift 3
+Kyty GPU capabilities: NVIDIA GeForce RTX 3070, vendor 0x10de device 0x2484 = NVIDIA Ampere (RTX 30); driver NVIDIA 621.47 (NVIDIA 621.47); Vulkan 1.4.357
+Kyty GPU capabilities: VRAM 7.8 GiB, budget 7.1 GiB (used by this process 0 MiB); device-local host-visible heap 7.8 GiB (Resizable BAR on); system heap 16.0 GiB
+Kyty GPU capabilities: mesh shaders: invocations 128 (preferred 32), group size 128, output vertices 256 primitives 256 components 128, output memory 32768, payload+output 48128, shared 28672; granularity vertex 32 primitive 32; prefers local-invocation output vertex 0 primitive 0, compact vertex 0 primitive 1
+Kyty GPU capabilities: float controls (f16 f32 f64 bits): denorm independence all, rounding independence all; denorm preserve 100, flush 000; RTE 111, RTZ 011; signed zero/inf/nan 111; Kyty declares ftz32 0 preserve16 1 preserve64 0
+Kyty GPU capabilities: subgroups: size 32 (min 32 max 32), required-size stages 0x3fff, size control yes; supported stages 0x3fff operations 0x7ff, quad ops in all stages 1
+Kyty GPU capabilities: features: int16 1 int64 1 float64 1 float16 1 int8 1 storage8 1 BDA 1 memory model 1 demote 1 maintenance4 1 robustBufferAccess 1 robustBufferAccess2 1 robustImageAccess2 1 nullDescriptor 1 workgroup layout 1 buffer int64 atomics 1
+Kyty GPU capabilities: geometry output guard: vertex off (KYTY_VS_OUTPUT_GUARD=auto), mesh off (KYTY_MESH_OUTPUT_GUARD=auto); auto is off on this GPU
+Texture sparse residency (KYTY_TEXTURE_SPARSE_RESIDENCY=auto): on, 7.8 GiB VRAM < 16 GiB class
+LowLatency: VK_NV_low_latency2 enabled on the device
+Kyty CP recorder: recorder thread (ring 16 MiB, verify off)
+Kyty stability switches: KYTY_DEFER_PROTECTS=all KYTY_TEXTURE_SPARSE_RESIDENCY=auto:on KYTY_DEVICE_FAULT_DIAGNOSTICS=0 KYTY_EOP_TIMESTAMPS=gpu KYTY_DRAW_RUN_RECALL=1 KYTY_DRAW_RUN_TARGETS=1 KYTY_DRAW_RUN_PIPESWAP=1 KYTY_VCACHE_PLACEMENT=auto
+Kyty submission mode: queued (up to 64 commands per driver call; completion coalescing enabled)
+Kyty end-of-pipe timestamps: GPU times (KYTY_EOP_TIMESTAMPS), 16384 queries, 64 valid bits, 1.000 ns/tick
+Vulkan pipeline cache: loading _PipelineCache\PPSA21567.bin
+Vulkan pipeline cache: loaded 159.43 MB from _PipelineCache\PPSA21567.bin
+Known pipelines: 5033 keys loaded from _PipelineCache\PPSA21567.pipelines.known (1 ms)
+Program cache: enabled (_PipelineCache\PPSA21567.programs.bin; codegen 897a82fdbc5c9b89)
+Shader precompile: journal _PipelineCache\PPSA21567.shaders.journal: 13 sources, 13 permutations loaded (0 ms)
+Compute prewarm: the pipelines of replayed compute programs are built on 1 background thread(s)
+Shader precompile: replaying 13 permutations of 13 sources on 2 threads
+Pipeline journal: _PipelineCache\PPSA21567.pipelines.journal: 1 pipelines loaded (0 ms)
+Pipeline fast-first: new pipelines are built unoptimized and optimized in the background (driver-cache probe: pipelines known to be cached); pipeline prefetch (KYTY_PIPELINE_PREFETCH) is off with it
+GET_LOD_STATS plain variant: on
+Pipeline skip: 3 background builders; draws that only change the picture wait 2000 us for a new pipeline, then are skipped until it is built (KYTY_PIPELINE_SKIP_THREADS, KYTY_PIPELINE_SKIP_WAIT_US)
+Kyty Function-storage arrays: shrunk to their proven index bound (KYTY_FUNCTION_ARRAY_SHRINK=1)
+KYTY_CP_COMMIT: parts 0xff
+Kyty platform: Windows 10.0.26300; hypervisor absent; memory integrity (HVCI) off, VBS secure kernel off (code integrity options 0x00000001); registry: VBS unset, HVCI unset; QPC 10.000 MHz
+Kyty platform: ntdll entry points: NtProtectVirtualMemory ok (4c 8b d1 b8); NtContinue ok (4c 8b d1 b8); KiUserExceptionDispatcher ok (fc 48 8b 05)
+Kyty platform: 1 module(s) from outside Windows and the emulator folder: graphics-hook64.dll
+Kyty fault cost: write fault round trip 2.70 us (0.60 us of it the VirtualProtect in the handler); VirtualProtect read-only 0.95 us/call + 0.016 us/page, read-write 0.50 us/call + 0.024 us/page; clock read 20 ns; a frame with 1,500 faults would spend ~4.3 ms on them (benchmark 1.0 ms)
+Program cache: loaded 1068 sources and 1225 permutations (295.3 MiB) from _PipelineCache\PPSA21567.programs.bin in 101.9 ms
+Shader precompile: 1/13 (7%): 1 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
+Shader precompile: 2/13 (15%): 2 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
+Shader precompile: 3/13 (23%): 3 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
+Shader precompile: 4/13 (30%): 4 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
+Shader precompile: 5/13 (38%): 5 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
+Shader precompile: 6/13 (46%): 6 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
+Shader precompile: 7/13 (53%): 7 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
+Shader precompile: 8/13 (61%): 8 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
+Shader precompile: 9/13 (69%): 9 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
+Shader precompile: 10/13 (76%): 10 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
+Shader precompile: 11/13 (84%): 11 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
+Shader precompile: 12/13 (92%): 12 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
+Shader precompile: done, 13/13: 13 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
+Pipeline journal: replay done after 0.1 s: 0 built (0.0 ms; 0 with another translator's modules, 0 from the pipeline list), 1 skipped as known, 0 with modules not published, 0 failed, 0 beyond the driver cache limit (0 of the boot level '' first); driver cache 159428184 bytes
+LowLatency: swapchain sleep mode on (boost) -> ok
+GET_LOD_STATS count: clamp
+Kyty CP sequencer: on (KYTY_CP_SEQ=1, verify=0, 64 snapshots of 4168 bytes)
+Initialized: Graphics
+Kyty event queues: repeated triggers coalesce (KYTY_EQUEUE_COALESCE)
+Pad: open user 1000 type 0 index 0 -> handle (0x00000001)
+Transferring control to ELF entry point
+
+
+========main()=========
+
+=============================================
+ASOBI PlayRoom
+=============================================
+Current Time    : Wed Dec 30 23:18:50 2026
+[src/Open.cpp:321 sceKernelOpen] path=/app0/debuginfo.txt flags=0x0 nativeFlags=0x8000 mode=00
+Build_Date Time : 296393 May  7 2026 11:17:42
+=============================================
+=============================================
+ARGS: file: /app0/args.txt
+[src/Open.cpp:321 sceKernelOpen] path=/app0/args.txt flags=0x0 nativeFlags=0x8000 mode=00
+ARGS: line: -package -sequence product -mode product -odxBinary -perfDisplay false -debugDisplay false -debugInput false 
+ARGS: C:\Astrobot_2_Test\Build\RunHybrid\AstroBot-NonRT-SoftAssert-Fixed1080p.exe -package -sequence product -mode product -odxBinary -perfDisplay false -debugDisplay false -debugInput false 
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003009614e0 self=0000000010f3dba0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7a90 self=0000000010f3d3c0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3c40 self=0000000010f3d600
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3cb0 self=000001000a246ac0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d20 self=000001000a247180
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d90 self=000001000a247a80
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e00 self=000001000a2472a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e70 self=000001000a247720
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3ee0 self=000001000a246be0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3f50 self=000001000a247cc0
+--------------------------------------------------------------------------------
+
+	js::GpuDevice ready to go!!
+
+		SDK VERSION   = [09000040]
+
+		GNMX CUE MODE = [NONE]
+
+		H/W TYPE      = [PROSPERO]
+
+--------------------------------------------------------------------------------
+
+Setup MaterialPackedShaderBinaries ...[9]
+
+		Material [lambert] is Replaced.
+
+		Material [JsA_DebugGrid] is Replaced.
+
+		Material [JsA_Sky] is Replaced.
+
+		Material [JsA_Ocean] is Replaced.
+
+		Material [JsA_3dPhoto] is Replaced.
+
+		Material [A_EF_Refraction] is Replaced.
+
+		Material [JsA_DecalDirt] is Replaced.
+
+		Material [JsA_Ramp] is Replaced.
+
+		Material [JsA_Decal] is Replaced.
+
+Setup MaterialPackedShaderBinaries ...[10]
+
+		Material [JsA_GrassShadow] is Replaced.
+
+		Material [JsA_GrassPrepass] is Replaced.
+
+		Material [JsA_GlassSpecular] is Replaced.
+
+		Material [JsA_Underwater] is Replaced.
+
+		Material [JsA_Waterfall] is Replaced.
+
+		Material [JsA_Warp] is Replaced.
+
+		Material [JsA_Water] is Replaced.
+
+		Material [JsA_Glass] is Replaced.
+
+		Material [JsA_Lava] is Replaced.
+
+		Material [JsA_Grass] is Replaced.
+
+Setup MaterialPackedShaderBinaries ...[13]
+
+		Material [JsA_CausticsMask] is Replaced.
+
+		Material [JsA_SprayClear] is Replaced.
+
+		Material [JsA_Spray] is Replaced.
+
+		Material [JsA_MagicTexture] is Replaced.
+
+		Material [JsA_SDF] is Replaced.
+
+		Material [JsA_GI] is Replaced.
+
+		Material [JsA_Stamp] is Replaced.
+
+		Material [JsA_Transition] is Replaced.
+
+		Material [JsA_Shadow] is Replaced.
+
+		Material [JsA_Cloud] is Replaced.
+
+		Material [JsA_Cloud2] is Replaced.
+
+		Material [JsA_BotEye] is Replaced.
+
+		Material [JsA_LensFlare] is Replaced.
+
+Setup MaterialPackedShaderBinaries ...[7]
+
+		Material [JsA_DebugDisplayOverdraw] is Replaced.
+
+		Material [JsA_Bottle] is Replaced.
+
+		Material [JsA_DebugDisplayNumber] is Replaced.
+
+		Material [JsA_FluidFx] is Replaced.
+
+		Material [JsA_DebugDisplayAreaOfTriangle] is Replaced.
+
+		Material [JsA_DecalRain] is Replaced.
+
+		Material [JsA_FlowLayer] is Replaced.
+
+Setup MaterialPackedShaderBinaries ...[3]
+
+		Material [JsZPrepass] is Replaced.
+
+		Material [ConstantColor] is Replaced.
+
+		Material [JsPBRSingle] is Replaced.
+
+Setup MaterialPackedShaderBinaries ...[1]
+
+		Material [JsPBRLayer] is Replaced.
+
+Setup MaterialPackedShaderBinaries ...[2]
+
+		Material [JsTriLayer] is Replaced.
+
+		Material [JsTriSingle] is Replaced.
+
+Setup MaterialPackedShaderBinaries ...[1]
+
+		Material [A_PT_Effect] is Replaced.
+
+Kyty AgcSuspendPoint: bounded (two frames in flight) (KYTY_AGC_DONE_MODE)
+version = 13
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e120 self=000001000a247840
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e420 self=000001000a247de0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313623e20 self=000001000a247ba0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638500 self=000001000a246e20
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638860 self=000001000a2461c0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638bc0 self=000001000a246f40
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638fa0 self=000001000a2462e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313639340 self=000001003b229120
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003136396e0 self=000001003b22ae60
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300960aa0 self=000001003b22a0e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a740 self=000001003b2295a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a820 self=000001003b229000
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a900 self=000001003b229480
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a9e0 self=000001003b22ad40
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aac0 self=000001003b229240
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aba0 self=000001003b229fc0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ac80 self=000001003b22a7a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ad60 self=000001003b229c60
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000031363ba30 self=000001003b229ea0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003143a0f20 self=000001003b22a320
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547d850 self=000001003b22a560
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dd50 self=000001003ad998a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dc10 self=000001003ad98580
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e750 self=000001003ad98b20
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e610 self=000001003ad990c0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e4d0 self=000001003ad999c0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547f330 self=000001003ad98220
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315779680 self=000001003ad98e80
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003154518e0 self=000001003ad99ae0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000319be9c00 self=000001003ad98fa0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=00000003161521d0 self=000001003ad991e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000316152300 self=000001003ad99300
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315756000 self=000001003ad986a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300a9e040 self=000001003ad99540
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000320a6ab70 self=000001003ad98340
+[src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180700C7 file=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSans-Bold.ttf
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180700C7 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Bold.ttf
+[src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x1A0835D7 file=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Bold.ttc
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x1A0835D7 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSans-Bold.ttf
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x1A0835D7 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansThai-Bold.ttf
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x1A0835D7 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Bold.ttc
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x1A0835D7 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Bold.ttf
+[src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180CB0D4 file=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Regular.ttc
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180CB0D4 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSans-Regular.ttf
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180CB0D4 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansThai-Regular.ttf
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180CB0D4 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Regular.ttc
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180CB0D4 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Regular.ttf
+[src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180700C3 file=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSans-Light.ttf
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180700C3 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Light.ttf
+[src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x1A0835D3 file=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Light.ttc
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x1A0835D3 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSans-Light.ttf
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x1A0835D3 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansThai-Light.ttf
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x1A0835D3 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Light.ttc
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x1A0835D3 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Light.ttf
+[src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180700C4 file=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSans-Regular.ttf
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180700C4 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Regular.ttf
+[src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180700C5 file=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSans-Medium.ttf
+[src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180700C5 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Medium.ttf
+MODL: PlayGo finished.
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000032461ff40 self=000001003f8ffb90
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964680 self=000001003f8febd0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964700 self=000001004b0fdf80
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964580 self=000001004b0ff4e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964480 self=000001004b0ff720
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964600 self=000001004b0fe520
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964380 self=000001004b0fee20
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964500 self=000001004b0ff060
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964280 self=000001004b0ffba0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964200 self=000001004b0ff180
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964400 self=000001004b0fe9a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964300 self=000001004b0fe880
+CP wait journal: 1 self-label waits passed without stopping the parse
+Kyty end-of-pipe labels: written at completion, CP waits see them at record time (KYTY_LABEL_MODE)
+AstroHybrid: ASTROHYBRID_OPT_1=1 (deferred unprotect skips host_lock when settled)
+Kyty page protection: write-watcher releases after the caller's lock (KYTY_DEFER_UNPROTECT)
+AstroHybrid: ASTROHYBRID_OPT_2=1 (texture binding memo default 32768 entries)
+GAME: Resident Load end 0.027000s
