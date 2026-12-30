@@ -564,7 +564,8 @@ public:
 				}
 				const auto backing_begin = source.backing_offset + (source_begin - source.vaddr);
 				const auto backing_end = backing_begin + (source_end - source_begin);
-				for (const auto& [__, alias]: m_maps) {
+				for (const auto& alias_item: m_maps) {
+					const auto& alias = alias_item.second;
 					const auto overlap_begin = std::max(backing_begin, alias.backing_offset);
 					const auto overlap_end =
 					    std::min(backing_end, alias.backing_offset + alias.size);
