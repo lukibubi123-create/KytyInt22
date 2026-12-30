@@ -6777,6 +6777,54 @@ void BufferCache::PrepareBdaWrites() {
 		}
 		candidates.ForEach([&](uint64_t begin, uint64_t end) {
 			const GuestRange candidate {begin, end - begin};
+			// Two live cache buffers may expose the same backing bytes through different Guest
+			// VAs. The bitmap identifies the written VA only after dispatch; until ownership can
+			// be retargeted to that exact producer, leave such ambiguous backing on the legacy path.
+			std::vector<Libs::LibKernel::Memory::GuestBackingInterval> candidate_backing;
+			uint64_t candidate_generation = 0;
+			(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+			    candidate.address, candidate.size, &candidate_backing, &candidate_generation);
+			if (candidate_generation == 0) {
+				return;
+			}
+			bool ambiguous_alias = false;
+			for (const auto& interval: candidate_backing) {
+				std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+				uint64_t alias_generation = 0;
+				(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+				    interval.source_vaddr, interval.size, &aliases, &alias_generation);
+				if (alias_generation != candidate_generation || aliases.empty()) {
+					ambiguous_alias = true;
+					break;
+				}
+				for (const auto& alias: aliases) {
+					const auto alias_end = alias.alias_vaddr + alias.size;
+					auto       it        = m_buffers.upper_bound(alias.alias_vaddr);
+					if (it != m_buffers.begin()) {
+						--it;
+					}
+					for (; it != m_buffers.end() && it->first < alias_end; ++it) {
+						if (it->second == id || IsBufferInvalid(it->second)) {
+							continue;
+						}
+						const auto& other = m_slot_buffers[it->second];
+						if (other.CpuAddress() < alias_end &&
+						    other.CpuAddress() + other.Size() > alias.alias_vaddr) {
+							ambiguous_alias = true;
+							break;
+						}
+					}
+					if (ambiguous_alias) {
+						break;
+					}
+				}
+				if (ambiguous_alias) {
+					break;
+				}
+			}
+			if (ambiguous_alias) {
+				return;
+			}
 			PendingBdaClaim pending;
 			pending.id = id;
 			EXIT_IF(!ClaimBackingWrite(id, std::span<const GuestRange>(&candidate, 1),
