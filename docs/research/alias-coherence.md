@@ -6,6 +6,15 @@ Research design for the `research/memory-residency` branch. This document define
 correctness requirements and an implementation sequence; it does not change runtime
 behavior.
 
+## Relationship to resource placement
+
+The backing-alias model is one layer of the broader resource-placement architecture
+specified in [resource-placement.md](resource-placement.md). Placement intent and
+actual Vulkan heap selection are decided when host resources are created; backing
+identity then connects Guest virtual views to those host representations for
+coherence. Alias discovery must not be used as a substitute for placement policy,
+and choosing Shared memory must not be used as a shortcut around ownership tracking.
+
 ## Architectural decision
 
 Guest virtual addresses remain the identity used by resource registration, buffer and
