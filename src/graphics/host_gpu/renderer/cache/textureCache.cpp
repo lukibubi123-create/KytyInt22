@@ -6558,11 +6558,12 @@ bool TextureCache::CompleteBackingReadback(ImageId id, GuestRange image_range) {
 	auto*            image = m_slot_images.try_get(id);
 	if (image == nullptr || !image->registered || image->depth_id ||
 	    image->info.data.address != image_range.address || image->info.data.size != image_range.size ||
-	    image->IsGpuModified()) {
+	    !image->IsGpuModified()) {
 		return false;
 	}
 	// DownloadImageMemory publishes the complete image into Guest backing before this
 	// transition. The native image remains a valid copy, but no longer exclusively owns it.
+	image->ClearGpuModified();
 	InvalidateCleanImageProofs(image->live.address, image->live.size,
 	                           Coherence::Source::ImageGpuClear);
 	return true;
