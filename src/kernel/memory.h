@@ -152,6 +152,7 @@ struct GuestBackingAliasRange {
 [[nodiscard]] bool QueryGuestBackingAliases(uint64_t vaddr, uint64_t size,
                                             std::vector<GuestBackingAliasRange>* ranges,
                                             uint64_t* generation = nullptr);
+[[nodiscard]] uint64_t GuestBackingMapGeneration() noexcept;
 
 // The direct-memory backing alias of [vaddr, vaddr + size) when one mapping holds the whole range,
 // or nullptr (not direct memory, or spanning mappings). The alias stays mapped and writable for
