@@ -463,6 +463,9 @@ public:
 	[[nodiscard]] static uint64_t MapGeneration() {
 		return s_map_generation.load(std::memory_order_relaxed);
 	}
+	[[nodiscard]] static uint64_t BackingMapGeneration() {
+		return s_backing_map_generation.load(std::memory_order_acquire);
+	}
 	// The tag a record for an access at `vaddr` is valid for (BackingAliasCached's `generation`):
 	// a reader of the alias checks it again after copying.
 	[[nodiscard]] static uint64_t MappingTag(uint64_t vaddr) {
@@ -499,7 +502,7 @@ public:
 		generation = 0;
 		if (!IsAvailable() || size == 0 || UINT64_MAX - vaddr < size) return false;
 		std::shared_lock lock(m_mutex);
-		generation = s_map_generation.load(std::memory_order_relaxed);
+		generation = s_backing_map_generation.load(std::memory_order_acquire);
 		const auto end = vaddr + size;
 		auto current = vaddr;
 		while (current < end) {
@@ -847,6 +850,9 @@ private:
 
 	// Starts at 1 so zero-initialized GuestBackingMappingCache entries never match.
 	inline static std::atomic<uint64_t> s_map_generation {1};
+	// Unlike the read-translation cache generation, this advances for every map-table mutation,
+	// including when KYTY_MAP_REGION_EPOCH keeps unrelated cache regions valid.
+	inline static std::atomic<uint64_t> s_backing_map_generation {1};
 	// KYTY_MAP_REGION_EPOCH: a change count per 64 MiB of guest address (1 TiB), each starting at
 	// (region + 1) << 32, so no region's tag equals another's or the global generation's.
 	static constexpr uint64_t RegionEpochBits  = 26;
@@ -1074,6 +1080,7 @@ private:
 	void InvalidateMapHints() {
 		m_map_hints = {};
 		s_map_generation.fetch_add(1, std::memory_order_seq_cst);
+		s_backing_map_generation.fetch_add(1, std::memory_order_release);
 	}
 	// The same for a change of the mappings in [vaddr, vaddr + size) only (every mapping the change
 	// adds, removes or replaces lies inside it): with KYTY_MAP_REGION_EPOCH the records of other
@@ -1084,6 +1091,7 @@ private:
 			return;
 		}
 		m_map_hints     = {};
+		s_backing_map_generation.fetch_add(1, std::memory_order_release);
 		const auto last = (vaddr + size - 1) >> RegionEpochBits;
 		if (last >= RegionEpochCount) {
 			s_map_generation.fetch_add(1, std::memory_order_seq_cst);
