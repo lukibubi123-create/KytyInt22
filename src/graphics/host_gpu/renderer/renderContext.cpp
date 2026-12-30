@@ -385,11 +385,24 @@ bool RenderContext::SynchronizeGpuBackingForRead(uint64_t vaddr, uint64_t size) 
 		if (!m_texture_cache.ScheduleUniqueBackingReadback(view_ranges, image_id, image_range)) {
 			return false;
 		}
-		if (const auto tick =
-		        m_buffer_cache.PendingBackingPublicationTick(image_range.address, image_range.size)) {
-			m_command_scheduler.Wait(*tick);
-			m_command_scheduler.WaitPriorityOperations(*tick);
+		// DownloadImageMemory publishes the whole image. Until the owner registry can expand
+		// and validate that complete backing interval, only accept an image wholly covered by
+		// one of the already-snapshotted views.
+		const bool image_fully_covered = std::any_of(
+		    views.begin(), views.end(), [&](const View& view) {
+			    return image_range.address >= view.address &&
+			           image_range.End() <= view.address + view.size;
+		    });
+		if (!image_fully_covered) {
+			return false;
 		}
+		const auto tick =
+		    m_buffer_cache.PendingBackingPublicationTick(image_range.address, image_range.size);
+		if (!tick) {
+			return false;
+		}
+		m_command_scheduler.Wait(*tick);
+		m_command_scheduler.WaitPriorityOperations(*tick);
 		if (!m_texture_cache.CompleteBackingReadback(image_id, image_range)) {
 			return false;
 		}
