@@ -889,6 +889,12 @@ private:
 	[[nodiscard]] std::pair<Buffer*, uint64_t> ObtainWrittenBufferNow(
 	    uint64_t vaddr, uint64_t size, std::span<const GuestRange> written, BufferId id,
 	    BufferId* obtained);
+	// Reserve backing ownership before a writable buffer binding is returned to the producer.
+	// Stable unmapped/partially backed ranges retain the existing VA/fault fallback for their holes.
+	[[nodiscard]] bool ClaimBackingWrite(BufferId id, std::span<const GuestRange> ranges);
+	[[nodiscard]] bool ResolveBackingOwner(const BackingOwnership::Owner& owner, uint64_t claim_id,
+	                                       uint64_t timeline_tick,
+	                                       std::span<const BackingOwnership::Entry> entries);
 	[[nodiscard]] std::pair<Buffer*, uint64_t> ApplyWrittenEpochHit(BufferId id, uint64_t vaddr,
 	                                                                uint64_t size,
 	                                                                std::span<const GuestRange> written,
