@@ -4102,7 +4102,8 @@ void BufferCache::ActivateBackingWrite(BufferId id, uint64_t claim_id) {
 
 bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint64_t claim_id,
                                       uint64_t timeline_tick,
-                                      std::span<const BackingOwnership::Entry> entries) {
+                                      std::span<const BackingOwnership::Entry> entries,
+                                      bool texture_lock_held) {
 	if (!GuestGpu::IsGpuThread() || !owner.Valid() || claim_id == 0 || entries.empty()) {
 		return false;
 	}
@@ -4210,6 +4211,7 @@ bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint
 	// The claim is still Publishing, so no new owner can enter while its alias protections are
 	// retired. Clear every Guest VA watcher, not just the resource's original virtual view.
 	const auto map_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+	std::vector<GuestRange> alias_ranges;
 	for (const auto& entry: entries) {
 		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
 		uint64_t generation = 0;
@@ -4223,7 +4225,19 @@ bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint
 			// The published Guest bytes are now the common source for every VA view. Other
 			// cached buffer representations must upload them before their next GPU use.
 			m_memory_tracker.MarkRegionAsCpuModified(alias.alias_vaddr, alias.size);
+			const GuestRange range {alias.alias_vaddr, alias.size};
+			if (range.Valid() &&
+			    std::none_of(alias_ranges.begin(), alias_ranges.end(), [&](const GuestRange& old) {
+				    return old.address == range.address && old.size == range.size;
+			    })) {
+				alias_ranges.push_back(range);
+			}
 		}
+	}
+	if (texture_lock_held) {
+		m_texture_cache.InvalidateBackingAliasesLocked(alias_ranges);
+	} else {
+		m_texture_cache.InvalidateBackingAliases(alias_ranges);
 	}
 	if (!validate_mapping()) {
 		return false;
