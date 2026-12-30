@@ -5028,18 +5028,13 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 		// BufferCache skips its TextureCache callback while this lock is held. Mark every image
 		// alias CPU-dirty now; the locked helper does not unprotect pages.
 		InvalidateBackingAliasesLocked(invalidation_ranges);
+	}
+	if (handed_off || alias_cpu_dirty) {
 		RefreshImage(id, RefreshIntent::Write);
 	}
 	const auto current_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
 	if (current_generation == 0) {
 		cancel_reservation();
-		if (handed_off) {
-			std::vector<GuestRange> invalidation_ranges;
-			for (const auto& alias: alias_views) {
-				invalidation_ranges.emplace_back(alias.alias_vaddr, alias.size);
-			}
-			InvalidateBackingAliasesLocked(invalidation_ranges);
-		}
 		return true;
 	}
 	if ((current_generation & 1u) == 0 && current_generation != map_generation) {
@@ -5095,11 +5090,6 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 		alias_views = std::move(refreshed_aliases);
 	}
 
-	if (!handed_off && alias_cpu_dirty) {
-		// A prior buffer/image owner or a CPU write through another VA changed the backing after
-		// this image's first refresh. Re-read it before the image becomes the new GPU owner.
-		RefreshImage(id, RefreshIntent::Write);
-	}
 	for (const auto& alias: alias_views) {
 		m_buffer_cache.m_memory_tracker.MarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
 	}
