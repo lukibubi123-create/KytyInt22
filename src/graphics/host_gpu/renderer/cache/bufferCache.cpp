@@ -4315,7 +4315,7 @@ bool BufferCache::ClaimBackingWrite(
 	// registry entries are not published GPU data and must never be read back by a CPU fault.
 	if (protect_aliases) {
 		for (const auto& alias: alias_views) {
-			m_memory_tracker.MarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
+			m_memory_tracker.MarkRegionAsGpuModifiedAfterBackingUpload(alias.alias_vaddr, alias.size);
 		}
 	}
 	return true;
