@@ -2,9 +2,9 @@
 
 ## Status
 
-Research design for the `research/memory-residency` branch. This document defines
-correctness requirements and an implementation sequence; it does not change runtime
-behavior.
+Research and implementation notes for the `research/memory-residency` branch.
+This document records the correctness requirements, the runtime integration currently
+present, known limitations, and the validation still required.
 
 ## Relationship to resource placement
 
@@ -741,9 +741,10 @@ CTest run, or emulator runtime validation has been performed for these changes.
 
 The runtime now keeps a lazy backing-offset index beside the Guest-VA mapping table.
 It is rebuilt under the shared mapping lock and tagged with the committed mapping
-generation. Entries are sorted by backing offset and carry a prefix maximum end, so
-an alias query can binary-search the first interval that might overlap and then visit
-only the candidate overlaps. The index is invalidated implicitly by the generation
+generation. Entries are sorted by backing offset and indexed by an augmented
+segment tree of maximum interval ends. An alias query prunes subtrees that cannot
+overlap and visits only candidate intervals, even when an early long mapping overlaps
+many later but expired intervals. The index is invalidated implicitly by the generation
 change; mapping transactions remain the source of truth.
 
 The ownership registry still stores disjoint, offset-sorted fragments in its vector,
