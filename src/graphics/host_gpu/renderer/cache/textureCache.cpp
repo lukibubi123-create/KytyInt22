@@ -393,8 +393,10 @@ struct TextureCache::ImageDownload {
 };
 
 TextureCache::TextureCache(GraphicContext& graphics, CommandScheduler& scheduler,
-                           PageManager& page_manager, BufferCache& buffer_cache)
-    : m_graphics(graphics), m_scheduler(scheduler), m_page_manager(page_manager),
+                           PageManager& page_manager, BufferCache& buffer_cache,
+                           BackingOwnership& backing_ownership)
+    : m_graphics(graphics), m_scheduler(scheduler), m_backing_ownership(backing_ownership),
+      m_page_manager(page_manager),
       m_blit_helper(graphics, scheduler),
       m_tiler(graphics, scheduler, buffer_cache.GetUtilityBuffer(MemoryUsage::Stream)),
       m_buffer_cache(buffer_cache),
