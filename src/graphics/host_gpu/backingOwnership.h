@@ -46,8 +46,21 @@ public:
 		uint64_t     resource_id         = 0;
 		uint64_t     resource_generation = 0;
 
+		// SlotVector identities are (index, generation), not just an index. Keep this
+		// conversion here so producer hooks cannot accidentally omit the reuse generation.
+		template <typename Slot>
+		[[nodiscard]] static Owner FromSlot(ResourceKind kind, const Slot& id) noexcept {
+			return {kind, id.index, id.generation};
+		}
+
+		[[nodiscard]] bool Valid() const noexcept {
+			return resource_id != std::numeric_limits<uint32_t>::max() &&
+			       resource_generation != 0;
+		}
+
 		[[nodiscard]] bool SameResource(const Owner& other) const noexcept {
-			return kind == other.kind && resource_id == other.resource_id &&
+			return Valid() && other.Valid() && kind == other.kind &&
+			       resource_id == other.resource_id &&
 			       resource_generation == other.resource_generation;
 		}
 	};
@@ -70,6 +83,9 @@ public:
 	[[nodiscard]] bool Claim(const Owner& owner, std::span<const ClaimRange> ranges,
 	                         uint64_t timeline_tick, uint64_t& claim_id) {
 		claim_id = 0;
+		if (!owner.Valid()) {
+			return false;
+		}
 		std::vector<ClaimRange> normalized;
 		if (!Normalize(ranges, normalized)) {
 			return false;
