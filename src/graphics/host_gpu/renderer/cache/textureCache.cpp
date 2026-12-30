@@ -1298,11 +1298,60 @@ void TextureCache::MarkAsMaybeDirty(ImageId id, Image& image) {
 	UntrackImage(id);
 }
 
+void TextureCache::UpdateImageBackingAliases(Image& image) {
+	if (!image.registered || image.live.Empty()) {
+		return;
+	}
+	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+	uint64_t generation = 0;
+	(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+	    image.live.address, image.live.size, &aliases, &generation);
+	if (generation == 0) {
+		return; // A mapping transaction is in flight; keep the last stable watcher snapshot.
+	}
+	std::vector<GuestRange> next;
+	next.reserve(aliases.size());
+	for (const auto& alias: aliases) {
+		const auto alias_end = alias.alias_vaddr + alias.size;
+		if (alias.alias_vaddr >= image.live.address && alias_end <= image.live.End()) {
+			continue; // The canonical live range is already watched by TrackImage.
+		}
+		const GuestRange range {alias.alias_vaddr, alias.size};
+		if (!range.Valid()) {
+			continue;
+		}
+		const bool seen = std::any_of(next.begin(), next.end(), [&](const GuestRange& old) {
+			return old.address == range.address && old.size == range.size;
+		});
+		if (!seen) {
+			next.push_back(range);
+		}
+	}
+	const bool unchanged = generation == image.backing_alias_generation &&
+	                       next.size() == image.backing_alias_views.size() &&
+	                       std::equal(next.begin(), next.end(), image.backing_alias_views.begin(),
+	                                  [](const GuestRange& a, const GuestRange& b) {
+			                          return a.address == b.address && a.size == b.size;
+		                                  });
+	if (unchanged) {
+		return;
+	}
+	for (const auto& old: image.backing_alias_views) {
+		m_page_manager.UpdatePageWatchers<false>(old.address, old.size);
+	}
+	for (const auto& range: next) {
+		m_page_manager.UpdatePageWatchers<true>(range.address, range.size);
+	}
+	image.backing_alias_views = std::move(next);
+	image.backing_alias_generation = generation;
+}
+
 void TextureCache::TrackImage(ImageId id) {
 	auto& image = m_slot_images[id];
 	if (!image.registered) {
 		return;
 	}
+	UpdateImageBackingAliases(image);
 	if (image.ChunkTracked()) {
 		TrackChunkImage(image);
 		return;
@@ -1737,6 +1786,11 @@ bool TextureCache::UploadKeptDepthLayers(Image& image, PartialUploadResult& resu
 
 void TextureCache::UntrackImage(ImageId id) {
 	auto& image = m_slot_images[id];
+	for (const auto& alias: image.backing_alias_views) {
+		m_page_manager.UpdatePageWatchers<false>(alias.address, alias.size);
+	}
+	image.backing_alias_views.clear();
+	image.backing_alias_generation = 0;
 	if (!image.IsTracked()) {
 		return;
 	}
