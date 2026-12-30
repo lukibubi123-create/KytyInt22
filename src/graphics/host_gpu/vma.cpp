@@ -1124,7 +1124,7 @@ void GraphicContext::DeleteImage(VulkanImage& image) {
 		const bool device_local = (memory_properties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0;
 		VramStats::Note(VramStats::Kind::Image, device_local,
 		                -static_cast<int64_t>(allocation_info.size));
-}
+	}
 	bool retained = false;
 	if (image.pool_eligible && NativeImagePoolEnabled()) {
 		uint64_t planning_budget = 0;
