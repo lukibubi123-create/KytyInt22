@@ -27,7 +27,7 @@ Kyty submission mode: queued (up to 64 commands per driver call; completion coal
 Kyty end-of-pipe timestamps: GPU times (KYTY_EOP_TIMESTAMPS), 16384 queries, 64 valid bits, 1.000 ns/tick
 Vulkan pipeline cache: loading _PipelineCache\PPSA21567.bin
 Vulkan pipeline cache: loaded 238.19 MB from _PipelineCache\PPSA21567.bin
-Known pipelines: 7079 keys loaded from _PipelineCache\PPSA21567.pipelines.known (2 ms)
+Known pipelines: 7079 keys loaded from _PipelineCache\PPSA21567.pipelines.known (1 ms)
 Program cache: enabled (_PipelineCache\PPSA21567.programs.bin; codegen 897a82fdbc5c9b89)
 Shader precompile: journal _PipelineCache\PPSA21567.shaders.journal: 713 sources, 759 permutations loaded (10 ms)
 Compute prewarm: the pipelines of replayed compute programs are built on 1 background thread(s)
@@ -37,11 +37,12 @@ Pipeline fast-first: new pipelines are built unoptimized and optimized in the ba
 Pipeline skip: 3 background builders; draws that only change the picture wait 2000 us for a new pipeline, then are skipped until it is built (KYTY_PIPELINE_SKIP_THREADS, KYTY_PIPELINE_SKIP_WAIT_US)
 Kyty Function-storage arrays: shrunk to their proven index bound (KYTY_FUNCTION_ARRAY_SHRINK=1)
 KYTY_CP_COMMIT: parts 0xff
-Eager readback: producer-tick batching enabled on side queue; staging=host-cached DRAM\nKyty platform: Windows 10.0.26300; hypervisor absent; memory integrity (HVCI) off, VBS secure kernel off (code integrity options 0x00000001); registry: VBS unset, HVCI unset; QPC 10.000 MHz
+Eager readback: producer-tick batching enabled on side queue; staging=host-cached DRAM
+Kyty platform: Windows 10.0.26300; hypervisor absent; memory integrity (HVCI) off, VBS secure kernel off (code integrity options 0x00000001); registry: VBS unset, HVCI unset; QPC 10.000 MHz
 Kyty platform: ntdll entry points: NtProtectVirtualMemory ok (4c 8b d1 b8); NtContinue ok (4c 8b d1 b8); KiUserExceptionDispatcher ok (fc 48 8b 05)
 Kyty platform: 1 module(s) from outside Windows and the emulator folder: graphics-hook64.dll
-Kyty fault cost: write fault round trip 2.70 us (0.60 us of it the VirtualProtect in the handler); VirtualProtect read-only 1.00 us/call + 0.017 us/page, read-write 0.50 us/call + 0.024 us/page; clock read 20 ns; a frame with 1,500 faults would spend ~4.3 ms on them (benchmark 1.0 ms)
-Program cache: loaded 1068 sources and 1222 permutations (294.2 MiB) from _PipelineCache\PPSA21567.programs.bin in 93.0 ms
+Kyty fault cost: write fault round trip 2.70 us (0.60 us of it the VirtualProtect in the handler); VirtualProtect read-only 1.05 us/call + 0.015 us/page, read-write 0.60 us/call + 0.022 us/page; clock read 20 ns; a frame with 1,500 faults would spend ~4.3 ms on them (benchmark 1.0 ms)
+Program cache: loaded 1068 sources and 1222 permutations (294.2 MiB) from _PipelineCache\PPSA21567.programs.bin in 91.9 ms
 Software RT pipelines: built on 2 background thread(s); a dispatch waits at most 250 ms for its kernel's pipeline, then is skipped until it is ready (KYTY_RT_PIPELINE_WAIT_MS; KYTY_RT_PIPELINE_ASYNC=0 waits for it)
 GET_LOD_STATS plain variant: on
 Shader precompile: 75/759 (9%): 75 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
@@ -57,7 +58,6 @@ Transferring control to ELF entry point
 Shader precompile: 225/759 (29%): 225 compiled, 0 present, 0 skipped, 0 failed, 0.2 s
 Shader precompile: 300/759 (39%): 300 compiled, 0 present, 0 skipped, 0 failed, 0.2 s
 Shader precompile: 375/759 (49%): 375 compiled, 0 present, 0 skipped, 0 failed, 0.2 s
-Kyty Function-storage arrays (KYTY_FUNCTION_ARRAY_SHRINK): lds_dwords 128 -> 32 elements, 512 -> 128 bytes per invocation
 
 
 ========main()=========
@@ -65,7 +65,7 @@ Kyty Function-storage arrays (KYTY_FUNCTION_ARRAY_SHRINK): lds_dwords 128 -> 32 
 =============================================
 ASOBI PlayRoom
 =============================================
-Current Time    : Wed Dec 30 01:36:16 2026
+Current Time    : Wed Dec 30 02:03:50 2026
 [src/Open.cpp:321 sceKernelOpen] path=/app0/debuginfo.txt flags=0x0 nativeFlags=0x8000 mode=00
 Build_Date Time : 296393 May  7 2026 11:17:42
 =============================================
@@ -74,16 +74,17 @@ ARGS: file: /app0/args.txt
 [src/Open.cpp:321 sceKernelOpen] path=/app0/args.txt flags=0x0 nativeFlags=0x8000 mode=00
 ARGS: line: -package -sequence product -mode product -odxBinary -perfDisplay false -debugDisplay false -debugInput false 
 ARGS: C:\Astrobot_TEST\Build\RunHybrid\AstroBot-NonRT-SoftAssert-Fixed1080p.exe -skipIntro -package -sequence product -mode product -odxBinary -perfDisplay false -debugDisplay false -debugInput false 
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003009614e0 self=0000010039d6df40
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7a90 self=0000010039d6eba0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3c40 self=0000010039d6d760
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3cb0 self=0000010039d6e2a0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d20 self=0000010039d6d9a0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d90 self=0000010039d6d0a0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e00 self=0000010039d6e840
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e70 self=0000010039d6ecc0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3ee0 self=0000010039d6d400
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3f50 self=0000010039f26110
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003009614e0 self=000001003aefc5a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7a90 self=000001003aefb3a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3c40 self=000001003aefc7e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3cb0 self=000001003aefb040
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d20 self=000001003a5d7810
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d90 self=000001003a5d7030
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e00 self=000001003a5d6bb0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e70 self=000001003a5d6cd0
+Kyty Function-storage arrays (KYTY_FUNCTION_ARRAY_SHRINK): lds_dwords 128 -> 32 elements, 512 -> 128 bytes per invocation
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3ee0 self=000001003a5d7150
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3f50 self=000001003a5d7930
 --------------------------------------------------------------------------------
 
 	js::GpuDevice ready to go!!
@@ -207,45 +208,43 @@ Setup MaterialPackedShaderBinaries ...[1]
 Kyty AgcSuspendPoint: bounded (two frames in flight) (KYTY_AGC_DONE_MODE)
 version = 13
 Kyty Function-storage arrays (KYTY_FUNCTION_ARRAY_SHRINK): lds_dwords 256 -> 224 elements, 1024 -> 896 bytes per invocation
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e120 self=000001003a5d7390
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e420 self=000001003a5d75d0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313623e20 self=000001003a5d76f0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638500 self=000001003a5d7ed0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638860 self=000001003a5d63d0
 Shader precompile: 450/759 (59%): 450 compiled, 0 present, 0 skipped, 0 failed, 0.3 s
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e120 self=00000100403b67f0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e420 self=00000100403b7b10
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313623e20 self=00000100403b6b50
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638500 self=00000100403b7c30
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638860 self=00000100403b65b0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638bc0 self=00000100403b7690
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638fa0 self=00000100403b78d0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313639340 self=00000100403b5dd0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003136396e0 self=00000100403b6490
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300960aa0 self=00000100403b6c70
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a740 self=000001004458a060
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a820 self=00000100445892e0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a900 self=000001004458af00
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a9e0 self=0000010044589400
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aac0 self=0000010044589880
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aba0 self=00000100445891c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ac80 self=000001004458aba0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ad60 self=0000010044589520
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000031363ba30 self=000001004458a720
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003143a0f20 self=000001004458a840
-Shader precompile: 525/759 (69%): 525 compiled, 0 present, 0 skipped, 0 failed, 0.3 s
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547d850 self=00000100445899a0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dd50 self=000001004458a3c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dc10 self=0000010044589be0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e750 self=00000100403b6910
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e610 self=000001004391e070
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e4d0 self=000001004391fdb0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547f330 self=000001004391fa50
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315779680 self=000001004391fed0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003154518e0 self=000001004391e850
-[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000319be9c00 self=000001004391e3d0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=00000003161521d0 self=000001004391e970
-[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000316152300 self=000001004391edf0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315756000 self=000001004391ebb0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300a9e040 self=000001004391f270
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000320a6ab70 self=000001004391f390
-Shader precompile: 600/759 (79%): 600 compiled, 0 present, 0 skipped, 0 failed, 0.5 s
-Shader precompile: 675/759 (88%): 675 compiled, 0 present, 0 skipped, 0 failed, 0.5 s
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638bc0 self=000001003a5d6610
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638fa0 self=0000010042dc5660
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313639340 self=0000010042dc6620
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003136396e0 self=0000010042dc5c00
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300960aa0 self=0000010042dc50c0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a740 self=0000010042dc5ae0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a820 self=0000010042dc4c40
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a900 self=0000010042dc62c0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a9e0 self=0000010042dc4a00
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aac0 self=0000010042dc5f60
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aba0 self=0000010042dc4d60
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ac80 self=0000010042dc48e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ad60 self=0000010042dc51e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000031363ba30 self=0000010040fd6460
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003143a0f20 self=0000010040fd6d60
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547d850 self=0000010040fd6b20
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dd50 self=0000010040fd66a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dc10 self=0000010040fd68e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e750 self=000001003a3c0160
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e610 self=000001003a3c0280
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e4d0 self=000001003a3c0700
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547f330 self=000001003a3c0820
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315779680 self=000001003a3bf980
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003154518e0 self=000001003a3c0940
+Shader precompile: 525/759 (69%): 525 compiled, 0 present, 0 skipped, 0 failed, 0.4 s
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000319be9c00 self=000001003a3bf620
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=00000003161521d0 self=000001003a3c0dc0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000316152300 self=000001003a3bf3e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315756000 self=000001003a3bf740
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300a9e040 self=000001003a3bf860
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000320a6ab70 self=000001003a3bfce0
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180700C7 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSans-Bold.ttf
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180700C7 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Bold.ttf
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x1A0835D7 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Bold.ttc
@@ -253,6 +252,8 @@ Shader precompile: 675/759 (88%): 675 compiled, 0 present, 0 skipped, 0 failed, 
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x1A0835D7 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansThai-Bold.ttf
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x1A0835D7 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Bold.ttc
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x1A0835D7 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Bold.ttf
+Shader precompile: 600/759 (79%): 600 compiled, 0 present, 0 skipped, 0 failed, 0.5 s
+Shader precompile: 675/759 (88%): 675 compiled, 0 present, 0 skipped, 0 failed, 0.6 s
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180CB0D4 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Regular.ttc
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180CB0D4 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSans-Regular.ttf
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180CB0D4 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansThai-Regular.ttf
@@ -272,43 +273,43 @@ Shader precompile: 675/759 (88%): 675 compiled, 0 present, 0 skipped, 0 failed, 
 MODL: PlayGo finished.
 Shader precompile: 750/759 (98%): 750 compiled, 0 present, 0 skipped, 0 failed, 0.7 s
 Kyty Function-storage arrays (KYTY_FUNCTION_ARRAY_SHRINK): lds_dwords 384 -> 352 elements, 1536 -> 1408 bytes per invocation
-Shader precompile: done, 759/759: 759 compiled, 0 present, 0 skipped, 0 failed, 0.7 s
-Pipeline journal: replay done after 0.7 s: 0 built (0.0 ms; 0 with another translator's modules, 0 from the pipeline list), 2922 skipped as known, 0 with modules not published, 0 failed, 0 beyond the driver cache limit (0 of the boot level '' first); driver cache 238190178 bytes
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003246244c0 self=0000010047985760
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964680 self=00000100479852e0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964700 self=0000010047985640
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964580 self=0000010047985880
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964480 self=0000010047985ac0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964380 self=000000fc004ea180
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964600 self=000000fc004e9760
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964280 self=000000fc004e9ac0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964500 self=000000fc004e9be0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964200 self=000000fc004e9d00
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964400 self=000000fc004e9f40
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964300 self=000000ffe61cfd80
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000324624500 self=00000100476512d0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964680 self=0000010047650310
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964700 self=0000010047650af0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964580 self=0000010047650c10
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964480 self=0000010047651090
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964600 self=0000010047650670
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964380 self=0000010047650f70
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964500 self=00000100476508b0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964200 self=0000010048cc3cb0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964280 self=00000100476509d0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964400 self=0000010048cc2510
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964300 self=0000010048cc3710
 CP wait journal: 1 self-label waits passed without stopping the parse
 Kyty end-of-pipe labels: written at completion, CP waits see them at record time (KYTY_LABEL_MODE)
 Kyty page protection: write-watcher releases after the caller's lock (KYTY_DEFER_UNPROTECT)
 AstroHybrid: ASTROHYBRID_OPT_2=1 (texture binding memo default 32768 entries)
-GAME: Resident Load end 0.025000s
+GAME: Resident Load end 0.024000s
 TextureBindingMemo: 32768 entries (31744 KiB)
+Shader precompile: done, 759/759: 759 compiled, 0 present, 0 skipped, 0 failed, 0.8 s
+Pipeline journal: replay done after 0.8 s: 0 built (0.0 ms; 0 with another translator's modules, 0 from the pipeline list), 2922 skipped as known, 0 with modules not published, 0 failed, 0 beyond the driver cache limit (0 of the boot level '' first); driver cache 238190178 bytes
 AstroHybrid: ASTROHYBRID_OPT_1=1 (deferred unprotect skips host_lock when settled)
 GPU: using buffer device address (BDA) shader memory access.
 GET_LOD_STATS mode: gpu
 GET_LOD_STATS reports: completion
 Game speed: frame-rate block at 0x93f0040 (game rate 60), real-time step on
 AudioDiag: DualSense speaker audio (controller -1, 48000 Hz): no single wired DualSense and no Bluetooth one; not played
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547fbf0 self=000001004deb1010
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315480870 self=000000ffe653db90
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315480ff0 self=000000ffe653da70
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=00000003154841f0 self=000000ffe653f0f0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315483930 self=000000ffe653be50
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315732f10 self=000000ffe653f570
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315732510 self=000000ffe653dcb0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000327b31f30 self=000000ffe653bf70
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000032aa437d0 self=000000ffe653c630
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000032d965790 self=000000ffe653d5f0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=00000003308a06b0 self=000000ffe653c870
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547fbf0 self=000000ffe8785750
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315480870 self=0000010053df01e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315480ff0 self=000000ffea066b00
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=00000003154841f0 self=000000ffea066f80
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315483930 self=000000ffea066d40
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315732f10 self=000000ffea066e60
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000315732510 self=000000ffea064dc0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=0000000327b31df0 self=000000ffea065120
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000032aa43690 self=000000ffea065360
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000032d965650 self=000000ffea0670a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=00000003308a0570 self=000000ffea067e20
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x18082444 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Regular.ttc
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x18082444 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Regular.ttc
@@ -320,19 +321,19 @@ AudioDiag: DualSense speaker audio (controller -1, 48000 Hz): no single wired Du
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x18070044 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSans-Regular.ttf
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180804C7 file=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Bold.ttc
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180804C7 fallback=C:\Astrobot_TEST\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Bold.ttf
-GAME: Armadillo Load end 0.596000s
-Haptics loading time: data/prein/haptics : 40.311000
+GAME: Armadillo Load end 0.569000s
+Haptics loading time: data/prein/haptics : 40.572000
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
-GAME: Armadillo Load end 0.178000s
-Haptics loading time: data/prein/haptics : 4.925000
+GAME: Armadillo Load end 0.182000s
+Haptics loading time: data/prein/haptics : 5.020000
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
 GAME: Transition Load end 0.030000s
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
-GAME: Armadillo Load end 0.178000s
-Haptics loading time: data/prein/haptics : 5.650000
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000f770c90 self=00000100c2a391a0
+GAME: Armadillo Load end 0.181000s
+Haptics loading time: data/prein/haptics : 6.006000
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000f770c90 self=00000100c0e3efb0
 LevelDocument Loaded: ui_pause_next [pause_menu]
-GAME: LoadLevelResources: ui_pause_next : 0.561 sec.
+GAME: LoadLevelResources: ui_pause_next : 0.521 sec.
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/ui_pause_hub/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 LevelDocument Loaded: ui_pause_hub [pause_menu_hub]
 LevelDocument Loaded: ui_pause_simple [pause_menu_simple]
@@ -372,16 +373,16 @@ LevelDocument Loaded: ui_camera_reset [ui_camera_reset]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world5_intro/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world5_unlock/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 LevelDocument Loaded: worldmap [worldmap]
-GAME: LoadLevelResources: worldmap : 0.823 sec.
-PLAY: [0:03] StartLevel worldmap : Heap Used 918.052MB, 1031968
+GAME: LoadLevelResources: worldmap : 0.790 sec.
+PLAY: [0:03] StartLevel worldmap : Heap Used 918.052MB, 1031967
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/spx flags=0x20000 nativeFlags=0x8000 mode=0555
 GAME: Armadillo Load end 0.184000s
-Haptics loading time: data/prein/haptics : 5.070000
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033aae1580 self=00000100c2a3e2a0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033ac543a0 self=00000100c2a3e840
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033ac54260 self=00000100c2a3b900
+Haptics loading time: data/prein/haptics : 4.943000
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033aadf420 self=00000100c0e427f0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033ac52920 self=00000100c0e437b0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033ac4dd20 self=00000100c0e41b90
 GAME: Level has started: 
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7fc0 self=00000100c2a3cb00
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7fc0 self=00000100c0e41dd0
 CB(0)[parent:7]
 CB(0)[parent:7]
 CB(0)[parent:7]
@@ -13181,12 +13182,12 @@ Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 17 so far)
 MRT split: draw #2 runs a second pass for colour slots 0x2 (one surface bound to several slots)
 MRT split: draw #3 runs a second pass for colour slots 0x2 (one surface bound to several slots)
 MRT split: draw #4 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033ee72a80 self=00000100c2a39980
-LevelDocument Loaded: transition_next [transition_next]
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033f0005c0 self=00000100c2a3e4e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033eea6700 self=00000100c0e40870
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033f00b4a0 self=00000100c0e3db70
 GAME: Level has started: 
+LevelDocument Loaded: transition_next [transition_next]
 GAME: Level has started: transition_next
-Pipeline skip: 0 draws skipped so far; 36 pipelines queued (16 ms building), 36 published (36 within the wait); 0 lookups found the queue full
+Pipeline skip: 0 draws skipped so far; 36 pipelines queued (17 ms building), 36 published (36 within the wait); 0 lookups found the queue full
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13442,6 +13443,7 @@ CB(0)[parent:7]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+CP wait journal: 65536 self-label waits passed without stopping the parse
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/diorama_astro_skin/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13465,7 +13467,6 @@ CB(0)[parent:7]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-CP wait journal: 65536 self-label waits passed without stopping the parse
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13803,10 +13804,6 @@ CB(0)[parent:7]
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-DispatchOverlap 10s (off): 39604 direct dispatches, 1316 unordered pairs (3.3%), 0 overlapped, 1002 indirect (0 empty skipped)
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-DrawPrep 10s: 286925 committed from a prepared slot, 5926 fell back to the serial path; unclean=683 backing=5207 shadermap=36
-DrawRun 10s (on): 293189 draws, 247696 eligible, 186978 key matches, 192105 continued (65.5%), 674 late fallbacks; misses: activity=989 command=691 images=674 (activity by service command=989); verify 0 checks, 0 mismatches; 9137 alias-excluded, 20062 acquisitions reused, 11497 dynamic re-emitted, 174602 partial pushes, 0 depth-promotions excluded, 21891 deferred; writes: 0 records, 0 continued; recall: 8901 matches, 4761 recalled, 21 sets missed; image epoch: 234576 skips, verify 0 checks, 0 mismatches; targets: 9526 kept, 70 late; pipeswap: 6807 matches, 6753 swapped, 0 incompatible
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13853,7 +13850,7 @@ DrawRun 10s (on): 293189 draws, 247696 eligible, 186978 key matches, 192105 cont
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-Kyty eager-side 10s: batches 1310, pages 1449, bytes 1231272, avg pages/batch 1.11, avg/max tick gap 1/9, avg/max batch writer spread 0/0, avg queue-submit 20.2 us, queue side, last current/producer tick 12344/12343
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13864,9 +13861,16 @@ Kyty eager-side 10s: batches 1310, pages 1449, bytes 1231272, avg pages/batch 1.
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/bot_layout/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/event/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/layers/sound_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+DispatchOverlap 10s (off): 40918 direct dispatches, 1367 unordered pairs (3.3%), 0 overlapped, 1038 indirect (0 empty skipped)
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics flags=0x20000 nativeFlags=0x8000 mode=0555
+DrawPrep 10s: 297801 committed from a prepared slot, 6120 fell back to the serial path; unclean=697 backing=5390 shadermap=33
+DrawRun 10s (on): 304270 draws, 256523 eligible, 193368 key matches, 198593 continued (65.3%), 695 late fallbacks; misses: activity=1077 command=722 images=695 (activity by service command=1077); verify 0 checks, 0 mismatches; 9654 alias-excluded, 20837 acquisitions reused, 11929 dynamic re-emitted, 180518 partial pushes, 0 depth-promotions excluded, 23062 deferred; writes: 0 records, 0 continued; recall: 9283 matches, 4981 recalled, 18 sets missed; image epoch: 242767 skips, verify 0 checks, 0 mismatches; targets: 9913 kept, 80 late; pipeswap: 7024 matches, 6963 swapped, 0 incompatible
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/final_boss_appear/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/goto_final_boss/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+Kyty eager-side 10s: batches 1358, pages 1497, bytes 1263936, avg pages/batch 1.10, avg/max tick gap 1/15, avg/max batch writer spread 0/0, avg queue-submit 19.5 us, queue side, last current/producer tick 12828/12827
+PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 1->4
+GAME: LoadLevelResources: 10F5BE15-4408-4825-8525-4289C2124309 : 0.601 sec.
+Pipeline skip: 0 draws skipped so far; 43 pipelines queued (20 ms building), 43 published (43 within the wait); 0 lookups found the queue full
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/ps5_standsup/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_activate_1/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_activate_2/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13878,57 +13882,7 @@ Kyty eager-side 10s: batches 1310, pages 1449, bytes 1231272, avg pages/batch 1.
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_fall_3/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/hub_crashsite/cinematics/satellite_fall_4/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 LevelDocument Loaded: hub_crashsite [hub_crashsite]
-CommitEpochFast 10s: written bindings 24576, accepted 8913 (36.3%), records 15662 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 209513, verify 0 checks, 0 mismatches, 0 races
-PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 1->4
-CP wait journal: 131072 self-label waits passed without stopping the parse
-Vulkan pipeline cache: saved 238190178 bytes to _PipelineCache\PPSA21567.bin (periodic, serialize 52.3 ms, write 257.1 ms)
-DispatchOverlap 10s (off): 48845 direct dispatches, 1202 unordered pairs (2.5%), 0 overlapped, 1809 indirect (0 empty skipped)
-DrawPrep 10s: 574407 committed from a prepared slot, 6826 fell back to the serial path; unclean=594 backing=6039 shadermap=193
-DrawRun 10s (on): 581836 draws, 444951 eligible, 325526 key matches, 334556 continued (57.5%), 579 late fallbacks; misses: activity=1544 command=1355 validation=4 images=579 (activity by service command=1544); verify 0 checks, 0 mismatches; 30274 alias-excluded, 43490 acquisitions reused, 20783 dynamic re-emitted, 303647 partial pushes, 0 depth-promotions excluded, 75666 deferred; writes: 0 records, 0 continued; recall: 9517 matches, 8943 recalled, 0 sets missed; image epoch: 424920 skips, verify 0 checks, 0 mismatches; targets: 19548 kept, 0 late; pipeswap: 11933 matches, 11840 swapped, 0 incompatible
-Kyty eager-side 10s: batches 1197, pages 1197, bytes 1075368, avg pages/batch 1.00, avg/max tick gap 1/10, avg/max batch writer spread 0/0, avg queue-submit 20.4 us, queue side, last current/producer tick 26265/26264
-GAME: LoadLevelResources: 10F5BE15-4408-4825-8525-4289C2124309 : 1.626 sec.
-PLAY: SubLevelLocator sublevel_locator_g5 [BF6E7D5E-46DA-4461-6ED3-E585D7D88FAB], state changed 1->4
-PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 6->3
-PLAY: SubLevelLocator sublevel_locator_g5 [BF6E7D5E-46DA-4461-6ED3-E585D7D88FAB], state changed 4->3
-GAME: LoadLevelResources: BF6E7D5E-46DA-4461-6ED3-E585D7D88FAB : 0.895 sec.
-PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 3->1
-PLAY: SubLevelLocator sublevel_locator_g5 [BF6E7D5E-46DA-4461-6ED3-E585D7D88FAB], state changed 3->1
-PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 1->4
-PLAY: SubLevelLocator sublevel_locator_g3 [AC7D7101-421A-7159-498A-E695D1CC77E4], state changed 1->4
-PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 4->3
-CP wait journal: 196608 self-label waits passed without stopping the parse
-Pipeline skip: 0 draws skipped so far; 43 pipelines queued (18 ms building), 43 published (43 within the wait); 0 lookups found the queue full
-PLAY: SubLevelLocator sublevel_locator_sg [5E58D865-4E9E-433B-83CE-2181F13F171A], state changed 1->4
-PLAY: SubLevelLocator sublevel_locator_g3 [AC7D7101-421A-7159-498A-E695D1CC77E4], state changed 4->3
-GAME: LoadLevelResources: AC7D7101-421A-7159-498A-E695D1CC77E4 : 1.445 sec.
-PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 3->1
-CommitEpochFast 10s: written bindings 20480, accepted 8167 (39.9%), records 12313 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 249727, verify 0 checks, 0 mismatches, 0 races
-PLAY: SubLevelLocator sublevel_locator_g4 [8AC60600-40CA-FF0C-4AAF-13AFF3F39BBE], state changed 1->4
-PLAY: SubLevelLocator sublevel_locator_sg [5E58D865-4E9E-433B-83CE-2181F13F171A], state changed 4->3
-GAME: LoadLevelResources: 5E58D865-4E9E-433B-83CE-2181F13F171A : 2.077 sec.
-PLAY: SubLevelLocator sublevel_locator_g3 [AC7D7101-421A-7159-498A-E695D1CC77E4], state changed 3->1
-PLAY: SubLevelLocator sublevel_locator_g4 [8AC60600-40CA-FF0C-4AAF-13AFF3F39BBE], state changed 4->3
-GAME: LoadLevelResources: 8AC60600-40CA-FF0C-4AAF-13AFF3F39BBE : 1.375 sec.
-PLAY: SubLevelLocator sublevel_locator_sg [5E58D865-4E9E-433B-83CE-2181F13F171A], state changed 3->1
-PLAY: SubLevelLocator sublevel_locator_g4 [8AC60600-40CA-FF0C-4AAF-13AFF3F39BBE], state changed 3->1
-PLAY: SubLevelLocator sublevel_locator_g3 [AC7D7101-421A-7159-498A-E695D1CC77E4], state changed 1->4
-DispatchOverlap 10s (off): 48752 direct dispatches, 1194 unordered pairs (2.4%), 0 overlapped, 1791 indirect (0 empty skipped)
-DrawPrep 10s: 556741 committed from a prepared slot, 6876 fell back to the serial path; unclean=587 backing=6055 shadermap=234
-DrawRun 10s (on): 564215 draws, 433780 eligible, 313269 key matches, 322077 continued (57.1%), 504 late fallbacks; misses: activity=1483 command=1447 validation=1 images=504 (activity by service command=1483); verify 0 checks, 0 mismatches; 32491 alias-excluded, 43590 acquisitions reused, 19472 dynamic re-emitted, 291274 partial pushes, 0 depth-promotions excluded, 78153 deferred; writes: 0 records, 0 continued; recall: 8528 matches, 7834 recalled, 59 sets missed; image epoch: 411359 skips, verify 0 checks, 0 mismatches; targets: 19437 kept, 6 late; pipeswap: 11739 matches, 11638 swapped, 0 incompatible
-PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 1->4
-Kyty eager-side 10s: batches 1184, pages 1184, bytes 1043416, avg pages/batch 1.00, avg/max tick gap 1/10, avg/max batch writer spread 0/0, avg queue-submit 22.9 us, queue side, last current/producer tick 40213/40212
-PLAY: SubLevelLocator sublevel_locator_g3 [AC7D7101-421A-7159-498A-E695D1CC77E4], state changed 4->3
-GAME: LoadLevelResources: AC7D7101-421A-7159-498A-E695D1CC77E4 : 0.633 sec.
-PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 1->4
-PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 4->3
-GAME: LoadLevelResources: D00E9848-47D4-F72F-909F-40B01FCF1B4E : 1.039 sec.
-PLAY: SubLevelLocator sublevel_locator_g3 [AC7D7101-421A-7159-498A-E695D1CC77E4], state changed 3->1
-GAME: LoadLevelResources: 10F5BE15-4408-4825-8525-4289C2124309 : 1.005 sec.
-PLAY: SubLevelLocator sublevel_locator_g2 [D00E9848-47D4-F72F-909F-40B01FCF1B4E], state changed 3->1
-CP wait journal: 262144 self-label waits passed without stopping the parse
-Pipeline skip: 0 draws skipped so far; 46 pipelines queued (20 ms building), 46 published (46 within the wait); 0 lookups found the queue full
-GAME: LoadLevelResources: bot_layout : 17.272 sec.
-GAME: LoadLevelResources: hub_crashsite : 20.615 sec.
+PLAY: SubLevelLocator sublevel_locator_g1 [10F5BE15-4408-4825-8525-4289C2124309], state changed 6->7
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13937,7 +13891,6 @@ GAME: LoadLevelResources: hub_crashsite : 20.615 sec.
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 33 so far)
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
@@ -13953,84 +13906,346 @@ Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 33 so far)
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/outro_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/outro_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
 [src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/outro_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/sound_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+LevelDocument Loaded: underwater_aerial_garden [aerial_garden]
+Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 33 so far)
+Pipeline skip: 0 draws skipped so far; 71 pipelines queued (35 ms building), 71 published (71 within the wait); 0 lookups found the queue full
+CommitEpochFast 10s: written bindings 24576, accepted 8854 (36.0%), records 15721 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 194497, verify 0 checks, 0 mismatches, 0 races
 PLAY: SubLevelLocator silhouette_sublevel_locator4 [AD4D3442-40C0-3255-F3F7-EE85C693C24D], state changed 7->6
 PLAY: SubLevelLocator silhouette_sublevel_locator5 [61323AF5-4F27-6873-5967-4B8B6B4F723D], state changed 7->6
 PLAY: SubLevelLocator silhouette_sublevel_locator3 [A97D21EB-48C6-829F-309C-30B6DAE9B6CF], state changed 7->6
-[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/sound_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
-LevelDocument Loaded: underwater_aerial_garden [aerial_garden]
-Pipeline skip: 0 draws skipped so far; 172 pipelines queued (74 ms building), 172 published (172 within the wait); 0 lookups found the queue full
-CommitEpochFast 10s: written bindings 20480, accepted 8813 (43.0%), records 11667 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 206035, verify 0 checks, 0 mismatches, 0 races
-GAME: LoadLevelResources: 93218A3E-4DC4-6602-64B8-F6A87A1E2029 : 1.536 sec.
-GAME: LoadLevelResources: underwater_aerial_garden : 2.224 sec.
+GAME: LoadLevelResources: 93218A3E-4DC4-6602-64B8-F6A87A1E2029 : 1.850 sec.
+GAME: LoadLevelResources: underwater_aerial_garden : 2.439 sec.
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 65 so far)
-Pipeline skip: 0 draws skipped so far; 175 pipelines queued (74 ms building), 175 published (175 within the wait); 0 lookups found the queue full
-CP wait journal: 327680 self-label waits passed without stopping the parse
-DispatchOverlap 10s (off): 53945 direct dispatches, 1423 unordered pairs (2.6%), 0 overlapped, 1479 indirect (0 empty skipped)
-DrawPrep 10s: 798470 committed from a prepared slot, 8476 fell back to the serial path; unclean=696 backing=7137 shadermap=643
-DrawRun 10s (on): 807658 draws, 726666 eligible, 507230 key matches, 535547 continued (66.3%), 470 late fallbacks; misses: activity=4489 command=1799 validation=3 images=470 (activity by service command=4383 submission resume=106); verify 0 checks, 0 mismatches; 16521 alias-excluded, 100037 acquisitions reused, 68329 dynamic re-emitted, 431228 partial pushes, 0 depth-promotions excluded, 39981 deferred; writes: 6055 records, 3122 continued; recall: 41403 matches, 34189 recalled, 1751 sets missed; image epoch: 772653 skips, verify 0 checks, 0 mismatches; targets: 52264 kept, 118 late; pipeswap: 34608 matches, 34179 swapped, 0 incompatible
-Pipeline skip: 0 draws skipped so far; 184 pipelines queued (75 ms building), 184 published (184 within the wait); 0 lookups found the queue full
-Kyty eager-side 10s: batches 2369, pages 2378, bytes 2215432, avg pages/batch 1.00, avg/max tick gap 1/16, avg/max batch writer spread 0/12, avg queue-submit 22.9 us, queue side, last current/producer tick 57570/57569
-CP wait journal: 393216 self-label waits passed without stopping the parse
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000f770db0 self=00000100c2a3ecc0
+CP wait journal: 131072 self-label waits passed without stopping the parse
+Pipeline skip: 0 draws skipped so far; 178 pipelines queued (79 ms building), 178 published (178 within the wait); 0 lookups found the queue full
+DispatchOverlap 10s (off): 55755 direct dispatches, 1432 unordered pairs (2.6%), 0 overlapped, 1695 indirect (0 empty skipped)
+DrawPrep 10s: 782322 committed from a prepared slot, 8447 fell back to the serial path; unclean=701 backing=7037 shadermap=709
+DrawRun 10s (on): 791485 draws, 712380 eligible, 489530 key matches, 517027 continued (65.3%), 540 late fallbacks; misses: activity=4560 command=1811 validation=5 images=540 (activity by service command=4466 submission resume=94); verify 0 checks, 0 mismatches; 15559 alias-excluded, 103650 acquisitions reused, 67663 dynamic re-emitted, 407850 partial pushes, 0 depth-promotions excluded, 37988 deferred; writes: 6287 records, 3290 continued; recall: 41739 matches, 34208 recalled, 1782 sets missed; image epoch: 763855 skips, verify 0 checks, 0 mismatches; targets: 55602 kept, 136 late; pipeswap: 33873 matches, 33487 swapped, 0 incompatible
+Kyty eager-side 10s: batches 2414, pages 2424, bytes 3129496, avg pages/batch 1.00, avg/max tick gap 1/18, avg/max batch writer spread 0/12, avg queue-submit 22.1 us, queue side, last current/producer tick 30509/30508
+CP wait journal: 196608 self-label waits passed without stopping the parse
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000f770db0 self=00000100c0e44bf0
 LevelDocument Loaded: underwater_aerial_garden [aerial_garden]
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033af793e0 self=00000100c2a3b7e0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000339fc7120 self=00000100c2a4c4c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000339fc6fe0 self=00000100c2a3e2a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033a032cc0 self=00000100c0e41ef0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033aefa220 self=00000100c0e305b0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033919e1e0 self=00000100c0e427f0
 GAME: Level has started: 
+CommitEpochFast 10s: written bindings 32768, accepted 16605 (50.7%), records 16163 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 324114, verify 0 checks, 0 mismatches, 0 races
 GAME: Level has started: underwater_aerial_garden
-CommitEpochFast 10s: written bindings 32768, accepted 15993 (48.8%), records 16775 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 363812, verify 0 checks, 0 mismatches, 0 races
 LevelDocument Loaded: underwater_aerial_garden [aerial_garden]
-PLAY: [0:46] StartLevel aerial_garden : Heap Used 1347.254MB, 2122928
+PLAY: [0:25] StartLevel aerial_garden : Heap Used 1345.922MB, 2105523
 PLAY: SubLevelLocator sublevel_secret [36AB6B90-4729-4556-7E2A-1EA08431B48B], state changed 7->6
 PLAY: SubLevelLocator sublevel_pool_underwater [19F2D5BB-4416-527D-65E2-11886594DE02], state changed 7->6
-Pipeline skip: 0 draws skipped so far; 187 pipelines queued (75 ms building), 187 published (187 within the wait); 0 lookups found the queue full
-Pipeline fast-first: 0 fast builds (0 graphics, 0 compute; draws waited 0.0 ms), 0 optimized swaps (worker 0.0 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 100 new pipelines seen; built optimized as usual: 99 driver-cache hits (probe 39.1 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (first 100 pipelines)
-DrawPrep 10s: 955333 committed from a prepared slot, 6050 fell back to the serial path; unclean=590 backing=5460
-DrawRun 10s (on): 963051 draws, 901082 eligible, 677877 key matches, 720835 continued (74.8%), 2654 late fallbacks; misses: activity=5796 command=1367 images=2654 (activity by service command=5211 submission resume=585); verify 0 checks, 0 mismatches; 9225 alias-excluded, 81162 acquisitions reused, 93701 dynamic re-emitted, 581181 partial pushes, 0 depth-promotions excluded, 25504 deferred; writes: 88800 records, 68825 continued; recall: 56447 matches, 44428 recalled, 3700 sets missed; image epoch: 939173 skips, verify 0 checks, 0 mismatches; targets: 49046 kept, 694 late; pipeswap: 50121 matches, 49546 swapped, 0 incompatible
-DispatchOverlap 10s (off): 62153 direct dispatches, 13815 unordered pairs (22.2%), 0 overlapped, 2003 indirect (0 empty skipped)
-CP wait journal: 458752 self-label waits passed without stopping the parse
-Kyty eager-side 10s: batches 1989, pages 2524, bytes 2427472, avg pages/batch 1.27, avg/max tick gap 1/18, avg/max batch writer spread 0/10, avg queue-submit 22.8 us, queue side, last current/producer tick 72386/72385
+Pipeline skip: 0 draws skipped so far; 190 pipelines queued (80 ms building), 190 published (190 within the wait); 0 lookups found the queue full
+Pipeline fast-first: 0 fast builds (0 graphics, 0 compute; draws waited 0.0 ms), 0 optimized swaps (worker 0.0 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 100 new pipelines seen; built optimized as usual: 99 driver-cache hits (probe 41.1 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (first 100 pipelines)
+CP wait journal: 262144 self-label waits passed without stopping the parse
+DispatchOverlap 10s (off): 65090 direct dispatches, 18098 unordered pairs (27.8%), 0 overlapped, 2202 indirect (0 empty skipped)
+DrawPrep 10s: 1057331 committed from a prepared slot, 5511 fell back to the serial path; unclean=540 backing=4950 shadermap=21
+DrawRun 10s (on): 1065144 draws, 997452 eligible, 760809 key matches, 807242 continued (75.8%), 3032 late fallbacks; misses: activity=6166 command=1566 validation=1 images=3032 (activity by service command=5405 submission resume=761); verify 0 checks, 0 mismatches; 8507 alias-excluded, 82421 acquisitions reused, 101184 dynamic re-emitted, 649483 partial pushes, 0 depth-promotions excluded, 25894 deferred; writes: 117253 records, 93535 continued; recall: 61687 matches, 47914 recalled, 4579 sets missed; image epoch: 1037899 skips, verify 0 checks, 0 mismatches; targets: 53419 kept, 658 late; pipeswap: 54166 matches, 53547 swapped, 0 incompatible
+Kyty eager-side 10s: batches 1921, pages 2652, bytes 2028456, avg pages/batch 1.38, avg/max tick gap 1/18, avg/max batch writer spread 0/3, avg queue-submit 23.1 us, queue side, last current/producer tick 45081/45080
 MRT split: draw #4096 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+CommitEpochFast 10s: written bindings 319488, accepted 281296 (88.0%), records 38087 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 363275, verify 0 checks, 0 mismatches, 0 races
+CP wait journal: 327680 self-label waits passed without stopping the parse
 MRT split: draw #8192 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-CommitEpochFast 10s: written bindings 364544, accepted 322860 (88.6%), records 41563 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 383165, verify 0 checks, 0 mismatches, 0 races
-CP wait journal: 524288 self-label waits passed without stopping the parse
+Vulkan pipeline cache: saved 238190178 bytes to _PipelineCache\PPSA21567.bin (periodic, serialize 140.0 ms, write 327.3 ms)
 AstroHybrid OPT_1: 4096 settled spans skipped host_lock
-Vulkan pipeline cache: saved 238190178 bytes to _PipelineCache\PPSA21567.bin (periodic, serialize 141.5 ms, write 314.4 ms)
-Pipeline fast-first: 0 fast builds (0 graphics, 0 compute; draws waited 0.0 ms), 0 optimized swaps (worker 0.0 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 133 new pipelines seen; built optimized as usual: 133 driver-cache hits (probe 51.0 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (60 s report)
-DrawPrep 10s: 2297760 committed from a prepared slot, 4910 fell back to the serial path; unclean=392 backing=4518
-DrawRun 10s (on): 2310930 draws, 2195466 eligible, 1662129 key matches, 1775075 continued (76.8%), 3482 late fallbacks; misses: activity=14352 command=2807 images=3482 (activity by service command=12627 submission resume=1725); verify 0 checks, 0 mismatches; 3174 alias-excluded, 193359 acquisitions reused, 247590 dynamic re-emitted, 1415352 partial pushes, 0 depth-promotions excluded, 27565 deferred; writes: 323028 records, 253105 continued; recall: 155752 matches, 118770 recalled, 15503 sets missed; image epoch: 2340702 skips, verify 0 checks, 0 mismatches; targets: 133453 kept, 49 late; pipeswap: 130105 matches, 128841 swapped, 0 incompatible
-DispatchOverlap 10s (off): 96159 direct dispatches, 49490 unordered pairs (51.5%), 0 overlapped, 2866 indirect (0 empty skipped)
-Kyty submit waits: last 60 s, 5808 batches waited on the host for texture staging copies or upload DMA submits, 2593.07 ms in total, longest 68.08 ms
-MRT split: draw #12288 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-Kyty BDA passes: last 60 s, per frame: idle 0.0, hot runs 4.2 (0.00 MB), dirty log 2.7 (5.39 MB), full scan 0.13 (0.99 MB)
-Kyty fault cost: last 60 s, 60.2 fps: 74 faults/frame at 225.6 us in the handler (16.64 ms/frame); protect 58 calls/frame at 7.2 us (40 pages/call); unprotect 32 calls/frame at 14.5 us (66 pages/call); model 101.2 us/fault, 11.7 us/call, tightening 7.8 us beyond its pages, slow level 0
-Kyty eager-side 10s: batches 2406, pages 4332, bytes 4518780, avg pages/batch 1.80, avg/max tick gap 1/17, avg/max batch writer spread 0/5, avg queue-submit 25.2 us, queue side, last current/producer tick 88626/88625
-Pipeline skip: 0 draws skipped so far; 387 pipelines queued (130 ms building), 387 published (387 within the wait); 0 lookups found the queue full
+DrawPrep 10s: 2246277 committed from a prepared slot, 4752 fell back to the serial path; unclean=376 backing=4376
+DrawRun 10s (on): 2259075 draws, 2147349 eligible, 1634636 key matches, 1745049 continued (77.2%), 3193 late fallbacks; misses: activity=13785 command=3159 images=3193 (activity by service command=11944 submission resume=1841); verify 0 checks, 0 mismatches; 2998 alias-excluded, 185824 acquisitions reused, 234620 dynamic re-emitted, 1387155 partial pushes, 0 depth-promotions excluded, 26258 deferred; writes: 311154 records, 249233 continued; recall: 144892 matches, 108649 recalled, 14933 sets missed; image epoch: 2283125 skips, verify 0 checks, 0 mismatches; targets: 127849 kept, 56 late; pipeswap: 127357 matches, 125989 swapped, 0 incompatible
+DispatchOverlap 10s (off): 93060 direct dispatches, 47780 unordered pairs (51.3%), 0 overlapped, 2772 indirect (0 empty skipped)
+Kyty eager-side 10s: batches 2413, pages 4313, bytes 2247488, avg pages/batch 1.79, avg/max tick gap 1/12, avg/max batch writer spread 0/13, avg queue-submit 25.2 us, queue side, last current/producer tick 61480/61479
 PLAY: SubLevelLocator sublevel_locator_veg_chibi [03E392BA-41D8-DB7E-67D7-0AB3A537B83E], state changed 6->7
-Pipeline skip: 0 draws skipped so far; 388 pipelines queued (131 ms building), 388 published (388 within the wait); 0 lookups found the queue full
-CP wait journal: 589824 self-label waits passed without stopping the parse
-MRT split: draw #16384 runs a second pass for colour slots 0x2 (one surface bound to several slots)
-CommitEpochFast 10s: written bindings 393216, accepted 348812 (88.7%), records 44271 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 500700, verify 0 checks, 0 mismatches, 0 races
+MRT split: draw #12288 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+Pipeline skip: 0 draws skipped so far; 391 pipelines queued (138 ms building), 391 published (391 within the wait); 0 lookups found the queue full
+CP wait journal: 393216 self-label waits passed without stopping the parse
 Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 129 so far)
-Pipeline skip: 0 draws skipped so far; 397 pipelines queued (135 ms building), 397 published (397 within the wait); 0 lookups found the queue full
-DrawPrep 10s: 2122328 committed from a prepared slot, 4912 fell back to the serial path; unclean=385 backing=4527
-DrawRun 10s (on): 2135259 draws, 2026700 eligible, 1497193 key matches, 1630000 continued (76.3%), 2378 late fallbacks; misses: activity=12357 command=2893 images=2378 (activity by service command=10827 submission resume=1530); verify 0 checks, 0 mismatches; 7493 alias-excluded, 194993 acquisitions reused, 238862 dynamic re-emitted, 1295439 partial pushes, 0 depth-promotions excluded, 33233 deferred; writes: 292327 records, 244496 continued; recall: 124548 matches, 92258 recalled, 11871 sets missed; image epoch: 2171871 skips, verify 0 checks, 0 mismatches; targets: 132093 kept, 97 late; pipeswap: 148057 matches, 146649 swapped, 0 incompatible
-DispatchOverlap 10s (off): 95702 direct dispatches, 48461 unordered pairs (50.6%), 0 overlapped, 2811 indirect (0 empty skipped)
-Kyty eager-side 10s: batches 2457, pages 5023, bytes 4505812, avg pages/batch 2.04, avg/max tick gap 1/17, avg/max batch writer spread 0/7, avg queue-submit 24.9 us, queue side, last current/producer tick 104825/104824
-CP wait journal: 655360 self-label waits passed without stopping the parse
+CommitEpochFast 10s: written bindings 385024, accepted 341268 (88.6%), records 43627 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 467665, verify 0 checks, 0 mismatches, 0 races
+Pipeline skip: 0 draws skipped so far; 400 pipelines queued (142 ms building), 400 published (400 within the wait); 0 lookups found the queue full
+MRT split: draw #16384 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+CP wait journal: 458752 self-label waits passed without stopping the parse
+DrawPrep 10s: 1957202 committed from a prepared slot, 4691 fell back to the serial path; unclean=364 backing=4327
+DrawRun 10s (on): 1969519 draws, 1861396 eligible, 1359593 key matches, 1492677 continued (75.8%), 2095 late fallbacks; misses: activity=10980 command=2802 images=2095 (activity by service command=9579 submission resume=1401); verify 0 checks, 0 mismatches; 6846 alias-excluded, 184051 acquisitions reused, 222575 dynamic re-emitted, 1162801 partial pushes, 0 depth-promotions excluded, 34227 deferred; writes: 252770 records, 215414 continued; recall: 107260 matches, 77094 recalled, 10742 sets missed; image epoch: 1994338 skips, verify 0 checks, 0 mismatches; targets: 124451 kept, 101 late; pipeswap: 146866 matches, 145525 swapped, 0 incompatible
+DispatchOverlap 10s (off): 92784 direct dispatches, 46938 unordered pairs (50.6%), 0 overlapped, 2737 indirect (0 empty skipped)
+Kyty eager-side 10s: batches 2424, pages 4594, bytes 2906096, avg pages/batch 1.90, avg/max tick gap 1/12, avg/max batch writer spread 0/13, avg queue-submit 24.5 us, queue side, last current/producer tick 76989/76988
+PLAY: SubLevelLocator sublevel_floating_platform [EF3A1735-4E11-071C-32E5-EE84CBE89FCB], state changed 6->7
 MRT split: draw #20480 runs a second pass for colour slots 0x2 (one surface bound to several slots)
---- Device loss: submission/wait tick=109878, KYTY_DEVICE_FAULT_DIAGNOSTICS=0 ---
---- Device fault (Success): "" addresses=1 vendor=0 binary=25844 ---
-  vendor binary written to _device_fault.nv-gpudmp
-  address[0]: WriteInvalid at 0x0000000000000000 (precision 0x1000)
-  No GPU breadcrumbs: NV checkpoints and VK_AMD_buffer_marker breadcrumbs are off (KYTY_DEVICE_FAULT_DIAGNOSTICS=1, KYTY_GPU_BREADCRUMBS).
---- Build ---
-Source build 6a35781
---- Error ---
-MasterSemaphore: wait for tick 109878 failed: ErrorDeviceLost (gpu tick 109877)
- in C:\kyty-src19\src\graphics\host_gpu\renderer\masterSemaphore.cpp:123
---- Build ---
-Source build 6a35781
---- Error ---
-wait for side readback failed: ErrorDeviceLost (-4)
- in C:\kyty-src19\src\graphics\host_gpu\vulkanCommon.cpp:149
+CommitEpochFast 10s: written bindings 282624, accepted 236289 (83.6%), records 46197 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 538785, verify 0 checks, 0 mismatches, 0 races
+Pipeline skip: 0 draws skipped so far; 406 pipelines queued (145 ms building), 406 published (406 within the wait); 0 lookups found the queue full
+PLAY: SubLevelLocator sublevel_locator_optimize_chibi [4751DB30-4BBF-47E8-4AE0-DB9F655F22A7], state changed 6->7
+CP wait journal: 524288 self-label waits passed without stopping the parse
+AstroHybrid OPT_1: 8192 settled spans skipped host_lock
+MRT split: draw #24576 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+Pipeline skip: 0 draws skipped so far; 411 pipelines queued (148 ms building), 411 published (411 within the wait); 0 lookups found the queue full
+Pipeline fast-first: 0 fast builds (0 graphics, 0 compute; draws waited 0.0 ms), 0 optimized swaps (worker 0.0 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 147 new pipelines seen; built optimized as usual: 147 driver-cache hits (probe 58.3 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (60 s report)
+DrawPrep 10s: 1818095 committed from a prepared slot, 5273 fell back to the serial path; unclean=420 backing=4853
+DrawRun 10s (on): 1830831 draws, 1723113 eligible, 1200536 key matches, 1359994 continued (74.3%), 1758 late fallbacks; misses: activity=11100 command=2524 images=1758 (activity by service command=9934 submission resume=1166); verify 0 checks, 0 mismatches; 470 alias-excluded, 188025 acquisitions reused, 240528 dynamic re-emitted, 1031668 partial pushes, 0 depth-promotions excluded, 29907 deferred; writes: 186426 records, 161733 continued; recall: 99501 matches, 69073 recalled, 10106 sets missed; image epoch: 1855665 skips, verify 0 checks, 0 mismatches; targets: 122994 kept, 61 late; pipeswap: 173082 matches, 171479 swapped, 0 incompatible
+DispatchOverlap 10s (off): 105545 direct dispatches, 53829 unordered pairs (51.0%), 0 overlapped, 2901 indirect (0 empty skipped)
+Kyty submit waits: last 60 s, 8491 batches waited on the host for texture staging copies or upload DMA submits, 5101.45 ms in total, longest 65.21 ms
+Kyty BDA passes: last 60 s, per frame: idle 0.0, hot runs 4.0 (0.00 MB), dirty log 4.1 (9.47 MB), full scan 0.22 (2.33 MB)
+Kyty fault cost: last 60 s, 53.6 fps: 151 faults/frame at 134.4 us in the handler (20.33 ms/frame); protect 83 calls/frame at 8.5 us (45 pages/call); unprotect 58 calls/frame at 15.2 us (60 pages/call); model 105.1 us/fault, 12.8 us/call, tightening 11.1 us beyond its pages, slow level 0
+Kyty eager-side 10s: batches 2791, pages 5019, bytes 3161480, avg pages/batch 1.80, avg/max tick gap 1/14, avg/max batch writer spread 0/12, avg queue-submit 27.8 us, queue side, last current/producer tick 93094/93093
+PLAY: SubLevelLocator sublevel_locator_veg_chibi [03E392BA-41D8-DB7E-67D7-0AB3A537B83E], state changed 7->6
+Pipeline skip: 0 draws skipped so far; 412 pipelines queued (148 ms building), 412 published (412 within the wait); 0 lookups found the queue full
+CP wait journal: 589824 self-label waits passed without stopping the parse
+Pipeline skip: 0 draws skipped so far; 421 pipelines queued (149 ms building), 421 published (421 within the wait); 0 lookups found the queue full
+MRT split: draw #28672 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+CommitEpochFast 10s: written bindings 237568, accepted 189625 (79.8%), records 47832 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 465895, verify 0 checks, 0 mismatches, 0 races
+PLAY: SubLevelLocator sublevel_locator [3C6F4265-4546-AC4B-80C4-70B5C7654412], state changed 6->7
+CP wait journal: 655360 self-label waits passed without stopping the parse
+MRT split: draw #32768 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+DrawPrep 10s: 1620802 committed from a prepared slot, 5764 fell back to the serial path; unclean=453 backing=5311
+DrawRun 10s (on): 1634457 draws, 1538932 eligible, 1055365 key matches, 1214529 continued (74.3%), 2671 late fallbacks; misses: activity=11110 command=2490 images=2671 (activity by service command=9942 submission resume=1168); verify 0 checks, 0 mismatches; 1203 alias-excluded, 156783 acquisitions reused, 239350 dynamic re-emitted, 920088 partial pushes, 0 depth-promotions excluded, 24843 deferred; writes: 109301 records, 91668 continued; recall: 93561 matches, 68641 recalled, 6766 sets missed; image epoch: 1626113 skips, verify 0 checks, 0 mismatches; targets: 98170 kept, 134 late; pipeswap: 172764 matches, 170911 swapped, 0 incompatible
+DispatchOverlap 10s (off): 104570 direct dispatches, 48376 unordered pairs (46.3%), 0 overlapped, 3061 indirect (0 empty skipped)
+Kyty eager-side 10s: batches 2714, pages 4665, bytes 3247304, avg pages/batch 1.72, avg/max tick gap 1/15, avg/max batch writer spread 0/23, avg queue-submit 25.7 us, queue side, last current/producer tick 109619/109618
+AstroHybrid OPT_1: 12288 settled spans skipped host_lock
+CP wait journal: 720896 self-label waits passed without stopping the parse
+Vulkan pipeline cache: saved 238190178 bytes to _PipelineCache\PPSA21567.bin (periodic, serialize 78.3 ms, write 296.3 ms)
+CommitEpochFast 10s: written bindings 188416, accepted 148644 (78.9%), records 39682 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 512521, verify 0 checks, 0 mismatches, 0 races
+Pipeline skip: 0 draws skipped so far; 429 pipelines queued (150 ms building), 429 published (429 within the wait); 0 lookups found the queue full
+Pipeline skip: 0 draws skipped so far; 432 pipelines queued (150 ms building), 432 published (432 within the wait); 0 lookups found the queue full
+PLAY: SubLevelLocator sublevel_locator [F3487E1D-452D-FC91-898E-1FA14FC2B205], state changed 7->6
+PLAY: SubLevelLocator sublevel_locator [2FCF56ED-486F-84F5-C79B-A7A901BC34D1], state changed 7->6
+PLAY: SubLevelLocator sublevel_locator_optimize_chibi [4751DB30-4BBF-47E8-4AE0-DB9F655F22A7], state changed 7->6
+DispatchOverlap 10s (off): 67152 direct dispatches, 12757 unordered pairs (19.0%), 0 overlapped, 1890 indirect (0 empty skipped)
+DrawPrep 10s: 1107979 committed from a prepared slot, 6467 fell back to the serial path; unclean=574 backing=5893
+DrawRun 10s (on): 1115136 draws, 1055074 eligible, 753176 key matches, 865322 continued (77.6%), 283 late fallbacks; misses: activity=9003 command=2185 images=283 (activity by service command=8467 submission resume=536); verify 0 checks, 0 mismatches; 451 alias-excluded, 98300 acquisitions reused, 154521 dynamic re-emitted, 722243 partial pushes, 0 depth-promotions excluded, 15967 deferred; writes: 116558 records, 107353 continued; recall: 50347 matches, 33086 recalled, 4663 sets missed; image epoch: 1097615 skips, verify 0 checks, 0 mismatches; targets: 51097 kept, 19 late; pipeswap: 123334 matches, 121460 swapped, 0 incompatible
+Kyty eager-side 10s: batches 1779, pages 2003, bytes 1456944, avg pages/batch 1.13, avg/max tick gap 1/10, avg/max batch writer spread 0/2, avg queue-submit 25.9 us, queue side, last current/producer tick 124704/124703
+PLAY: SubLevelLocator sublevel_locator [F3487E1D-452D-FC91-898E-1FA14FC2B205], restore to 7 (current: 6)
+PLAY: SubLevelLocator sublevel_locator [2FCF56ED-486F-84F5-C79B-A7A901BC34D1], restore to 7 (current: 6)
+PLAY: SubLevelLocator sublevel_locator_optimize_chibi [4751DB30-4BBF-47E8-4AE0-DB9F655F22A7], restore to 7 (current: 6)
+PLAY: SubLevelLocator sublevel_locator [2FCF56ED-486F-84F5-C79B-A7A901BC34D1], state changed 6->7
+PLAY: SubLevelLocator sublevel_locator_optimize_chibi [4751DB30-4BBF-47E8-4AE0-DB9F655F22A7], state changed 6->7
+PLAY: SubLevelLocator sublevel_locator [F3487E1D-452D-FC91-898E-1FA14FC2B205], state changed 6->7
+PLAY: SubLevelLocator sublevel_locator_optimize_chibi [4751DB30-4BBF-47E8-4AE0-DB9F655F22A7], state changed 7->6
+PLAY: SubLevelLocator sublevel_locator_optimize_chibi [4751DB30-4BBF-47E8-4AE0-DB9F655F22A7], state changed 6->7
+CP wait journal: 786432 self-label waits passed without stopping the parse
+CommitEpochFast 10s: written bindings 143360, accepted 122156 (85.2%), records 21204 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 460907, verify 0 checks, 0 mismatches, 0 races
+CP wait journal: 851968 self-label waits passed without stopping the parse
+Pad: 1 input states dropped unread (the 64-state history was full; 1 in all)
+DispatchOverlap 10s (off): 66512 direct dispatches, 12409 unordered pairs (18.7%), 0 overlapped, 1800 indirect (0 empty skipped)
+DrawPrep 10s: 986910 committed from a prepared slot, 6262 fell back to the serial path; unclean=558 backing=5704
+DrawRun 10s (on): 993684 draws, 941796 eligible, 662943 key matches, 768144 continued (77.3%), 64 late fallbacks; misses: activity=7429 command=1904 images=64 (activity by service command=6946 submission resume=483); verify 0 checks, 0 mismatches; 358 alias-excluded, 89287 acquisitions reused, 142672 dynamic re-emitted, 642268 partial pushes, 0 depth-promotions excluded, 14787 deferred; writes: 99590 records, 91698 continued; recall: 46919 matches, 29848 recalled, 4789 sets missed; image epoch: 976647 skips, verify 0 checks, 0 mismatches; targets: 45029 kept, 68 late; pipeswap: 114534 matches, 112834 swapped, 0 incompatible
+Kyty eager-side 10s: batches 1702, pages 1849, bytes 1865984, avg pages/batch 1.09, avg/max tick gap 1/20, avg/max batch writer spread 0/0, avg queue-submit 26.3 us, queue side, last current/producer tick 140174/140173
+CP wait journal: 917504 self-label waits passed without stopping the parse
+Pad: 7 input states dropped unread (the 64-state history was full; 8 in all)
+AstroHybrid OPT_1: 16384 settled spans skipped host_lock
+CommitEpochFast 10s: written bindings 126976, accepted 101952 (80.3%), records 25014 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 487741, verify 0 checks, 0 mismatches, 0 races
+Pipeline skip: 0 draws skipped so far; 433 pipelines queued (150 ms building), 433 published (433 within the wait); 0 lookups found the queue full
+PLAY: SubLevelLocator sublevel_pool_underwater [19F2D5BB-4416-527D-65E2-11886594DE02], state changed 6->7
+MRT split: draw #36864 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+CP wait journal: 983040 self-label waits passed without stopping the parse
+Pad: 7 input states dropped unread (the 64-state history was full; 15 in all)
+MRT split: draw #40960 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+DispatchOverlap 10s (off): 99206 direct dispatches, 38390 unordered pairs (38.7%), 0 overlapped, 3039 indirect (0 empty skipped)
+DrawPrep 10s: 1333785 committed from a prepared slot, 6594 fell back to the serial path; unclean=515 backing=6079
+DrawRun 10s (on): 1346588 draws, 1272023 eligible, 891723 key matches, 1029049 continued (76.4%), 491 late fallbacks; misses: activity=11038 command=2539 images=491 (activity by service command=10087 submission resume=951); verify 0 checks, 0 mismatches; 158 alias-excluded, 120562 acquisitions reused, 199700 dynamic re-emitted, 782755 partial pushes, 0 depth-promotions excluded, 17822 deferred; writes: 64167 records, 51582 continued; recall: 68711 matches, 50838 recalled, 3729 sets missed; image epoch: 1333016 skips, verify 0 checks, 0 mismatches; targets: 67390 kept, 113 late; pipeswap: 150903 matches, 148870 swapped, 0 incompatible
+Kyty eager-side 10s: batches 2564, pages 3486, bytes 2636548, avg pages/batch 1.36, avg/max tick gap 1/17, avg/max batch writer spread 0/15, avg queue-submit 25.9 us, queue side, last current/producer tick 158040/158039
+Pipeline skip: 0 draws skipped so far; 434 pipelines queued (150 ms building), 434 published (434 within the wait); 0 lookups found the queue full
+PLAY: SubLevelLocator sublevel_locator [409D152E-491D-C04D-C7D7-80BC1645F986], state changed 6->7
+MRT split: draw #45056 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+CP wait journal: 1048576 self-label waits passed without stopping the parse
+Pad: 3 input states dropped unread (the 64-state history was full; 18 in all)
+CommitEpochFast 10s: written bindings 184320, accepted 133040 (72.2%), records 51127 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 612800, verify 0 checks, 0 mismatches, 0 races
+Pipeline skip: 0 draws skipped so far; 438 pipelines queued (152 ms building), 438 published (438 within the wait); 0 lookups found the queue full
+PLAY: SubLevelLocator sublevel_locator [F3487E1D-452D-FC91-898E-1FA14FC2B205], state changed 7->6
+PLAY: SubLevelLocator sublevel_locator_optimize_chibi [4751DB30-4BBF-47E8-4AE0-DB9F655F22A7], state changed 7->6
+PLAY: SubLevelLocator sublevel_locator [F93A637F-4193-93E9-8830-BEA2E66CC301], state changed 6->7
+PLAY: SubLevelLocator sublevel_locator [DAF558AF-4DC0-B902-E421-4FBCC1859CBF], state changed 6->7
+MRT split: draw #49152 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+AstroHybrid OPT_1: 20480 settled spans skipped host_lock
+PLAY: SubLevelLocator sublevel_locator [2FCF56ED-486F-84F5-C79B-A7A901BC34D1], state changed 7->6
+PLAY: SubLevelLocator sublevel_locator [F93A637F-4193-93E9-8830-BEA2E66CC301], state changed 7->6
+Pipeline skip: 0 draws skipped so far; 443 pipelines queued (156 ms building), 443 published (443 within the wait); 0 lookups found the queue full
+DispatchOverlap 10s (off): 112760 direct dispatches, 55869 unordered pairs (49.5%), 0 overlapped, 3215 indirect (0 empty skipped)
+DrawPrep 10s: 1980819 committed from a prepared slot, 6395 fell back to the serial path; unclean=462 backing=5573 certunclean=360
+DrawRun 10s (on): 1996204 draws, 1837771 eligible, 1328220 key matches, 1481096 continued (74.2%), 2012 late fallbacks; misses: activity=14557 command=2827 validation=196 images=2012 (activity by service command=12853 submission resume=1704); verify 0 checks, 0 mismatches; 784 alias-excluded, 165643 acquisitions reused, 268116 dynamic re-emitted, 1210145 partial pushes, 0 depth-promotions excluded, 31892 deferred; writes: 93517 records, 76396 continued; recall: 124969 matches, 99728 recalled, 6369 sets missed; image epoch: 1944906 skips, verify 0 checks, 0 mismatches; targets: 102308 kept, 30 late; pipeswap: 170456 matches, 168450 swapped, 0 incompatible
+Kyty eager-side 10s: batches 3225, pages 5252, bytes 4586576, avg pages/batch 1.63, avg/max tick gap 1/17, avg/max batch writer spread 0/13, avg queue-submit 24.5 us, queue side, last current/producer tick 177300/177299
+PLAY: SubLevelLocator sublevel_locator [F93A637F-4193-93E9-8830-BEA2E66CC301], state changed 6->7
+PLAY: SubLevelLocator sublevel_locator_island_3_veg_chibi [1BF2DAF4-4D58-DE12-9F84-3C8357B4F309], state changed 6->7
+CP wait journal: 1114112 self-label waits passed without stopping the parse
+Pipeline skip: 0 draws skipped so far; 444 pipelines queued (157 ms building), 444 published (444 within the wait); 0 lookups found the queue full
+CommitEpochFast 10s: written bindings 139264, accepted 90544 (65.0%), records 48580 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 520097, verify 0 checks, 0 mismatches, 0 races
+MRT split: draw #53248 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+Pipeline skip: 0 draws skipped so far; 451 pipelines queued (164 ms building), 451 published (451 within the wait); 0 lookups found the queue full
+PLAY: SubLevelLocator sublevel_locator [409D152E-491D-C04D-C7D7-80BC1645F986], state changed 7->6
+CP wait journal: 1179648 self-label waits passed without stopping the parse
+Pad: 6 input states dropped unread (the 64-state history was full; 24 in all)
+Pipeline fast-first: 0 fast builds (0 graphics, 0 compute; draws waited 0.0 ms), 0 optimized swaps (worker 0.0 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 152 new pipelines seen; built optimized as usual: 152 driver-cache hits (probe 60.8 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (60 s report)
+DispatchOverlap 10s (off): 94001 direct dispatches, 42522 unordered pairs (45.2%), 0 overlapped, 2424 indirect (0 empty skipped)
+DrawPrep 10s: 1479701 committed from a prepared slot, 54344 fell back to the serial path; unclean=530 backing=5177 certunclean=48637
+DrawRun 10s (on): 1538787 draws, 1368857 eligible, 1011040 key matches, 1119059 continued (72.7%), 3030 late fallbacks; misses: activity=7909 command=2810 validation=3403 images=3030 (activity by service command=6781 submission resume=1128); verify 0 checks, 0 mismatches; 5022 alias-excluded, 103138 acquisitions reused, 191547 dynamic re-emitted, 944779 partial pushes, 0 depth-promotions excluded, 25822 deferred; writes: 44747 records, 35034 continued; recall: 94945 matches, 71551 recalled, 3874 sets missed; image epoch: 1400520 skips, verify 0 checks, 0 mismatches; targets: 59939 kept, 163 late; pipeswap: 122141 matches, 120299 swapped, 0 incompatible
+Kyty submit waits: last 60 s, 9900 batches waited on the host for texture staging copies or upload DMA submits, 6833.73 ms in total, longest 13.28 ms
+Kyty BDA passes: last 60 s, per frame: idle 0.0, hot runs 3.3 (0.00 MB), dirty log 4.6 (14.29 MB), full scan 0.22 (2.39 MB)
+Kyty fault cost: last 60 s, 52.1 fps: 255 faults/frame at 127.6 us in the handler (32.52 ms/frame); protect 98 calls/frame at 10.1 us (50 pages/call); unprotect 80 calls/frame at 14.2 us (60 pages/call); model 114.1 us/fault, 14.0 us/call, tightening 10.3 us beyond its pages, slow level 0
+Kyty eager-side 10s: batches 3531, pages 5060, bytes 5805744, avg pages/batch 1.43, avg/max tick gap 1/15, avg/max batch writer spread 0/17, avg queue-submit 23.6 us, queue side, last current/producer tick 195338/195337
+Kyty fault cost: write tracking is slow on this PC (tightening protection calls 12.1 us each beyond their pages for 5 periods in a row): level 1
+Kyty fault cost: on Windows, even with Memory Integrity off, active VBS/Hyper-V (VirtualizationBasedSecurityStatus=2) adds hypervisor overhead to VirtualProtect; disabling the hypervisor (bcdedit /set hypervisorlaunchtype off) can restore full speed.
+Pad: 11 input states dropped unread (the 64-state history was full; 35 in all)
+CP wait journal: 1245184 self-label waits passed without stopping the parse
+Pipeline skip: 0 draws skipped so far; 454 pipelines queued (165 ms building), 454 published (454 within the wait); 0 lookups found the queue full
+CommitEpochFast 10s: written bindings 135168, accepted 82255 (60.9%), records 52764 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 546051, verify 0 checks, 0 mismatches, 0 races
+Pad: 9 input states dropped unread (the 64-state history was full; 44 in all)
+CP wait journal: 1310720 self-label waits passed without stopping the parse
+AstroHybrid OPT_1: 24576 settled spans skipped host_lock
+DispatchOverlap 10s (off): 127773 direct dispatches, 64292 unordered pairs (50.3%), 0 overlapped, 3154 indirect (0 empty skipped)
+DrawPrep 10s: 1777988 committed from a prepared slot, 58481 fell back to the serial path; unclean=551 backing=5692 certunclean=52238
+DrawRun 10s (on): 1837951 draws, 1700664 eligible, 1393248 key matches, 1501230 continued (81.7%), 1337 late fallbacks; misses: activity=13726 command=2640 validation=4304 images=1337 (activity by service command=11975 submission resume=1751); verify 0 checks, 0 mismatches; 2043 alias-excluded, 101842 acquisitions reused, 153888 dynamic re-emitted, 1329981 partial pushes, 0 depth-promotions excluded, 26331 deferred; writes: 30402 records, 18716 continued; recall: 46741 matches, 27387 recalled, 3198 sets missed; image epoch: 1733453 skips, verify 0 checks, 0 mismatches; targets: 53783 kept, 43 late; pipeswap: 128652 matches, 126850 swapped, 0 incompatible
+Kyty eager-side 10s: batches 4607, pages 6932, bytes 7581884, avg pages/batch 1.50, avg/max tick gap 1/16, avg/max batch writer spread 0/14, avg queue-submit 21.5 us, queue side, last current/producer tick 214585/214584
+CP wait journal: 1376256 self-label waits passed without stopping the parse
+CommitEpochFast 10s: written bindings 155648, accepted 80203 (51.5%), records 75287 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 643734, verify 0 checks, 0 mismatches, 0 races
+Pad: 6 input states dropped unread (the 64-state history was full; 50 in all)
+MRT split: draw #57344 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+CP wait journal: 1441792 self-label waits passed without stopping the parse
+DispatchOverlap 10s (off): 137096 direct dispatches, 71741 unordered pairs (52.3%), 0 overlapped, 2367 indirect (0 empty skipped)
+DrawPrep 10s: 1779482 committed from a prepared slot, 7960 fell back to the serial path; unclean=439 backing=5476 certunclean=2045
+DrawRun 10s (on): 1787915 draws, 1739847 eligible, 1429661 key matches, 1551622 continued (86.8%), 546 late fallbacks; misses: activity=13790 command=2453 validation=1366 images=546 (activity by service command=12043 submission resume=1747); verify 0 checks, 0 mismatches; 0 alias-excluded, 102448 acquisitions reused, 156705 dynamic re-emitted, 1365008 partial pushes, 0 depth-promotions excluded, 13448 deferred; writes: 34297 records, 21422 continued; recall: 35089 matches, 18841 recalled, 3717 sets missed; image epoch: 1776195 skips, verify 0 checks, 0 mismatches; targets: 52908 kept, 26 late; pipeswap: 139570 matches, 137964 swapped, 0 incompatible
+Kyty eager-side 10s: batches 3955, pages 5487, bytes 6020708, avg pages/batch 1.39, avg/max tick gap 2/18, avg/max batch writer spread 0/13, avg queue-submit 22.2 us, queue side, last current/producer tick 232072/232071
+Pipeline skip: 0 draws skipped so far; 457 pipelines queued (167 ms building), 457 published (457 within the wait); 0 lookups found the queue full
+Pad: 5 input states dropped unread (the 64-state history was full; 55 in all)
+CP wait journal: 1507328 self-label waits passed without stopping the parse
+CommitEpochFast 10s: written bindings 167936, accepted 90845 (54.1%), records 77091 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 633381, verify 0 checks, 0 mismatches, 0 races
+Pad: 8 input states dropped unread (the 64-state history was full; 63 in all)
+CP wait journal: 1572864 self-label waits passed without stopping the parse
+DispatchOverlap 10s (off): 158602 direct dispatches, 80647 unordered pairs (50.8%), 0 overlapped, 2789 indirect (0 empty skipped)
+DrawPrep 10s: 1919838 committed from a prepared slot, 104737 fell back to the serial path; unclean=474 backing=5898 certunclean=98365
+DrawRun 10s (on): 2025134 draws, 1866867 eligible, 1445048 key matches, 1571427 continued (77.6%), 1401 late fallbacks; misses: activity=16066 command=2514 validation=4048 images=1401 (activity by service command=14295 submission resume=1771); verify 0 checks, 0 mismatches; 328 alias-excluded, 112418 acquisitions reused, 229806 dynamic re-emitted, 1355134 partial pushes, 0 depth-promotions excluded, 18327 deferred; writes: 52055 records, 38098 continued; recall: 107976 matches, 83185 recalled, 2551 sets missed; image epoch: 1884265 skips, verify 0 checks, 0 mismatches; targets: 60372 kept, 58 late; pipeswap: 149007 matches, 146963 swapped, 0 incompatible
+Kyty eager-side 10s: batches 4342, pages 5892, bytes 7016980, avg pages/batch 1.36, avg/max tick gap 1/17, avg/max batch writer spread 0/14, avg queue-submit 23.2 us, queue side, last current/producer tick 252193/252178
+Pad: 10 input states dropped unread (the 64-state history was full; 73 in all)
+AstroHybrid OPT_1: 28672 settled spans skipped host_lock
+CP wait journal: 1638400 self-label waits passed without stopping the parse
+CommitEpochFast 10s: written bindings 172032, accepted 100331 (58.3%), records 71691 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 712643, verify 0 checks, 0 mismatches, 0 races
+CP wait journal: 1703936 self-label waits passed without stopping the parse
+MRT split: draw #61440 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+DispatchOverlap 10s (off): 118874 direct dispatches, 61695 unordered pairs (51.9%), 0 overlapped, 2560 indirect (0 empty skipped)
+DrawPrep 10s: 1811940 committed from a prepared slot, 159339 fell back to the serial path; unclean=378 backing=4713 certunclean=154248
+DrawRun 10s (on): 1975358 draws, 1739479 eligible, 1311247 key matches, 1433742 continued (72.6%), 1479 late fallbacks; misses: activity=11692 command=2772 validation=4473 images=1479 (activity by service command=10109 submission resume=1583); verify 0 checks, 0 mismatches; 84 alias-excluded, 124866 acquisitions reused, 236294 dynamic re-emitted, 1223655 partial pushes, 0 depth-promotions excluded, 24220 deferred; writes: 53588 records, 39650 continued; recall: 126026 matches, 96870 recalled, 3094 sets missed; image epoch: 1801676 skips, verify 0 checks, 0 mismatches; targets: 75525 kept, 137 late; pipeswap: 141432 matches, 139742 swapped, 0 incompatible
+Kyty eager-side 10s: batches 3927, pages 5620, bytes 6599308, avg pages/batch 1.43, avg/max tick gap 1/19, avg/max batch writer spread 0/18, avg queue-submit 23.1 us, queue side, last current/producer tick 270482/270474
+Pad: 3 input states dropped unread (the 64-state history was full; 76 in all)
+Pipeline skip: 0 draws skipped so far; 458 pipelines queued (168 ms building), 458 published (458 within the wait); 0 lookups found the queue full
+PLAY: SubLevelLocator sublevel_locator_goal_pearl_break [99E56D93-47C0-740B-B824-B984D35EFDF8], state changed 6->7
+PLAY: SubLevelLocator sublevel_locator_goal_pearl [4E1333EF-4552-8B1E-8E57-439DD894162A], state changed 7->6
+CP wait journal: 1769472 self-label waits passed without stopping the parse
+Vulkan pipeline cache: saved 238190178 bytes to _PipelineCache\PPSA21567.bin (periodic, serialize 194.2 ms, write 322.3 ms)
+CommitEpochFast 10s: written bindings 131072, accepted 76496 (58.4%), records 54410 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 578631, verify 0 checks, 0 mismatches, 0 races
+Pad: 4 input states dropped unread (the 64-state history was full; 80 in all)
+CP wait journal: 1835008 self-label waits passed without stopping the parse
+DispatchOverlap 10s (off): 93942 direct dispatches, 29447 unordered pairs (31.3%), 0 overlapped, 2642 indirect (0 empty skipped)
+DrawPrep 10s: 1672732 committed from a prepared slot, 151748 fell back to the serial path; unclean=575 backing=7262 certunclean=143911
+DrawRun 10s (on): 1826834 draws, 1609004 eligible, 1260538 key matches, 1380826 continued (75.6%), 535 late fallbacks; misses: activity=16145 command=2452 validation=3849 images=535 (activity by service command=14778 submission resume=1367); verify 0 checks, 0 mismatches; 3770 alias-excluded, 88907 acquisitions reused, 190403 dynamic re-emitted, 1200320 partial pushes, 0 depth-promotions excluded, 20847 deferred; writes: 17514 records, 10683 continued; recall: 74623 matches, 50256 recalled, 5365 sets missed; image epoch: 1608530 skips, verify 0 checks, 0 mismatches; targets: 45031 kept, 14 late; pipeswap: 142734 matches, 140320 swapped, 0 incompatible
+Kyty eager-side 10s: batches 2885, pages 3799, bytes 2847808, avg pages/batch 1.32, avg/max tick gap 1/31, avg/max batch writer spread 0/15, avg queue-submit 26.1 us, queue side, last current/producer tick 290604/290603
+Pipeline skip: 0 draws skipped so far; 461 pipelines queued (172 ms building), 461 published (461 within the wait); 0 lookups found the queue full
+PLAY: SubLevelLocator sublevel_locator_for_bubble_effects [6B877838-493F-F2CF-B03C-7F87619FD59A], state changed 7->6
+AstroHybrid OPT_1: 32768 settled spans skipped host_lock
+Pad: 6 input states dropped unread (the 64-state history was full; 86 in all)
+CP wait journal: 1900544 self-label waits passed without stopping the parse
+CommitEpochFast 10s: written bindings 61440, accepted 38175 (62.1%), records 23081 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 300277, verify 0 checks, 0 mismatches, 0 races
+PLAY: SubLevelLocator sublevel_locator_far_bg_show [592C42A1-424B-E104-0E03-219EBCD85D8A], state changed 6->7
+Pipeline skip: 0 draws skipped so far; 467 pipelines queued (174 ms building), 467 published (467 within the wait); 0 lookups found the queue full
+Kyty rebind after join: a draw's buffers resolved again (DrawIndex; 257 so far)
+AstroHybrid OPT_1: 36864 settled spans skipped host_lock
+StreamCopyDefer: a CP write [0x0000000507ff9068, +0x8) overlaps a pending stream copy: recorder drained
+Pipeline fast-first: 0 fast builds (0 graphics, 0 compute; draws waited 0.0 ms), 0 optimized swaps (worker 0.0 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 164 new pipelines seen; built optimized as usual: 164 driver-cache hits (probe 63.3 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (60 s report)
+StreamCopyDefer: a CP write [0x0000000506ff9068, +0x8) overlaps a pending stream copy: recorder drained
+StreamCopyDefer: a CP write [0x0000000507ff9068, +0x8) overlaps a pending stream copy: recorder drained
+DispatchOverlap 10s (off): 60396 direct dispatches, 5338 unordered pairs (8.8%), 0 overlapped, 4385 indirect (7 empty skipped)
+DrawPrep 10s: 522789 committed from a prepared slot, 40037 fell back to the serial path; unclean=698 backing=5463 certunclean=33876
+DrawRun 10s (on): 563282 draws, 466127 eligible, 308458 key matches, 364752 continued (64.8%), 417 late fallbacks; misses: activity=4020 command=1498 validation=3707 images=417 (activity by service command=3820 submission resume=200); verify 0 checks, 0 mismatches; 2750 alias-excluded, 43898 acquisitions reused, 75801 dynamic re-emitted, 273573 partial pushes, 0 depth-promotions excluded, 16261 deferred; writes: 1859 records, 0 continued; recall: 22756 matches, 12346 recalled, 2038 sets missed; image epoch: 466376 skips, verify 0 checks, 0 mismatches; targets: 24067 kept, 21 late; pipeswap: 65519 matches, 63548 swapped, 0 incompatible
+Kyty submit waits: last 60 s, 9509 batches waited on the host for texture staging copies or upload DMA submits, 7782.96 ms in total, longest 4.95 ms
+Kyty BDA passes: last 60 s, per frame: idle 0.0, hot runs 3.6 (0.00 MB), dirty log 4.2 (18.94 MB), full scan 0.08 (1.17 MB)
+Kyty fault cost: last 60 s, 49.4 fps: 185 faults/frame at 223.0 us in the handler (41.23 ms/frame); protect 123 calls/frame at 12.1 us (46 pages/call); unprotect 53 calls/frame at 22.0 us (104 pages/call); model 447.0 us/fault, 17.6 us/call, tightening 19.1 us beyond its pages, slow level 1
+Kyty eager-side 10s: batches 2482, pages 48068, bytes 182350064, avg pages/batch 19.37, avg/max tick gap 2/30, avg/max batch writer spread 0/21, avg queue-submit 25.5 us, queue side, last current/producer tick 306514/306513
+StreamCopyDefer: a CP write [0x0000000507ff9068, +0x8) overlaps a pending stream copy: recorder drained
+Pipeline skip: 0 draws skipped so far; 482 pipelines queued (180 ms building), 482 published (482 within the wait); 0 lookups found the queue full
+CP wait journal: 1966080 self-label waits passed without stopping the parse
+AstroHybrid OPT_1: 40960 settled spans skipped host_lock
+PLAY: SubLevelLocator sublevel_locator_bird_show [22BA8F4E-409C-A89A-6552-66B09FA7F0A5], state changed 6->7
+Pipeline skip: 0 draws skipped so far; 487 pipelines queued (181 ms building), 487 published (487 within the wait); 0 lookups found the queue full
+CommitEpochFast 10s: written bindings 69632, accepted 37267 (53.5%), records 32078 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 331014, verify 0 checks, 0 mismatches, 0 races
+PLAY: SubLevelLocator sublevel_locator_set_hide [9E0625CE-4AB7-ACF1-2610-85909225D8EE], state changed 7->6
+PLAY: SubLevelLocator sublevel_locator [3C6F4265-4546-AC4B-80C4-70B5C7654412], state changed 7->6
+PLAY: SubLevelLocator sublevel_locator_goal_pearl_break [99E56D93-47C0-740B-B824-B984D35EFDF8], state changed 7->6
+Pad: 4 input states dropped unread (the 64-state history was full; 90 in all)
+AstroHybrid OPT_1: 45056 settled spans skipped host_lock
+Pipeline skip: 0 draws skipped so far; 499 pipelines queued (184 ms building), 499 published (499 within the wait); 0 lookups found the queue full
+DispatchOverlap 10s (off): 69577 direct dispatches, 5930 unordered pairs (8.5%), 0 overlapped, 4516 indirect (0 empty skipped)
+DrawPrep 10s: 574745 committed from a prepared slot, 40776 fell back to the serial path; unclean=741 backing=6049 certunclean=33986
+DrawRun 10s (on): 616023 draws, 521689 eligible, 363737 key matches, 412017 continued (66.9%), 537 late fallbacks; misses: activity=4260 command=1529 validation=4518 images=537 (activity by service command=3989 submission resume=271); verify 0 checks, 0 mismatches; 2457 alias-excluded, 54986 acquisitions reused, 68329 dynamic re-emitted, 329872 partial pushes, 0 depth-promotions excluded, 15631 deferred; writes: 4473 records, 1863 continued; recall: 20312 matches, 12201 recalled, 729 sets missed; image epoch: 536013 skips, verify 0 checks, 0 mismatches; targets: 29251 kept, 12 late; pipeswap: 58587 matches, 56214 swapped, 0 incompatible
+Kyty eager-side 10s: batches 2856, pages 65135, bytes 244593052, avg pages/batch 22.81, avg/max tick gap 2/39, avg/max batch writer spread 1/35, avg queue-submit 25.6 us, queue side, last current/producer tick 322339/322338
+CP wait journal: 2031616 self-label waits passed without stopping the parse
+MRT split: draw #65536 runs a second pass for colour slots 0x2 (one surface bound to several slots)
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/layers flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/layers/sound_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/secret_unlock/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world1_intro/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world1_intro_a/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world1_unlock/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world2_intro/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world2_unlock/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world3_intro/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world3_unlock/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world4_intro/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world4_unlock/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world5_intro/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/worldmap/cinematics/world5_unlock/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+LevelDocument Loaded: worldmap [worldmap]
+GAME: LoadLevelResources: worldmap : 1.207 sec.
+PLAY: [3:14] StartLevel worldmap : Heap Used 1024.567MB, 1148812
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000033699dfe0 self=00000100c0e40870
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000341ccc9c0 self=00000100c0e41ef0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000340f39c80 self=00000100c0e30250
+GAME: Level has started: 
+GAME: Level has started: worldmap
+AstroHybrid OPT_1: 49152 settled spans skipped host_lock
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000034f131c40 self=00000100c0e3d390
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000340012ea0 self=00000100c0e318d0
+GAME: Level has started: 
+LevelDocument Loaded: transition_next [transition_next]
+GAME: Level has started: transition_next
+CommitEpochFast 10s: written bindings 45056, accepted 22429 (49.8%), records 22395 | verify 0 checks, 0 mismatches, 0 races | read cross-epoch from clean memo 206848, verify 0 checks, 0 mismatches, 0 races
+Pipeline skip: 0 draws skipped so far; 500 pipelines queued (184 ms building), 500 published (500 within the wait); 0 lookups found the queue full
+CP wait journal: 2097152 self-label waits passed without stopping the parse
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/far_bg_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/outro_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/outro_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/outro_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/outro_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+[src/Open.cpp:321 sceKernelOpen] path=/app0/data/prein/levels/underwater_aerial_garden/layers/sound_layer/anim flags=0x20000 nativeFlags=0x8000 mode=0555
+LevelDocument Loaded: underwater_aerial_garden [aerial_garden]
+Pipeline journal: 0 recorded this run; replay built 0 (0 from the pipeline list; 0.0 ms), skipped 2922 known to the driver cache, 0 with modules not published, 0 failed, 0 beyond the driver cache limit, 0 not started; 0 of 668 pipelines created were not in the journal at start-up
+Compute prewarm: 108 requested, 108 built and published (93.4 ms), 0 dropped (a dispatch built it first), 0 failed
+Pipeline fast-first: 0 fast builds (0 graphics, 0 compute; draws waited 0.0 ms), 0 optimized swaps (worker 0.0 ms, estimated stall saved 0.0 ms), 0 pending (peak 0); 167 new pipelines seen; built optimized as usual: 167 driver-cache hits (probe 65.6 ms), 0 ineligible, 0 queue full, 0 fast build failed; 0 optimized compiles failed, 0 dropped, 0 replaced handles destroyed (exit)
+Vulkan pipeline cache: saved 238190178 bytes to _PipelineCache\PPSA21567.bin (exit, serialize 57.0 ms, write 222.0 ms)
