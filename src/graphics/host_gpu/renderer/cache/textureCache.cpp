@@ -5086,11 +5086,6 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 		alias_ranges = std::move(refreshed_ranges);
 	}
 
-	if (handed_off) {
-		// The callback may have used the pre-transaction snapshot. Reapply invalidation with the
-		// refreshed aliases if an unrelated map transaction completed during the handoff.
-		InvalidateBackingAliasesLocked(alias_ranges);
-	}
 	for (const auto& alias: alias_views) {
 		m_buffer_cache.m_memory_tracker.MarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
 	}
