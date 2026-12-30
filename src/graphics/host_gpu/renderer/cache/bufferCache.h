@@ -922,7 +922,9 @@ private:
 	[[nodiscard]] bool ResolveBackingOwner(const BackingOwnership::Owner& owner, uint64_t claim_id,
 	                                       uint64_t timeline_tick,
 	                                       std::span<const BackingOwnership::Entry> entries,
-	                                       bool texture_lock_held = false);
+	                                       bool texture_lock_held = false,
+	                                       std::span<const GuestRange> alias_snapshot = {},
+	                                       uint64_t alias_snapshot_generation = 0);
 	[[nodiscard]] std::pair<Buffer*, uint64_t> ApplyWrittenEpochHit(BufferId id, uint64_t vaddr,
 	                                                                uint64_t size,
 	                                                                std::span<const GuestRange> written,
