@@ -398,6 +398,7 @@ The initial integration must account for the written-epoch memo, Fill/WRITE_DATA
 - Resolver callbacks may call back into the registry; the test does so with a nested query to prove the callback is not invoked under the registry lock.
 - The resolver must complete the old claim's backing publication and retire that exact claim. If it refuses or cannot prove publication, the new claim is rejected.
 - Any registry generation change invalidates the snapshot and restarts the handoff. After the retry budget, the new claim is rejected.
+- The snapshot is revalidated after each resolver callback, not merely after the callback batch. A resolver may retire one owner and replace a different owner while it publishes; the next callback must therefore use a fresh claim id/resource generation rather than a stale entry copied before the first callback. A deterministic test replaces the second conflicting owner during the first callback and verifies that only the replacement is resolved.
 - The final insertion still uses the registry's atomic overlap check. A racing producer therefore makes this call fail rather than allowing two owners to be represented as one.
 - A false result is a hard precondition failure for the producer: it must not record the corresponding GPU write.
 
