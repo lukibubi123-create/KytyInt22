@@ -1299,7 +1299,8 @@ void TextureCache::MarkAsMaybeDirty(ImageId id, Image& image) {
 }
 
 void TextureCache::UpdateImageBackingAliases(Image& image) {
-	if (!image.registered || image.live.Empty()) {
+	if (!image.registered || image.live.Empty() ||
+	    Libs::LibKernel::Memory::GuestBackingMapGeneration() == image.backing_alias_generation) {
 		return;
 	}
 	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
