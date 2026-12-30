@@ -125,6 +125,85 @@ void TestLargeDisjointClaimLookupAndHandoff() {
 	Check(next_claim != 0, "large handoff did not install the new owner");
 }
 
+void TestOverlappingAliasProducerIsRejectedAtomically() {
+	BackingOwnership ownership;
+	const BackingOwnership::Owner first {BackingOwnership::ResourceKind::Buffer, 51, 4};
+	const BackingOwnership::Owner second {BackingOwnership::ResourceKind::Buffer, 52, 7};
+	const std::array first_range {
+	    BackingOwnership::ClaimRange {{0x50000, 0x100}, 0x100000}};
+	const std::array alias_range {
+	    BackingOwnership::ClaimRange {{0x50000, 0x100}, 0x200000}};
+	uint64_t first_claim = 0;
+	uint64_t rejected_claim = 0;
+	Check(ownership.Claim(first, first_range, 20, first_claim),
+	      "first alias producer claim failed");
+	Check(!ownership.Claim(second, alias_range, 21, rejected_claim),
+	      "overlapping second alias producer was accepted");
+	Check(rejected_claim == 0, "rejected alias producer received a claim id");
+
+	std::vector<BackingOwnership::Entry> entries;
+	uint64_t generation = 0;
+	Check(ownership.Query({0x50000, 0x100}, entries, generation),
+	      "query after rejected alias producer failed");
+	Check(entries.size() == 1 && entries[0].owner.SameResource(first) &&
+	          entries[0].claim_id == first_claim && entries[0].guest_address == 0x100000,
+	      "rejected alias producer changed the existing owner");
+
+	const std::array disjoint_range {
+	    BackingOwnership::ClaimRange {{0x50200, 0x80}, 0x200200}};
+	uint64_t disjoint_claim = 0;
+	Check(ownership.Claim(second, disjoint_range, 22, disjoint_claim),
+	      "disjoint producer from the second alias was rejected");
+}
+
+void TestDeterministicDisjointClaimModel() {
+	BackingOwnership ownership;
+	constexpr uint64_t Base = 0x1000000;
+	constexpr uint64_t Stride = 0x100;
+	constexpr uint64_t Bytes = 0x60;
+	constexpr uint32_t Count = 128;
+	std::array<uint32_t, Count> order {};
+	for (uint32_t i = 0; i < Count; ++i) {
+		order[i] = i;
+	}
+	// Fixed-seed Fisher-Yates: reproducible coverage without a platform RNG dependency.
+	uint32_t random = 0x6d2b79f5u;
+	for (uint32_t i = Count - 1; i > 0; --i) {
+		random = random * 1664525u + 1013904223u;
+		const auto j = random % (i + 1);
+		std::swap(order[i], order[j]);
+	}
+
+	for (uint32_t step = 0; step < Count; ++step) {
+		const auto slot = order[step];
+		const BackingOwnership::Owner owner {
+		    BackingOwnership::ResourceKind::Buffer, 1000u + slot, 1};
+		const std::array range {
+		    BackingOwnership::ClaimRange {{Base + slot * Stride, Bytes},
+		                                  0x4000000 + slot * Stride}};
+		uint64_t claim_id = 0;
+		Check(ownership.Claim(owner, range, step + 1, claim_id),
+		      "disjoint model claim failed");
+
+		std::vector<BackingOwnership::Entry> entries;
+		uint64_t generation = 0;
+		Check(ownership.Query({Base, Count * Stride}, entries, generation),
+		      "disjoint model query failed");
+		Check(entries.size() == step + 1, "disjoint model lost or duplicated a live entry");
+		for (size_t i = 0; i < entries.size(); ++i) {
+			const auto& entry = entries[i];
+			Check(entry.range.Valid() && entry.owner.Valid() && entry.claim_id != 0,
+			      "disjoint model found invalid ownership metadata");
+			Check(entry.guest_address == 0x4000000 + (entry.range.offset - Base),
+			      "disjoint model lost backing-to-Guest-VA correspondence");
+			if (i != 0) {
+				Check(entries[i - 1].range.End() <= entry.range.offset,
+				      "disjoint model found overlapping or unordered entries");
+			}
+		}
+	}
+}
+
 void TestPartialActivationAndCancellation() {
 	BackingOwnership ownership;
 	const BackingOwnership::Owner owner {BackingOwnership::ResourceKind::Buffer, 7, 3};
@@ -192,6 +271,8 @@ void TestPartialActivationAndCancellation() {
 int main() {
 	try {
 		TestPartialActivationAndCancellation();
+		TestOverlappingAliasProducerIsRejectedAtomically();
+		TestDeterministicDisjointClaimModel();
 		TestLargeDisjointClaimLookupAndHandoff();
 		TestHandoffAcrossMoreThanEightOwners();
 		TestHandoffRejectsResolverWithoutRetiringClaim();
