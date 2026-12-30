@@ -450,6 +450,10 @@ but coverage and lifecycle validation are still incomplete.
   image bytes are copied into the destination buffer, the registry atomically moves those intervals
   from the image SlotId generation to the buffer SlotId generation. Partial source claims are split,
   so untouched image-owned bytes remain with the image. This is not a Guest-backing publication.
+- Image-to-image alias copies that transfer byte ownership through TakeOverOwnedBytes now
+  perform the same exact registry transfer between image SlotId generations. The transfer uses the
+  Guest VA overlap ranges already selected by the image byte-ownership model; copies whose source
+  ownership is not represented by those ranges remain an open audit item.
 - Buffer and image cache slots attempt to publish outstanding claims before their SlotVector
   generation is released.
 - CPU read/write faults query the central owner registry before taking the old VA-indexed fallback.
