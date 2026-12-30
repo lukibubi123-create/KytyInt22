@@ -63,12 +63,15 @@ public:
 		std::scoped_lock lock {m_mutex};
 		for (const auto& current: m_entries) {
 			for (const auto& range: normalized) {
-				if (Overlaps(current.range, range) && !current.owner.SameResource(owner)) {
+				if (Overlaps(current.range, range) &&
+				    (!current.owner.SameResource(owner) || current.state == State::Publishing)) {
+					// Even the same resource cannot start a newer overlapping write while an
+					// older publication is in flight: its worker could otherwise publish stale bytes.
 					return false;
 				}
 			}
 		}
-		if (m_next_claim_id == 0 || m_next_claim_id == UINT64_MAX) {
+		if (m_next_claim_id == 0 || m_next_claim_id == std::numeric_limits<uint64_t>::max()) {
 			return false;
 		}
 		const auto next_claim = m_next_claim_id++;
