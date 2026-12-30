@@ -6774,6 +6774,59 @@ bool TextureCache::IsRegionGpuModified(uint64_t address, uint64_t size) {
 	return false;
 }
 
+void TextureCache::InvalidateBackingAliases(std::span<const GuestRange> ranges) {
+	// UntrackImage defers host unprotection until after m_lock is released.
+	const PageManager::DeferUnprotectScope defer_unprotect;
+	std::scoped_lock                       lock {m_lock};
+	InvalidateBackingAliasesLocked(ranges);
+}
+
+void TextureCache::InvalidateBackingAliasesLocked(std::span<const GuestRange> ranges) {
+	for (const auto& range: ranges) {
+		if (!range.Valid()) {
+			continue;
+		}
+		InvalidateBackingOwnerAliasLocked(range.address, range.size);
+		NotePendingWritebackCpuWrite(range.address, range.size);
+	}
+}
+
+void TextureCache::InvalidateBackingOwnerAliasLocked(uint64_t address, uint64_t size) {
+	const auto page_begin = Common::AlignDown(address, TRACKER_PAGE_SIZE);
+	const auto page_end   = Common::AlignUp(address + size, TRACKER_PAGE_SIZE);
+	for (const auto id: FindImagesInRegion(address, size, true)) {
+		auto owner = m_slot_images.try_get(id);
+		if (owner == nullptr) {
+			continue;
+		}
+		if (owner->ChunkTracked()) {
+			InvalidateChunks(*owner, address, size);
+			continue;
+		}
+		// The central backing owner has already published the newest bytes. Unlike an ordinary
+		// CPU write fault, this must not KeepGpuBytes from an older image alias.
+		if (!owner->kept_holes.empty() || owner->HasKeptDirty()) {
+			owner->InvalidateCpuWrite(owner->live.address, owner->live.size);
+			UntrackImage(id);
+			continue;
+		}
+		if (owner->Overlaps(address, size)) {
+			owner->InvalidateCpuWrite(address, size);
+			UntrackImage(id);
+			continue;
+		}
+		const auto image_begin = owner->live.address;
+		const auto image_end   = owner->live.End();
+		if (page_end < image_end) {
+			UntrackImageHead(id);
+		} else if (image_begin < page_begin) {
+			UntrackImageTail(id);
+		} else {
+			MarkAsMaybeDirty(id, *owner);
+		}
+	}
+}
+
 void TextureCache::InvalidateCpuAliases(uint64_t address, uint64_t size) {
 	const auto page_begin = Common::AlignDown(address, TRACKER_PAGE_SIZE);
 	const auto page_end   = Common::AlignUp(address + size, TRACKER_PAGE_SIZE);
