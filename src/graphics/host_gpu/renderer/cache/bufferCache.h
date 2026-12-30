@@ -653,9 +653,9 @@ private:
 	// SettleBdaWrites for the store log (KYTY_BDA_STORE_LOG): the dispatch's stores to pages without
 	// a cache buffer, in log order. Their bytes live in guest memory only: each dword is merged into
 	// the backing after the transition a guest write makes (CPU-dirty, fills forgotten, images over
-	// it invalidated). A dword something on the GPU owns after all (GPU-dirty bytes, a pending
-	// publication, a GPU-modified image) cannot be ordered against that owner here and is dropped as
-	// before. Returns the dropped stores.
+	// it invalidated). Returns the number of records that could not be safely ordered. The caller
+	// must fail-stop on a nonzero result: silently dropping a shader store corrupts guest memory.
+	// A lossless deferred queue is deliberately not attempted until it can be ordered with guest reads.
 	uint32_t ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> stores, uint64_t shader_hash);
 	// Queues backing publication; callers wait before clearing dirty pages or reusing their data.
 	// `early`: the pages are released before the publication lands (KYTY_FALSE_SHARING_WRITES).
