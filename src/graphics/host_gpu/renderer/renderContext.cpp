@@ -490,6 +490,31 @@ bool RenderContext::SynchronizeGpuBackingForRead(uint64_t vaddr, uint64_t size) 
 	       Libs::LibKernel::Memory::GuestBackingMapGeneration() == map_generation;
 }
 
+void RenderContext::QueueBackingAliasRefresh() noexcept {
+	if (m_gpu == nullptr || m_gpu->IsStopping() ||
+	    m_backing_alias_refresh_queued.exchange(true, std::memory_order_acq_rel)) {
+		return;
+	}
+	const bool queued = m_gpu->TrySendCommand([this] {
+		m_backing_alias_refresh_queued.store(false, std::memory_order_release);
+		const auto generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+		if (generation == 0 || (generation & 1u) != 0) {
+			// The transaction writer never waits for this command. Requeue at the tail so it can
+			// finish publishing its even generation before we touch cache/page-watcher state.
+			QueueBackingAliasRefresh();
+			return;
+		}
+		m_buffer_cache.RefreshBackingAliases();
+		m_texture_cache.RefreshBackingAliases();
+		if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != generation) {
+			QueueBackingAliasRefresh();
+		}
+	});
+	if (!queued) {
+		m_backing_alias_refresh_queued.store(false, std::memory_order_release);
+	}
+}
+
 void RenderContext::MapMemory(uint64_t vaddr, uint64_t size) {
 	std::lock_guard lock(m_mapped_ranges_mutex);
 	// GPU mapping changes retire clean-read verdicts (the backing translation has its own
