@@ -4110,12 +4110,12 @@ bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ran
 	bool handed_off = false;
 	if (!m_backing_ownership.ClaimWithHandoff(
 	        owner, claims, m_scheduler.CurrentTick(), claim_id,
-	        [this, &handed_off, &alias_ranges, map_generation](
-	            const BackingOwnership::Owner& previous, uint64_t previous_claim, uint64_t tick,
-	            std::span<const BackingOwnership::Entry> entries) {
+	        [this, &handed_off](const BackingOwnership::Owner& previous,
+	                            uint64_t previous_claim, uint64_t tick,
+	                            std::span<const BackingOwnership::Entry> entries) {
 		        handed_off = true;
-		        return ResolveBackingOwner(previous, previous_claim, tick, entries, false,
-		                                   alias_ranges, map_generation);
+		        // Resolve the previous owner's complete claim, not only the new write overlap.
+		        return ResolveBackingOwner(previous, previous_claim, tick, entries);
 	        }, 8, BackingOwnership::State::Reserved)) {
 		return false;
 	}
