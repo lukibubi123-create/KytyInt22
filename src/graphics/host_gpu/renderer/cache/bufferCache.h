@@ -941,7 +941,7 @@ private:
 	    std::vector<BackingOwnership::ClaimRange>* backing_ranges = nullptr,
 	    bool protect_aliases = true);
 	void ActivateBackingWrite(BufferId id, uint64_t claim_id);
-	[[nodiscard]] bool UpdateBufferBackingAliases(const Buffer& buffer);
+	bool UpdateBufferBackingAliases(const Buffer& buffer);
 	[[nodiscard]] bool ResolveBackingOwner(const BackingOwnership::Owner& owner, uint64_t claim_id,
 	                                       uint64_t timeline_tick,
 	                                       std::span<const BackingOwnership::Entry> entries,
