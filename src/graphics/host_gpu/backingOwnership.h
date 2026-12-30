@@ -179,6 +179,24 @@ public:
 		// independent owners would fail after resolving the first few owners.
 		uint32_t retries = 0;
 		for (;;) {
+			struct ClaimKey {
+				Owner owner;
+				uint64_t claim_id = 0;
+			};
+			const auto key_less = [](const ClaimKey& a, const ClaimKey& b) {
+				if (a.owner.kind != b.owner.kind) return a.owner.kind < b.owner.kind;
+				if (a.owner.resource_id != b.owner.resource_id) {
+					return a.owner.resource_id < b.owner.resource_id;
+				}
+				if (a.owner.resource_generation != b.owner.resource_generation) {
+					return a.owner.resource_generation < b.owner.resource_generation;
+				}
+				return a.claim_id < b.claim_id;
+			};
+			const auto same_key = [](const ClaimKey& a, const ClaimKey& b) {
+				return a.owner.SameResource(b.owner) && a.claim_id == b.claim_id;
+			};
+			std::vector<ClaimKey> conflict_keys;
 			std::vector<Entry> conflicts;
 			uint64_t snapshot_generation = 0;
 			{
@@ -187,30 +205,41 @@ public:
 					return false;
 				}
 				snapshot_generation = m_generation;
-				for (const auto& current: m_entries) {
-					if (current.owner.SameResource(owner) ||
-					    std::none_of(normalized.begin(), normalized.end(), [&](const auto& range) {
-						    return Overlaps(current.range, range.range);
-					    })) {
-						continue;
-					}
-					const bool already_added = std::any_of(
-					    conflicts.begin(), conflicts.end(), [&](const Entry& entry) {
-						    return entry.owner.SameResource(current.owner) &&
-						           entry.claim_id == current.claim_id;
+				for (const auto& range: normalized) {
+					auto current = std::lower_bound(
+					    m_entries.begin(), m_entries.end(), range.range.offset,
+					    [](const Entry& entry, uint64_t offset) {
+						    return entry.range.End() <= offset;
 					    });
-					if (already_added) {
-						continue;
-					}
-					// Include every fragment of this claim. The resolver must publish the
-					// complete claim before CompletePublication can retire it.
-					for (const auto& fragment: m_entries) {
-						if (fragment.owner.SameResource(current.owner) &&
-						    fragment.claim_id == current.claim_id) {
-							conflicts.push_back(fragment);
+					for (; current != m_entries.end() &&
+					       current->range.offset < range.range.End(); ++current) {
+						if (current->owner.SameResource(owner)) {
+							continue;
 						}
+					const ClaimKey key {current->owner, current->claim_id};
+					if (std::none_of(conflict_keys.begin(), conflict_keys.end(),
+					                 [&](const ClaimKey& item) { return same_key(item, key); })) {
+						conflict_keys.push_back(key);
+					}
 					}
 				}
+				std::sort(conflict_keys.begin(), conflict_keys.end(), key_less);
+				// Pull each conflicting claim's complete fragment set in one registry pass.
+				// Sorting by key also makes resolver grouping deterministic even when fragments
+				// of one claim are separated by unrelated backing intervals.
+				for (const auto& entry: m_entries) {
+					const ClaimKey key {entry.owner, entry.claim_id};
+					if (std::binary_search(conflict_keys.begin(), conflict_keys.end(), key, key_less)) {
+						conflicts.push_back(entry);
+					}
+				}
+				std::sort(conflicts.begin(), conflicts.end(), [&](const Entry& a, const Entry& b) {
+					const ClaimKey ka {a.owner, a.claim_id};
+					const ClaimKey kb {b.owner, b.claim_id};
+					if (key_less(ka, kb)) return true;
+					if (key_less(kb, ka)) return false;
+					return a.range.offset < b.range.offset;
+				});
 			}
 			if (conflicts.empty()) {
 				if (!IsCurrent(snapshot_generation)) {
