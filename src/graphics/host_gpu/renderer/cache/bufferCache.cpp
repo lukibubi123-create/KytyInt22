@@ -1404,14 +1404,53 @@ bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* res
 		if (claim.empty()) {
 			continue; // Another completed publication retired it after the overlap snapshot.
 		}
-		if (!ResolveBackingOwner(key.owner, key.claim_id, claim.front().timeline_tick, claim)) {
+		std::vector<GuestRange> alias_snapshot;
+		for (const auto& entry: claim) {
+			std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+			uint64_t alias_generation = 0;
+			(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+			    entry.guest_address, entry.range.size, &aliases, &alias_generation);
+			if (alias_generation != map_generation || aliases.empty()) {
+				return false;
+			}
+			for (const auto& alias: aliases) {
+				const GuestRange range {alias.alias_vaddr, alias.size};
+				if (range.Valid() &&
+				    std::none_of(alias_snapshot.begin(), alias_snapshot.end(), [&](const GuestRange& old) {
+					    return old.address == range.address && old.size == range.size;
+				    })) {
+					alias_snapshot.push_back(range);
+				}
+			}
+		}
+		if (!ResolveBackingOwner(key.owner, key.claim_id, claim.front().timeline_tick, claim,
+		                         false, alias_snapshot, map_generation)) {
 			return false;
 		}
-		if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation) {
+		const auto current_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+		if (current_generation == 0) {
 			return false;
+		}
+		if ((current_generation & 1u) == 0 && current_generation != map_generation) {
+			std::vector<Libs::LibKernel::Memory::GuestBackingInterval> current;
+			uint64_t current_map_generation = 0;
+			(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+			    vaddr, size, &current, &current_map_generation);
+			if (current_map_generation != current_generation || current.size() != intervals.size()) {
+				return false;
+			}
+			for (size_t i = 0; i < intervals.size(); ++i) {
+				if (current[i].source_vaddr != intervals[i].source_vaddr ||
+				    current[i].offset != intervals[i].offset || current[i].size != intervals[i].size) {
+					return false;
+				}
+			}
+			map_generation = current_generation;
 		}
 	}
-	return Libs::LibKernel::Memory::GuestBackingMapGeneration() == map_generation;
+	const auto final_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+	return final_generation != 0 &&
+	       ((final_generation & 1u) != 0 || final_generation == map_generation);
 }
 
 bool BufferCache::MarkBackingAliasesCpuModified(uint64_t vaddr, uint64_t size) {
