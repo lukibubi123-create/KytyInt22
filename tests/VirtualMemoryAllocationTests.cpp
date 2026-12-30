@@ -1054,6 +1054,56 @@ void TestBackingOwnershipIntervals() {
 	                snapshot.size() == 1 && snapshot[0].owner.SameResource(handoff_target) &&
 	                snapshot[0].claim_id == target_claim,
 	      "handoff did not leave exactly the new owner registered");
+
+	// A resolver may retire or replace another owner while handling the first conflict.
+	// The handoff must discard its old snapshot before invoking the next callback.
+	Ownership race_ownership;
+	const Ownership::Owner first_owner {Ownership::ResourceKind::Buffer, 61, 1};
+	const Ownership::Owner stale_owner {Ownership::ResourceKind::Image, 62, 1};
+	const Ownership::Owner replacement_owner {Ownership::ResourceKind::Image, 63, 1};
+	const Ownership::Owner race_target {Ownership::ResourceKind::Buffer, 64, 1};
+	const std::array first_range {Ownership::ClaimRange {{0xa000, 0x20}, 0x730000}};
+	const std::array stale_range {Ownership::ClaimRange {{0xb000, 0x20}, 0x740000}};
+	const std::array target_ranges {first_range[0], stale_range[0]};
+	uint64_t first_claim = 0, stale_claim = 0, replacement_claim = 0, race_target_claim = 0;
+	Check(test, race_ownership.Claim(first_owner, first_range, 91, first_claim) &&
+	                race_ownership.Claim(stale_owner, stale_range, 92, stale_claim),
+	      "multi-owner handoff setup failed");
+	std::vector<uint64_t> resolved_owners;
+	Check(test, race_ownership.ClaimWithHandoff(
+	                race_target, target_ranges, 93, race_target_claim,
+	                [&](const Ownership::Owner& old_owner, uint64_t old_claim, uint64_t old_tick,
+	                    std::span<const Ownership::Entry> fragments) {
+		                resolved_owners.push_back(old_owner.resource_id);
+		                if (old_owner.SameResource(first_owner)) {
+			                if (old_claim != first_claim || old_tick != 91 ||
+			                    !race_ownership.BeginPublication(first_owner, first_claim, 94) ||
+			                    !race_ownership.CompletePublication(first_owner, first_claim) ||
+			                    !race_ownership.BeginPublication(stale_owner, stale_claim, 95) ||
+			                    !race_ownership.CompletePublication(stale_owner, stale_claim) ||
+			                    !race_ownership.Claim(replacement_owner, stale_range, 96,
+			                                             replacement_claim)) {
+				                return false;
+			                }
+			                return true;
+		                }
+		                const auto expected_claim = old_owner.SameResource(replacement_owner)
+		                                               ? replacement_claim
+		                                               : 0;
+		                if (expected_claim == 0 || old_claim != expected_claim || old_tick != 96 ||
+		                    fragments.size() != 1 ||
+		                    !race_ownership.BeginPublication(old_owner, old_claim, 97)) {
+			                return false;
+		                }
+		                return race_ownership.CompletePublication(old_owner, old_claim);
+	                }) &&
+	                race_target_claim != 0 &&
+	                resolved_owners == std::vector<uint64_t>({first_owner.resource_id,
+	                                                           replacement_owner.resource_id}),
+	      "handoff invoked a resolver from a stale multi-owner snapshot");
+	Check(test, race_ownership.Query({0xa000, 0x1020}, snapshot, generation) &&
+	                snapshot.size() == 1 && snapshot[0].owner.SameResource(race_target),
+	      "multi-owner handoff did not leave the target as the unique owner");
 	const Ownership::Owner blocked_target {Ownership::ResourceKind::Image, 57, 1};
 	const std::array blocked_range {Ownership::ClaimRange {{0x9000, 0x80}, 0x720000}};
 	uint64_t blocked_claim = 0;
