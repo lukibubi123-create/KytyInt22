@@ -277,16 +277,17 @@ are later optimizations; they do not change the ownership contract.
 ### Exact Guest-VA to backing translation
 
 `Memory::QueryGuestBackingIntervals` is the strict translation primitive for future
-ownership producers. It uses the alias snapshot but emits only the source view's
-backing intervals, deduplicating the repeated source segments contributed by each alias.
-Adjacent backing intervals are coalesced only when their offsets are contiguous.
+ownership producers. It uses the alias snapshot but emits source-VA/backing interval pairs,
+deduplicating repeated observations of the same source segment contributed by each alias.
+Adjacent pieces are coalesced only when both the Guest VA and backing offsets are contiguous.
+Different Guest VAs that map the same backing bytes deliberately remain separate.
 
 The return value means **full source-range coverage**, not merely "some mapping found".
 A stable source hole returns false with a nonzero map generation and retains the partial
 intervals for diagnostics; an in-flight/unstable mapping snapshot returns false with
 generation zero. A caller must never turn either result into an empty successful claim.
-The helper preserves exact byte intervals and does not round to the page granularity used
-by the VA caches.
+The helper preserves exact byte intervals and the virtual-view relationship; it does not round
+to the page granularity used by the VA caches or collapse distinct aliases into one resource view.
 
 Tests cover adjacent source mappings, alias multiplicity, exact backing offsets, stable
 holes, and recovery after remapping. The helper is deliberately separate from resource
