@@ -114,7 +114,7 @@ public:
 	[[nodiscard]] bool RetireBackingOwner(const BackingOwnership::Owner& owner);
 	// Resolve central backing claims before a CPU read through any Guest alias.
 	[[nodiscard]] bool ResolveBackingForRead(uint64_t vaddr, uint64_t size,
-	                                         bool* resolved_owner = nullptr);
+	                                         bool* resolved_owner = nullptr, bool* busy = nullptr);
 	// Publish a CPU mutation through every virtual view of the same backing interval.
 	[[nodiscard]] bool MarkBackingAliasesCpuModified(uint64_t vaddr, uint64_t size);
 	// Refresh tracked buffer alias watchers after a Guest backing-map transaction.
