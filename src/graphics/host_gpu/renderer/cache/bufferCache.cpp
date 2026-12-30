@@ -6976,7 +6976,8 @@ void BufferCache::PrepareBdaWrites() {
 					                        nullptr, "bda-ambiguous-alias-handoff");
 				}
 				for (const auto& alias: pending.aliases) {
-					m_memory_tracker.MarkRegionAsGpuModified(alias.range.address, alias.range.size);
+					m_memory_tracker.MarkRegionAsGpuModifiedAfterBackingUpload(
+					    alias.range.address, alias.range.size);
 				}
 				m_pending_bda_claims.push_back(std::move(pending));
 				return;
@@ -7042,7 +7043,8 @@ void BufferCache::PrepareBdaWrites() {
 					return;
 				}
 				for (const auto& alias: pending.aliases) {
-					m_memory_tracker.MarkRegionAsGpuModified(alias.range.address, alias.range.size);
+					m_memory_tracker.MarkRegionAsGpuModifiedAfterBackingUpload(
+					    alias.range.address, alias.range.size);
 				}
 				m_pending_bda_claims.push_back(std::move(pending));
 			}
