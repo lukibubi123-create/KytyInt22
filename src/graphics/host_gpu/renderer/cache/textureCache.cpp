@@ -4978,6 +4978,7 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 	}
 
 	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> alias_views;
+	std::vector<GuestRange> alias_ranges;
 	bool alias_cpu_dirty = false;
 	for (const auto& range: backing_ranges) {
 		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
@@ -4997,6 +4998,7 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 			});
 			if (!seen) {
 				alias_views.push_back(alias);
+				alias_ranges.emplace_back(alias.alias_vaddr, alias.size);
 			}
 		}
 	}
@@ -5004,24 +5006,20 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 	bool handed_off = false;
 	if (!m_backing_ownership.ClaimWithHandoff(
 	        owner, backing_ranges, m_scheduler.CurrentTick(), claim_id,
-	        [this, &handed_off, &alias_views](const BackingOwnership::Owner& previous,
-	                                         uint64_t previous_claim, uint64_t tick,
-	                                         std::span<const BackingOwnership::Entry> entries) {
+	        [this, &handed_off, &alias_ranges, map_generation](
+	            const BackingOwnership::Owner& previous, uint64_t previous_claim, uint64_t tick,
+	            std::span<const BackingOwnership::Entry> entries) {
 		        handed_off = true;
 		        if (previous.kind == BackingOwnership::ResourceKind::Buffer) {
-			        const bool resolved =
-			            m_buffer_cache.ResolveBackingOwner(previous, previous_claim, tick, entries, true);
+			        const bool resolved = m_buffer_cache.ResolveBackingOwner(
+			            previous, previous_claim, tick, entries, true, alias_ranges, map_generation);
 			        if (resolved) {
-				        std::vector<GuestRange> invalidation_ranges;
-				        invalidation_ranges.reserve(alias_views.size());
-				        for (const auto& alias: alias_views) {
-					        invalidation_ranges.emplace_back(alias.alias_vaddr, alias.size);
-				        }
-				        InvalidateBackingAliasesLocked(invalidation_ranges);
+				        InvalidateBackingAliasesLocked(alias_ranges);
 			        }
 			        return resolved;
 		        }
-		        return ResolveImageBackingOwnerLocked(previous, previous_claim, tick, entries);
+		        return ResolveImageBackingOwnerLocked(previous, previous_claim, tick, entries,
+		                                               alias_ranges, map_generation);
 	        }, 8, BackingOwnership::State::Reserved)) {
 		return false;
 	}
