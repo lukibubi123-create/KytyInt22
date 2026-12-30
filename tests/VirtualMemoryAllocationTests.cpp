@@ -781,8 +781,8 @@ void TestGuestBackingAliasQuery() {
 	Check(test, Memory::QueryGuestBackingAliases(base + SceKernelPageSize, SceKernelPageSize,
 	                                            &ranges, &generation),
 	      "mapped source page returned no aliases");
-	Check(test, generation != 0 && generation == Memory::GuestBackingMapGeneration() &&
-	                ranges.size() == 2,
+	Check(test, generation != 0 && (generation & 1u) == 0 &&
+	                generation == Memory::GuestBackingMapGeneration() && ranges.size() == 2,
 	      "partial overlap did not return source and alias views");
 	bool saw_source = false, saw_alias = false;
 	for (const auto& range: ranges) {
