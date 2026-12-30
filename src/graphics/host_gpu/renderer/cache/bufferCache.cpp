@@ -1468,9 +1468,9 @@ bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* res
 			map_generation = current_generation;
 		}
 	}
-	const auto final_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
-	return final_generation != 0 &&
-	       ((final_generation & 1u) != 0 || final_generation == map_generation);
+	// Every claim in the stable pre-wait snapshot has been published and retired. A mapping
+	// transaction may have started or completed meanwhile; the mapping layer owns that transition.
+	return Libs::LibKernel::Memory::GuestBackingMapGeneration() != 0;
 }
 
 bool BufferCache::MarkBackingAliasesCpuModified(uint64_t vaddr, uint64_t size) {
