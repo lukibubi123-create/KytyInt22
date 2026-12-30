@@ -793,6 +793,7 @@ void TestGuestBackingAliasQuery() {
 		saw_alias |= range.alias_vaddr == base + SceKernelPageSize * 2;
 	}
 	Check(test, saw_source && saw_alias, "source or alias view was omitted");
+	const auto original_generation = generation;
 	CheckOk(test, Memory::KernelMunmap(base + SceKernelPageSize, SceKernelPageSize),
 	        "KernelMunmap(source second page)");
 	Check(test, Memory::QueryGuestBackingAliases(base, SceKernelPageSize * 2, &ranges, &generation) &&
@@ -806,11 +807,11 @@ void TestGuestBackingAliasQuery() {
 	                                                "alias_remapped"),
 	        "KernelMapNamedDirectMemory(remapped)");
 	Check(test, Memory::QueryGuestBackingAliases(base + SceKernelPageSize, SceKernelPageSize,
-	                                            &ranges, &generation) && ranges.size() == 2,
-	      "query did not observe the remapped backing offset");
-	const auto before_remap_generation = generation;
+	                                            &ranges, &generation) && ranges.size() == 2 &&
+	                generation != original_generation,
+	      "query did not observe the remapped backing offset and generation");
 	Check(test, Memory::QueryGuestBackingAliases(base, SceKernelPageSize * 2, &ranges, &generation) &&
-	                ranges.size() == 3 && generation != before_remap_generation,
+	                ranges.size() == 3,
 	      "split adjacent mappings were not translated independently after remap");
 	CheckOk(test, Memory::KernelMunmap(base, SceKernelPageSize), "KernelMunmap(source first page)");
 	CheckOk(test, Memory::KernelMunmap(base + SceKernelPageSize, SceKernelPageSize),
