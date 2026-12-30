@@ -760,6 +760,7 @@ void GraphicContext::LogMemoryBudget() const {
 }
 
 void GraphicContext::ReportVramStats() {
+	static_assert(VK_MAX_MEMORY_TYPES == VramStats::MaxMemoryTypes);
 	if (allocator == nullptr || physical_device == nullptr) {
 		return;
 	}
@@ -786,7 +787,7 @@ void GraphicContext::ReportVramStats() {
 	}
 	for (uint32_t type = 0; type < properties.memoryTypeCount; type++) {
 		const auto& stats = total.memoryType[type].statistics;
-		const auto  resources = VramStats::MemoryType(type);
+		
 		if (stats.blockCount != 0) {
 			VramStats::Line("type %u (heap %u, flags 0x%x): VMA blocks=%.1f (%u) allocations=%.1f (%u) MiB",
 			                type, properties.memoryTypes[type].heapIndex,
@@ -794,9 +795,14 @@ void GraphicContext::ReportVramStats() {
 			                ToMiB(static_cast<uint64_t>(stats.blockBytes)), stats.blockCount,
 			                ToMiB(static_cast<uint64_t>(stats.allocationBytes)), stats.allocationCount);
 		}
-		if (resources.count != 0 || resources.bytes != 0) {
-			VramStats::Line("  live renderer resources: %.1f MiB (%lld allocations)",
-			                ToMiB(resources.bytes), static_cast<long long>(resources.count));
+		for (size_t kind_index = 0; kind_index < static_cast<size_t>(VramStats::Kind::Count);
+		     kind_index++) {
+			const auto kind = static_cast<VramStats::Kind>(kind_index);
+			const auto resources = VramStats::MemoryType(kind, type);
+			if (resources.count != 0 || resources.bytes != 0) {
+				VramStats::Line("  %s: %.1f MiB (%lld allocations)", VramStats::KindName(kind),
+				                ToMiB(resources.bytes), static_cast<long long>(resources.count));
+			}
 		}
 	}
 	std::string kinds;
