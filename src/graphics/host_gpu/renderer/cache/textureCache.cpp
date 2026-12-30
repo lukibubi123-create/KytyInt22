@@ -5039,6 +5039,7 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 		// A completed unrelated mapping transaction may advance the global generation while
 		// preserving these exact backing intervals. Revalidate and refresh the alias snapshot.
 		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> refreshed_aliases;
+		std::vector<GuestRange> refreshed_ranges;
 		for (const auto& range: backing_ranges) {
 			std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
 			uint64_t generation = 0;
@@ -5078,6 +5079,7 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 				                              });
 				if (!seen) {
 					refreshed_aliases.push_back(alias);
+					refreshed_ranges.emplace_back(alias.alias_vaddr, alias.size);
 				}
 			}
 		}
@@ -5086,8 +5088,14 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 			return true;
 		}
 		alias_views = std::move(refreshed_aliases);
+		alias_ranges = std::move(refreshed_ranges);
 	}
 
+	if (handed_off) {
+		// The callback may have used the pre-transaction snapshot. Reapply invalidation with the
+		// refreshed aliases if an unrelated map transaction completed during the handoff.
+		InvalidateBackingAliasesLocked(alias_ranges);
+	}
 	for (const auto& alias: alias_views) {
 		m_buffer_cache.m_memory_tracker.MarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
 	}
