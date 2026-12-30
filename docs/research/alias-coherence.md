@@ -736,3 +736,23 @@ The earlier BDA limitation above is superseded by the current implementation:
 The >8-owner handoff regression test is now in `BackingOwnershipTests.cpp`. The
 ambiguous BDA alias behavior still lacks a producer-level end-to-end test. No build,
 CTest run, or emulator runtime validation has been performed for these changes.
+
+### Interval lookup optimization
+
+The runtime now keeps a lazy backing-offset index beside the Guest-VA mapping table.
+It is rebuilt under the shared mapping lock and tagged with the committed mapping
+generation. Entries are sorted by backing offset and carry a prefix maximum end, so
+an alias query can binary-search the first interval that might overlap and then visit
+only the candidate overlaps. The index is invalidated implicitly by the generation
+change; mapping transactions remain the source of truth.
+
+The ownership registry still stores disjoint, offset-sorted fragments in its vector,
+but hot range queries and claim-conflict probes now use strict upper-bound searches
+instead of scanning all fragments. Handoff conflict discovery similarly probes only
+overlapping intervals, deduplicates exact owner-generation/claim-ID keys, and
+collects each complete claim once. Partial publication validation and splitting are
+also limited to intersecting fragments.
+
+These are structural complexity improvements, not measured FPS claims. The mapping
+index is exercised by the existing alias-query test across map, unmap, and remap
+generation changes. No runtime benchmark or build has yet validated the change.
