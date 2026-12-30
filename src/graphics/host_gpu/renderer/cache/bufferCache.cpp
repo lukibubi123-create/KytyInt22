@@ -4783,12 +4783,13 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainBufferNow(uint64_t vaddr, uint64
 	}
 	auto& buffer = m_slot_buffers[id];
 	TouchBuffer(buffer);
-	(void)SynchronizeBuffer(buffer, vaddr, size, is_written, is_texel_buffer);
+	(void)SynchronizeBuffer(buffer, vaddr, size, false, is_texel_buffer);
 	if (is_written) {
 		PreserveImagesForGpuWrite(id, vaddr, size);
 		const std::array backing_write {GuestRange {vaddr, size}};
-		// The shared backing owner must be reserved before this binding can record a GPU write.
+		// Resolve the previous backing owner before the written sync marks this VA GPU-owned.
 		EXIT_IF(!ClaimBackingWrite(id, backing_write));
+		(void)SynchronizeBuffer(buffer, vaddr, size, true, is_texel_buffer);
 		// Writable descriptors reserve a new version before recording their shader commands.
 		buffer.MarkContentWritten();
 		// An Add that changes nothing cannot stale a cached clean page, because pages with
@@ -4844,10 +4845,11 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainWrittenBufferNow(uint64_t vaddr,
 	// Writable descriptors reserve a new version before recording their shader commands.
 	buffer.MarkContentWritten();
 	for (const auto& range: written) {
-		(void)SynchronizeBuffer(buffer, range.address, range.size, true, false, nullptr,
-		                        "written-binding");
 		PreserveImagesForGpuWrite(id, range.address, range.size);
 		EXIT_IF(!ClaimBackingWrite(id, std::span<const GuestRange>(&range, 1)));
+		// Only after the backing claim is committed may the tracker publish this VA as GPU-owned.
+		(void)SynchronizeBuffer(buffer, range.address, range.size, true, false, nullptr,
+		                        "written-binding");
 		if (!m_gpu_modified_ranges.Contains(range.address, range.size)) {
 			CleanVerdict::Invalidate(range.address, range.size, Coherence::Source::BufferDirtyAdd);
 			m_gpu_modified_ranges.Add(range.address, range.size);
