@@ -725,9 +725,11 @@ The earlier BDA limitation above is superseded by the current implementation:
 - `ResolveBackingForRead` now reports retryable mapping contention separately. A
   guest-thread fault returns from its synchronous GPU callback before retrying, allowing
   a mapping writer to use the command lane. The GPU thread itself never spins or waits
-  for an odd mapping generation. Producer-side claim preparation still fails closed
-  when its mapping snapshot is unavailable; those call sites are not yet a resumable
-  deferred producer queue.
+  for an odd mapping generation. Before sending that callback, the fault thread checks
+  tracker GPU ownership and the backing registry; a clean page with an empty registry
+  skips the extra command-lane handoff. Producer-side claim preparation still fails
+  closed when its mapping snapshot is unavailable; those call sites are not yet a
+  resumable deferred producer queue.
 - `KYTY_BACKING_COHERENCE=0` is a startup-only diagnostic rollback to VA-local
   tracking. It must not be changed while the process has live backing claims.
 
