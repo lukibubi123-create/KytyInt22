@@ -216,9 +216,16 @@ public:
 	// image bytes `ranges` (`target` when it covers them). Each range is synchronized as for a
 	// writable binding: its CPU-dirty pages uploaded, its tracker pages GPU-owned. Then, once the
 	// bytes are recorded into it, CommitImageBytes makes them GPU-dirty buffer bytes.
-	[[nodiscard]] Buffer& PrepareImageBytes(const RangeSet& ranges, Buffer* target = nullptr);
+	struct BackingWriteSnapshot {
+		std::vector<BackingOwnership::ClaimRange> claims;
+		std::vector<GuestRange>                  aliases;
+		uint64_t                                 map_generation = 0;
+	};
+	[[nodiscard]] Buffer* PrepareImageBytes(const RangeSet& ranges, Buffer* target,
+	                                        BackingWriteSnapshot& backing);
 	[[nodiscard]] bool CommitImageBytes(Buffer& buffer, const RangeSet& ranges,
-	                                    const BackingOwnership::Owner& source_owner);
+	                                    const BackingOwnership::Owner& source_owner,
+	                                    const BackingWriteSnapshot& backing);
 
 	// Recorded GPU fills whose result has not been overwritten since: a range written by a
 	// uniform-fill dispatch or FillBuffer, forgotten on any later GPU or CPU write to it. Lets
