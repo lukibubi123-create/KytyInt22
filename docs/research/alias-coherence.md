@@ -276,14 +276,6 @@ Its transition contract is intentionally strict:
    claim id, backing-to-Guest-VA correspondence and ownership state. This is required
    when a buffer drain publishes only a widened window or selected dirty ranges; the
    rest of the resource must remain GPU-owned.
-   Partial publication is explicit: `BeginPublication(owner, claim, ranges, tick)`
-   transitions only fully covered backing subranges to Publishing, and
-   `CompletePublication(owner, claim, ranges)` retires only those published bytes.
-   Both operations are atomic and reject ranges not wholly covered by the exact claim
-   in the expected state. Unselected fragments retain their claim id, backing-to-Guest-VA
-   correspondence and ownership state. This is required when a buffer drain publishes
-   only a widened window or selected dirty ranges; the rest of the resource must remain
-   GPU-owned.
 5. `ReleaseResource` refuses retirement while any claim remains. Once successful,
    it permanently retires that exact SlotVector generation, and later delayed claims
    for the same generation are rejected. A reused slot index with a new generation is
