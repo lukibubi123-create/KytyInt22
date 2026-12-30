@@ -2339,6 +2339,16 @@ void BufferCache::ReadMemoryDrain(uint64_t vaddr, uint64_t size, bool is_write,
                                   ReadMemoryTrace& trace) {
 	EXIT_IF(!GuestGpu::IsGpuThread());
 	HangWatchdog::Scope drain("buffer-readback-drain", vaddr, size, 0, 0, is_write);
+	if (g_backing_owner_resolution_depth == 0 &&
+	    (Libs::LibKernel::Memory::GuestBackingMapGeneration() & 1u) == 0) {
+		const auto page_begin = Common::AlignDown(vaddr, TRACKER_PAGE_SIZE);
+		const auto page_end = Common::AlignUp(vaddr + size, TRACKER_PAGE_SIZE);
+		bool resolved_owner = false;
+		EXIT_IF(!ResolveBackingForRead(page_begin, page_end - page_begin, &resolved_owner));
+		if (resolved_owner) {
+			return; // The central owner readback published this backing for every alias view.
+		}
+	}
 	if (is_write && !IsRegionRegistered(vaddr, size)) {
 		return;
 	}
