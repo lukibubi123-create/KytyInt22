@@ -7090,9 +7090,26 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 	// Records the compaction after the dispatch, submits and waits: the pages it wrote.
 	auto writes = m_fault_manager.CollectBdaWrites();
 	Profiler::CountFrameEvent(Profiler::FrameEvent::BdaSettles);
+	if (writes.log_overflow != 0) {
+		// The shader has already executed stores whose log records did not fit. Continuing would
+		// silently lose guest writes. Until the log has a lossless overflow buffer, stop here.
+		EXIT("KYTY_BDA_STORE_LOG: shader 0x%016" PRIx64
+		     " overflowed the store log by %u record(s); refusing to continue with lost guest writes\n",
+		     shader_hash, writes.log_overflow);
+	}
 	if (!writes.stores.empty()) {
 		Profiler::CountFrameEvent(Profiler::FrameEvent::BdaLoggedStores, writes.stores.size());
-		writes.dropped += ApplyBdaStoreLog(writes.stores, shader_hash);
+		const auto refused_store_writes = ApplyBdaStoreLog(writes.stores, shader_hash);
+		if (refused_store_writes != 0) {
+			// A refused record is a real guest write, not a disposable cache miss. The old
+			// implementation counted it as dropped and continued with stale backing bytes.
+			// Retrying safely needs an ordered pending-store queue integrated with guest reads;
+			// until that exists, fail-stop instead of corrupting guest-visible memory.
+			EXIT("KYTY_BDA_STORE_LOG: shader 0x%016" PRIx64
+			     " could not order %u logged write(s); refusing to continue with stale backing data\n",
+			     shader_hash, refused_store_writes);
+		}
+		writes.dropped += refused_store_writes;
 		if (FirstBdaWriteNote(shader_hash, 5)) {
 			Log::WriteToConsoleAndLog(fmt::format(
 			    "KYTY_BDA_STORE_LOG: CS shader 0x{:016x} stored {} dword(s) to pages without a cache "
