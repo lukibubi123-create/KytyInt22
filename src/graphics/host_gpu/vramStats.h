@@ -30,6 +30,16 @@ enum class Kind : uint8_t {
 // bytes > 0: an allocation, bytes < 0: its release (same kind and memory).
 void Note(Kind kind, bool device_local, int64_t bytes) noexcept;
 
+// Actual VMA allocation placement, indexed by Vulkan memory type. Kept separate from
+// VMA's block totals: these counters describe live renderer resources, not allocator slack.
+inline constexpr uint32_t MaxMemoryTypes = 32;
+struct MemoryTypeTotals {
+	int64_t bytes = 0;
+	int64_t count = 0;
+};
+void             NoteMemoryType(uint32_t memory_type, int64_t bytes) noexcept;
+[[nodiscard]] MemoryTypeTotals MemoryType(uint32_t memory_type) noexcept;
+
 struct KindTotals {
 	int64_t bytes[2] {}; // [0]: not device-local (system memory), [1]: device-local
 	int64_t count[2] {};
