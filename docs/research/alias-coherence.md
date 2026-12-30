@@ -463,13 +463,30 @@ families before describing the normal path as complete:
    the Guest backing newer than the registry says.
 3. BDA shader stores and other address-based shader writes. They are not covered by descriptor
    claims and need their own producer boundary tied to the existing BDA write-set/settle logic.
-4. Mapping lifecycle: BufferCache::RefreshBackingAliases exists, but no post-transaction caller
-   has yet been wired. MapMemory is invoked while the Guest backing transaction may still be odd,
-   so refreshing synchronously there would fail closed or risk a GPU-thread/mapping-writer
-   deadlock. Image alias watchers currently refresh lazily when TrackImage runs; that is not
-   sufficient to guarantee a newly-created alias is watched before its first CPU write.
+4. Mapping lifecycle: the first post-transaction refresh hook is now wired. The outermost
+   MappingTransaction publishes its even generation and queues an asynchronous GPU-thread refresh
+   through RenderContext; the mapping writer never waits for the GPU lane. The queued work retries
+   at the tail if another transaction is still odd, refreshes buffer and currently tracked image
+   alias watchers, and requeues if the generation changes during the scan. This closes the missing
+   caller identified in the first checkpoint, but still needs race/lifetime tests. If the GPU
+   command lane is stopping or rejects the work, refresh is skipped and the legacy fallback remains.
 5. The current alias watcher tracking is per resource and uses vectors/maps. It is not a hot-path
    index, but registration/remap churn and large fan-out need measurement before expanding it.
+
+### Mapping watcher refresh implementation
+
+- GuestBackingStore notifies the renderer only when the outermost mapping transaction has
+  published its even generation and cleared its thread-local transaction owner.
+- The notification is asynchronous and coalesced by RenderContext. It does not synchronously
+  wait for the GPU thread while the mapping writer may be holding the transaction mutex.
+- The GPU-thread task checks for an even generation, refreshes BufferCache aliases and tracked
+  TextureCache aliases, then compares the generation again. A changed/odd generation schedules
+  another pass at the queue tail.
+- Buffer aliases are refreshed from the cache's registered buffer set. Image aliases are refreshed
+  only for registered images whose page tracking is active; untracked images must not acquire page
+  watchers merely because a mapping changed.
+- This is a correctness mechanism, not a hot-path scan: it runs after map/unmap transactions, not
+  per access. The current scans and per-resource vectors still need profiling under remap churn.
 
 ### Correctness checks still required
 
