@@ -550,12 +550,50 @@ public:
 		std::shared_lock lock(m_mutex, std::try_to_lock);
 		if (!lock.owns_lock() || BackingMapGeneration() != snapshot_generation) return false;
 		const auto end = vaddr + size;
+		// Rare fallback for contention on the derived interval index. The map itself is already
+		// protected by m_mutex shared, so a linear scan is a stable snapshot and does not wait on
+		// another reader that may itself be waiting for the GPU command lane. This path is
+		// intentionally O(number of mappings squared); it is only used while the index is being
+		// rebuilt or queried concurrently.
+		auto query_linear = [&]() {
+			for (const auto& [_, source]: m_maps) {
+				const auto source_begin = std::max(vaddr, source.vaddr);
+				const auto source_end = std::min(end, source.vaddr + source.size);
+				if (source_begin >= source_end) {
+					continue;
+				}
+				const auto backing_begin = source.backing_offset + (source_begin - source.vaddr);
+				const auto backing_end = backing_begin + (source_end - source_begin);
+				for (const auto& [__, alias]: m_maps) {
+					const auto overlap_begin = std::max(backing_begin, alias.backing_offset);
+					const auto overlap_end =
+					    std::min(backing_end, alias.backing_offset + alias.size);
+					if (overlap_begin < overlap_end) {
+						ranges.push_back({source_begin + (overlap_begin - backing_begin),
+						                  alias.vaddr + (overlap_begin - alias.backing_offset),
+						                  overlap_begin, overlap_end - overlap_begin});
+					}
+				}
+			}
+			std::sort(ranges.begin(), ranges.end(), [](const auto& a, const auto& b) {
+				if (a.backing_offset != b.backing_offset) return a.backing_offset < b.backing_offset;
+				if (a.source_vaddr != b.source_vaddr) return a.source_vaddr < b.source_vaddr;
+				return a.alias_vaddr < b.alias_vaddr;
+			});
+			if (BackingMapGeneration() != snapshot_generation) {
+				ranges.clear();
+				return false;
+			}
+			generation = snapshot_generation;
+			return !ranges.empty();
+		};
 		// The index is derived from m_maps and tagged with the same even generation. Holding
 		// m_mutex shared prevents mutation while it is rebuilt or queried; the separate mutex
-		// only serializes first-use rebuilds between concurrent readers.
+		// only serializes first-use rebuilds between concurrent readers. Never wait for that
+		// mutex on a GPU command lane: fall back to the stable map snapshot instead.
 		std::shared_lock index_lock(m_backing_index_mutex, std::try_to_lock);
 		if (!index_lock.owns_lock()) {
-			return false;
+			return query_linear();
 		}
 		if (m_backing_index_generation != snapshot_generation) {
 			index_lock.unlock();
@@ -564,7 +602,7 @@ public:
 			// the post-rebuild reader lock may block here.
 			std::unique_lock rebuild_lock(m_backing_index_mutex, std::try_to_lock);
 			if (!rebuild_lock.owns_lock()) {
-				return false;
+				return query_linear();
 			}
 			if (m_backing_index_generation != snapshot_generation) {
 				m_backing_index.clear();
@@ -625,7 +663,7 @@ public:
 			rebuild_lock.unlock();
 			index_lock = std::shared_lock(m_backing_index_mutex, std::try_to_lock);
 			if (!index_lock.owns_lock()) {
-				return false;
+				return query_linear();
 			}
 		}
 		auto current = vaddr;
