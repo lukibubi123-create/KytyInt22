@@ -442,6 +442,10 @@ but coverage and lifecycle validation are still incomplete.
 - A handoff resolves the previous buffer or image owner outside the registry mutex. Readback keeps
   the old claim live in Publishing until the corresponding backing publication has completed.
   Mapping correspondence is revalidated before the claim is retired.
+- Once a buffer or image owner is published to Guest backing, every alias view is marked
+  CPU-dirty in the buffer tracker (after its GPU-dirty state is released). This forces any other
+  cached buffer representation of the same backing bytes to upload the newly-published common copy
+  before its next GPU use; clearing only the old owner's GPU-dirty bit was insufficient.
 - Image-to-buffer alias materialization has a separate GPU-to-GPU ownership transfer: after exact
   image bytes are copied into the destination buffer, the registry atomically moves those intervals
   from the image SlotId generation to the buffer SlotId generation. Partial source claims are split,
