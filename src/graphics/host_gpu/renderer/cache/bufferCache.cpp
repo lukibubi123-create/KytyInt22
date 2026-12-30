@@ -4126,15 +4126,16 @@ bool BufferCache::ClaimBackingWrite(
 		uint64_t generation = 0;
 		(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
 		    range.address, range.size, &intervals, &generation);
-		if (generation == 0) {
-			// A map/unmap transaction is in flight. Preserve the existing VA/fault path rather
-			// than waiting on the mapping writer from the GPU thread.
-			return true;
+		if (generation == 0 || (generation & 1u) != 0) {
+			// Do not record a producer write without a backing claim: an older alias owner could
+			// otherwise publish stale bytes over this write. The caller must not commit this GPU
+			// command while the mapping snapshot is unavailable.
+			return false;
 		}
 		if (map_generation == 0) {
 			map_generation = generation;
 		} else if (map_generation != generation) {
-			return true;
+			return false;
 		}
 		for (const auto& interval: intervals) {
 			claims.push_back({{interval.offset, interval.size}, interval.source_vaddr});
@@ -4154,8 +4155,9 @@ bool BufferCache::ClaimBackingWrite(
 		uint64_t generation = 0;
 		(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
 		    range.guest_address, range.range.size, &aliases, &generation);
-		if (generation == 0 || generation != map_generation || aliases.empty()) {
-			return true;
+		if (generation == 0 || (generation & 1u) != 0 ||
+		    generation != map_generation || aliases.empty()) {
+			return false;
 		}
 		for (const auto& alias: aliases) {
 			const bool seen = std::any_of(alias_views.begin(), alias_views.end(), [&](const auto& old) {
@@ -4186,9 +4188,9 @@ bool BufferCache::ClaimBackingWrite(
 		claim_id = 0;
 	};
 	const auto current_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
-	if (current_generation == 0) {
+	if (current_generation == 0 || (current_generation & 1u) != 0) {
 		cancel_reservation();
-		return true;
+		return false;
 	}
 	if ((current_generation & 1u) == 0 && current_generation != map_generation) {
 		// A completed unrelated mapping transaction may advance the global generation while
@@ -4201,9 +4203,9 @@ bool BufferCache::ClaimBackingWrite(
 			(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
 			    range.guest_address, range.range.size, &intervals, &generation);
 			uint64_t covered = 0;
-			if (generation != current_generation) {
+			if (generation != current_generation || (generation & 1u) != 0) {
 				cancel_reservation();
-				return true;
+				return false;
 			}
 			for (const auto& interval: intervals) {
 				if (interval.source_vaddr != range.guest_address + covered ||
@@ -4223,7 +4225,7 @@ bool BufferCache::ClaimBackingWrite(
 			    range.guest_address, range.range.size, &aliases, &alias_generation);
 			if (alias_generation != current_generation || aliases.empty()) {
 				cancel_reservation();
-				return true;
+				return false;
 			}
 			for (const auto& alias: aliases) {
 				const bool seen = std::any_of(refreshed_views.begin(), refreshed_views.end(),
@@ -6845,8 +6847,8 @@ void BufferCache::PrepareBdaWrites() {
 			uint64_t candidate_generation = 0;
 			(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
 			    candidate.address, candidate.size, &candidate_backing, &candidate_generation);
-			if (candidate_generation == 0) {
-				return;
+			if (candidate_generation == 0 || (candidate_generation & 1u) != 0) {
+				EXIT("BDA write candidate mapping is busy; refusing an unclaimed producer write\n");
 			}
 			bool ambiguous_alias = false;
 			for (const auto& interval: candidate_backing) {
