@@ -247,23 +247,32 @@ these bytes in the common Guest backing?
 The initial model records:
 
 - backing offset and exact byte length (not a page-rounded VA range);
-- resource kind (Buffer or Image), stable resource id, resource generation, and
-  the Guest VA needed to call the existing resource-specific readback path;
+- resource kind (Buffer or Image), stable resource id and resource generation;
+- for every claimed interval, the Guest VA corresponding to that interval's first
+  backing byte. This mapping lives on the entry, not on the resource identity: one
+  resource can cover disjoint backing allocations whose Guest VAs are unrelated;
 - a claim id that changes on each new write claim;
 - ownership state (`GpuOwned` or `Publishing`) and the producer/publication timeline tick.
 
 Its transition contract is intentionally strict:
 
 1. `Claim` is atomic across all requested intervals. It rejects the complete claim if
-   any byte is owned by a different resource. Re-claims by the same resource receive a
-   fresh claim id, so stale completions cannot clear a newer write.
-2. `BeginPublication` retains ownership while a readback is in flight and records
+   any byte is owned by a different resource or if overlapping input ranges disagree
+   about the Guest-VA-to-backing correspondence. Re-claims by the same resource receive
+   a fresh claim id, so stale completions cannot clear a newer write. A rejected claim
+   must prevent the caller from committing the GPU write; otherwise the registry would
+   falsely report the previous owner as unique.
+2. Guest VA correspondence is adjusted when a claim is clipped or split and is returned
+   with every clipped query result. Adjacent entries merge only when both backing offsets
+   and Guest VAs are contiguous.
+3. `BeginPublication` retains ownership while a readback is in flight and records
    the timeline tick readers must wait for.
-3. `CompletePublication` removes only the exact publishing claim. A newer claim by
+4. `CompletePublication` removes only the exact publishing claim. A newer claim by
    the same resource is unaffected.
-4. `ReleaseResource` refuses retirement while any claim remains. Cache eviction
+5. `ReleaseResource` refuses retirement while any claim remains. Cache eviction
    cannot silently discard the only current copy.
-5. `Query` returns clipped backing intervals and a generation. The snapshot is
+6. `Query` returns clipped backing intervals, their corresponding Guest VAs, and a
+   generation. The snapshot is
    metadata only: callers must release the registry lock before GPU waits or cache
    callbacks, then validate the generation before committing a transition.
 
@@ -313,7 +322,7 @@ registry lock.
       state, conflict rejection, and lifetime guard.
 - [x] Add unit-style coverage for clipped queries, cross-kind conflicts, publication,
       and resource retirement.
-- [ ] Give BufferCache and TextureCache access to one shared registry instance.
+- [x] Give BufferCache and TextureCache access to one shared registry instance.
 - [ ] Claim buffer ownership at the actual GPU-write commit point and image ownership
       at `CommitGpuWrite`, after resolving any prior owner.
 - [ ] Retire ownership only after the corresponding backing publication completes.
@@ -328,3 +337,20 @@ yet change runtime ownership decisions. The existing VA-indexed caches and guard
 fallback remain active until each producer and retirement path is integrated; mixing
 the new registry with only some write producers would create false-clean gaps and is
 therefore explicitly not enabled yet.
+
+
+### Guest-view correspondence refinement
+
+The first registry prototype kept one Guest address on the resource identity. That is
+not sufficient for a resource assembled from multiple backing intervals: there is no
+general offset relationship between separate Guest mappings. The registry now stores
+a `ClaimRange` (backing interval plus the Guest VA corresponding to its first byte)
+and copies that correspondence into each entry. Query clipping and same-resource
+claim splitting advance the Guest VA by the same byte delta. Normalization refuses
+overlapping input ranges with inconsistent Guest mappings and only merges adjacent
+ranges when both address spaces are contiguous.
+
+The ownership unit test covers two disjoint backing intervals mapped at unrelated Guest
+VAs and verifies that a clipped query preserves each mapping independently. This is
+metadata groundwork only; no producer is allowed to ignore a rejected claim, and the
+runtime caches still do not submit claims.
