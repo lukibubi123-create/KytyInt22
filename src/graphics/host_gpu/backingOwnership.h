@@ -321,18 +321,32 @@ public:
 			    [](uint64_t offset, const Entry& entry) {
 				    return offset < entry.range.End();
 			    });
+			uint64_t cursor = range.range.offset;
 			for (; current != m_entries.end() && current->range.offset < range.range.End(); ++current) {
-				if ((!current->owner.SameResource(source) &&
+				if (current->range.End() <= cursor) {
+					continue;
+				}
+				// A transfer must move bytes that the source (or an already materialized
+				// destination fragment) actually owns. Do not manufacture destination ownership
+				// across a hole just because the requested range spans it.
+				if (current->range.offset > cursor ||
+				    (!current->owner.SameResource(source) &&
 				     !current->owner.SameResource(destination)) ||
 				    current->state != State::GpuOwned) {
 					return false;
 				}
-				const auto begin = std::max(current->range.offset, range.range.offset);
-				const auto expected_guest = range.guest_address + (begin - range.range.offset);
-				const auto current_guest = current->guest_address + (begin - current->range.offset);
+				const auto expected_guest = range.guest_address + (cursor - range.range.offset);
+				const auto current_guest = current->guest_address + (cursor - current->range.offset);
 				if (expected_guest != current_guest) {
 					return false;
 				}
+				cursor = std::min(current->range.End(), range.range.End());
+				if (cursor == range.range.End()) {
+					break;
+				}
+			}
+			if (cursor != range.range.End()) {
+				return false;
 			}
 		}
 		const auto next_claim = m_next_claim_id++;
