@@ -195,7 +195,15 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 	// resolve its page; guessing a width can cross the end of a valid guest mapping.
 	constexpr uint64_t fault_size = 1;
 	if (!IsMapped(fault_vaddr, fault_size)) {
-		return false;
+		// A backing alias need not itself be GPU-mapped. Shared-owner tracker watches can still
+		// fault there, and must be allowed through so the common backing owner is resolved.
+		std::vector<Libs::LibKernel::Memory::GuestBackingInterval> backing;
+		uint64_t generation = 0;
+		(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+		    fault_vaddr, fault_size, &backing, &generation);
+		if (generation == 0 || backing.empty()) {
+			return false;
+		}
 	}
 	const MemoryStats::ScopedTimer fault_timer(MemoryStats::Counter::FaultNs);
 	const CpGaps::Scope            fault_gap(CpGaps::Cat::Fault);
@@ -227,6 +235,21 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 			lap(FaultCost::Part::Buffer);
 			m_texture_cache.InvalidateMemory(fault_vaddr, fault_size);
 			lap(FaultCost::Part::Texture);
+			const auto page = Common::AlignDown(fault_vaddr, TRACKER_PAGE_SIZE);
+			// A CPU write through one Guest VA mutates every view of the same backing bytes. Make
+			// each resource cache observe the mutation before the faulting instruction is retried.
+			(void)m_buffer_cache.MarkBackingAliasesCpuModified(page, TRACKER_PAGE_SIZE);
+			std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+			uint64_t alias_generation = 0;
+			(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+			    page, TRACKER_PAGE_SIZE, &aliases, &alias_generation);
+			if (alias_generation != 0) {
+				for (const auto& alias: aliases) {
+					if (alias.alias_vaddr != page) {
+						m_texture_cache.InvalidateMemory(alias.alias_vaddr, alias.size);
+					}
+				}
+			}
 			// The faulting page gets the protection its watchers ask even when neither cache
 			// released anything here: another thread may have released it without having applied
 			// the release yet. A fault inside an enclosing scope (an emulator write between that
