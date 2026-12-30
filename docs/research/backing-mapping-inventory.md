@@ -1,0 +1,87 @@
+# Guest backing and alias mapping inventory
+
+Status: source audit on `research/memory-residency`; no runtime behavior changed.
+
+## Finding: there are two mapping registries, not one
+
+The direct-memory allocator's `PhysicalMemory::m_mappings` in
+`src/kernel/memory.cpp` records guest virtual views of allocated physical ranges.
+`PhysicalMemory::FindMappings(phys_addr, len)` can enumerate and clip those views.
+This is useful for direct-memory allocation/release bookkeeping, but it is not the
+complete identity of the bytes visible through the process guest address space.
+
+The actual shared guest backing is managed by `GuestBackingStore` in
+`src/kernel/memoryAddressSpace.inc`. Its `m_maps` records
+`{vaddr, size, backing_offset, mode}`; `MapFixed` inserts entries and
+`UnmapOne` removes or replaces ranges. Direct-memory views use this shared backing
+so remapping the same backing offset creates real aliases. Flexible-memory mappings
+also use backing offsets and are represented by this address-space registry.
+Consequently, a future alias-coherence index must be derived from backing offsets in
+`GuestBackingStore`, not only from `PhysicalMemory::m_mappings`.
+
+## Existing lookup and lifetime behavior
+
+- `GuestBackingStore::BackingAlias(vaddr, size)` resolves only when one mapping
+  contains the entire requested range. It returns a pointer into the process-lifetime
+  backing view; it does not enumerate other guest VAs that map the same offsets.
+- `BackingAliasCached` and the per-thread mapping cache accelerate reads. Their
+  generation tags are invalidated on mapping changes. They are read-translation
+  caches, not a suitable reverse-alias registry.
+- `m_maps` is protected by a `std::shared_mutex`. Reads use `MapReadLock`;
+  writes invalidate mapping hints and update the map under exclusive locking.
+- Unmap is not a single critical section: `Unmap` snapshots target segments while
+  locked, performs one or more OS unmaps/remaps, and `UnmapOne` changes the registry
+  in separate locked sections. Windows partial unmap can rebuild surviving views;
+  rollback can remap removed segments. Any alias snapshot must account for these
+  intermediate states and only be published after the mapping transaction commits.
+- `MapFixed` has platform-specific ordering. Windows performs the OS view mapping
+  before publishing the entry; Linux holds the map lock while replacing the view and
+  updating `m_maps`. This asymmetry must be preserved or deliberately normalized.
+- The backing view itself remains mapped for the store lifetime, so stale backing
+  pointers do not point to freed host memory. That does not make stale guest-VA to
+  backing-offset translations correct after a remap.
+
+## GPU state is still virtual-address indexed
+
+`RenderContext::MapMemory/UnmapMemory` maintain GPU-mapped virtual ranges.
+BufferCache, TextureCache, PageManager and MemoryTracker track guest virtual ranges.
+`MemoryTracker::MarkRegionAsCpuModified`, GPU ownership marks, and readback-pending
+state currently mutate the addressed virtual range; they do not enumerate backing
+aliases. `RenderContext::PrepareHostOverwrite` and `HandleFault` likewise enter
+through a virtual address.
+
+This confirms the required bridge: retain VA resource identity, but use backing
+interval identity to discover the other VA views whose GPU-visible state must be
+coherently updated.
+
+## Locking and transaction constraints
+
+1. Do not call renderer/cache/tracker callbacks while holding
+   `GuestBackingStore::m_mutex`. Those paths can submit or wait for GPU work and
+   acquire tracker/cache locks.
+2. Do not call `PhysicalMemory::FindMappings` from tracker callbacks as a shortcut:
+   it is a separate, incomplete registry and would add a second lock-order edge.
+3. Do not expose a reverse-alias result as a long-lived raw snapshot without a map
+   generation or transaction token. Unmap/remap can invalidate it between lookup and
+   use.
+4. An alias query must define behavior for ranges spanning multiple backing entries,
+   partial overlap, duplicate mappings, and holes. The current single-view
+   `BackingAlias` contract does not cover these cases.
+5. A committed mapping transaction should publish one coherent mapping-generation
+   change covering all affected VA and backing intervals. Rollback must not leave
+   the reverse index describing a state that the OS views or `m_maps` do not have.
+
+## Recommended first implementation boundary
+
+Add a read-only backing-interval query to `GuestBackingStore` that, under its map
+lock, translates a guest range into clipped backing intervals and can enumerate
+overlapping guest views. Keep it internal to the address-space layer initially.
+Test exact alias, partial overlap, disjoint ranges, split mappings, holes, partial
+unmap, remap to a different offset, and failed-unmap rollback. Do not yet call GPU
+cache/tracker code from this query.
+
+Only after the query and mapping transaction semantics are tested should a separate
+GPU-thread integration layer consume snapshots and fan out coherence transitions.
+The integration must perform GPU readback/synchronization outside mapping and tracker
+locks, then revalidate the mapping generation before publishing state. This keeps
+the normal path complete without introducing lock inversion or stale-alias updates.
