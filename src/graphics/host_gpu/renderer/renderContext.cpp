@@ -198,6 +198,8 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 		// A backing alias need not itself be GPU-mapped. Shared-owner tracker watches can still
 		// fault there, and must be allowed through so the common backing owner is resolved.
 		if (!BackingCoherenceEnabled()) {
+			std::fprintf(stderr, "[guest-fault-reject] reason=unmapped-coherence-disabled access=%u va=0x%016llx\n",
+			             static_cast<unsigned>(access), static_cast<unsigned long long>(fault_vaddr));
 			return false;
 		}
 		for (;;) {
@@ -209,12 +211,18 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 				// Mapping writers may wait for the GPU command lane. Only a guest thread can
 				// wait for the transaction; the GPU thread must leave the lane runnable.
 				if (GuestGpu::IsGpuThread() || m_gpu == nullptr || m_gpu->IsStopping()) {
+					std::fprintf(stderr, "[guest-fault-reject] reason=unmapped-unstable-map access=%u va=0x%016llx generation=%llu gpu_thread=%u\n",
+					             static_cast<unsigned>(access), static_cast<unsigned long long>(fault_vaddr),
+					             static_cast<unsigned long long>(generation), GuestGpu::IsGpuThread() ? 1u : 0u);
 					return false;
 				}
 				std::this_thread::yield();
 				continue;
 			}
 			if (backing.empty()) {
+				std::fprintf(stderr, "[guest-fault-reject] reason=unmapped-no-backing access=%u va=0x%016llx generation=%llu\n",
+				             static_cast<unsigned>(access), static_cast<unsigned long long>(fault_vaddr),
+				             static_cast<unsigned long long>(generation));
 				return false;
 			}
 			break;
@@ -239,6 +247,9 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 				// the GPU thread; without deferred instruction replay, do not report a
 				// VA-local read as a successful resolution of an unstable backing snapshot.
 				if (gpu_thread) {
+					std::fprintf(stderr, "[guest-fault-reject] reason=unstable-owner-map access=%u va=0x%016llx generation=%llu gpu_thread=1\n",
+					             static_cast<unsigned>(access), static_cast<unsigned long long>(fault_vaddr),
+					             static_cast<unsigned long long>(generation));
 					return false;
 				}
 				if (m_gpu == nullptr || m_gpu->IsStopping()) {
@@ -273,11 +284,15 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 				break;
 			}
 			if (!busy) {
+				std::fprintf(stderr, "[guest-fault-reject] reason=owner-resolve-failed access=%u va=0x%016llx\n",
+				             static_cast<unsigned>(access), static_cast<unsigned long long>(fault_vaddr));
 				return false;
 			}
 			if (gpu_thread) {
 				// Let the fault fail rather than continue with potentially stale VA-local bytes.
 				// A future deferred/replay protocol can turn this into a retry without deadlock.
+				std::fprintf(stderr, "[guest-fault-reject] reason=owner-resolve-busy access=%u va=0x%016llx\n",
+				             static_cast<unsigned>(access), static_cast<unsigned long long>(fault_vaddr));
 				return false;
 			}
 			// The synchronous callback has returned, so the GPU lane is free for the mapping
