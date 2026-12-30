@@ -420,3 +420,94 @@ The initial integration must account for the written-epoch memo, Fill/WRITE_DATA
 - A false result is a hard precondition failure for the producer: it must not record the corresponding GPU write.
 
 This is the shared transition contract, not yet a claim that every producer is wired to it. In particular, cache-specific resolvers still need to locate the exact BufferId/ImageId generation, schedule and wait for the corresponding readback, and only then complete the old claim. Producer integration remains gated on that concrete resolver and on mapping-generation revalidation; the metadata-only state must not be mistaken for authoritative runtime ownership.
+
+
+## Producer integration checkpoint (2026-12-30)
+
+This checkpoint records the state after the first shared-owner producer hooks. It is deliberately
+not a completion claim: the central registry is now consulted by several normal producer paths,
+but coverage and lifecycle validation are still incomplete.
+
+### Implemented in the current branch
+
+- Buffer writable bindings reserve a BackingOwnership claim before publishing GPU-dirty tracker
+  state. Both whole-range and narrowed ObtainWrittenBufferNow paths are covered.
+- ObtainWrittenEpoch memo hits also reserve ownership. This is important because the memo hit
+  deliberately skips the full synchronization path; it must not bypass ownership changes.
+- Buffer claims use the backing intervals corresponding to the exact Guest VA write ranges, then
+  protect all currently known alias views in MemoryTracker.
+- Image producer hooks reserve ownership before CommitGpuWrite for storage bindings, color
+  targets, depth targets, and explicit MarkGpuWritten. Color-target scissor claims use the
+  existing byte-range WriteClaim; an empty range creates no backing claim.
+- A handoff resolves the previous buffer or image owner outside the registry mutex. Readback keeps
+  the old claim live in Publishing until the corresponding backing publication has completed.
+  Mapping correspondence is revalidated before the claim is retired.
+- Buffer and image cache slots attempt to publish outstanding claims before their SlotVector
+  generation is released.
+- CPU read/write faults query the central owner registry before taking the old VA-indexed fallback.
+  CPU writes mark all known alias views CPU-dirty and invalidate image cache views by their
+  corresponding Guest VAs.
+- Buffer and image resources retain page-watcher registrations for the aliases known when their
+  tracking state is updated. The watcher lists are generation-tagged to avoid rescanning unchanged
+  mappings.
+
+### Known coverage gaps
+
+The registry is not yet authoritative for every producer. In particular, audit and integrate these
+families before describing the normal path as complete:
+
+1. Buffer data producers outside writable descriptor acquisition: FillBuffer, TryWriteDataGpu,
+   CopyBuffer, and image-to-buffer materialization/commit paths.
+2. Texture producers outside the four hooks above: alias materialization/copy paths, stencil
+   associations, helper-generated writes, and any direct image upload/clear paths that can leave
+   the Guest backing newer than the registry says.
+3. BDA shader stores and other address-based shader writes. They are not covered by descriptor
+   claims and need their own producer boundary tied to the existing BDA write-set/settle logic.
+4. Mapping lifecycle: BufferCache::RefreshBackingAliases exists, but no post-transaction caller
+   has yet been wired. MapMemory is invoked while the Guest backing transaction may still be odd,
+   so refreshing synchronously there would fail closed or risk a GPU-thread/mapping-writer
+   deadlock. Image alias watchers currently refresh lazily when TrackImage runs; that is not
+   sufficient to guarantee a newly-created alias is watched before its first CPU write.
+5. The current alias watcher tracking is per resource and uses vectors/maps. It is not a hot-path
+   index, but registration/remap churn and large fan-out need measurement before expanding it.
+
+### Correctness checks still required
+
+- Prove that every producer reserves before recording the write, and that a rejected claim prevents
+  the command from being recorded (not merely that a later cache update fails).
+- Verify the scheduler ordering for current-command-buffer writes, side readbacks, image downloads,
+  and publication ticks. A claim must remain authoritative until the newest bytes are actually in
+  Guest backing.
+- Exercise same-resource overlapping writes, partial image claims, multi-owner handoff, failed
+  readback rollback, resource deletion, partial unmap/remap, and mapping-generation changes while
+  a handoff waits.
+- Verify that all alias watchers are removed exactly once on untrack, resource deletion, and map
+  replacement. Watcher changes must not be made while holding a lock that can be needed by the
+  GPU command lane.
+- Recheck lock order for BufferCache -> TextureCache and TextureCache -> BufferCache paths. In
+  particular, resolver callbacks must not reacquire a cache lock already held by the producer.
+- Add tests for producer integration itself. The current ownership unit tests do not prove that the
+  renderer's real producer call sites use the registry correctly.
+
+### Next implementation order
+
+1. Close the post-map-transaction alias-watcher refresh gap without blocking a mapping writer on
+   the GPU thread.
+2. Trace the remaining producer families and add exact reservations at their last common
+   pre-command boundary. Do not blanket-claim a whole resource when the actual write is narrower.
+3. Make BDA/address writes participate in the same owner transfer protocol.
+4. Add integration tests for fault -> handoff -> CPU mutation -> next GPU read, plus remap and
+   eviction cases.
+5. Build and run the focused memory/renderer tests, then the full target build. Until those checks
+   are available, this branch must be treated as unverified.
+
+### Performance notes
+
+- The registry currently uses a vector of exact intervals and ClaimWithHandoff snapshots
+  conflicting claims. Keep this out of per-instruction shader paths; BDA needs batched write-set
+  reservations rather than one claim per store.
+- Reuse per-thread/per-cache scratch storage for alias and claim snapshots only after ownership
+  correctness is covered by tests. A backing-interval index and generation-keyed alias cache are
+  likely next steps if profiling shows registry scans or map queries are material.
+- Never call Vulkan memory-budget queries, wait for the GPU, or invoke cache callbacks while
+  holding the backing-map or ownership-registry mutex.
