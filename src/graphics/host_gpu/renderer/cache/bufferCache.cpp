@@ -6812,8 +6812,11 @@ void BufferCache::PrepareBdaWrites() {
 		uint64_t map_generation = 0;
 		(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
 		    range.address, range.size, &backing, &map_generation);
-		if (map_generation == 0 || backing.empty()) {
-			continue; // Mapping transaction or unbacked bytes retain the legacy VA path.
+		if (map_generation == 0 || (map_generation & 1u) != 0) {
+			EXIT("BDA candidate mapping is busy; refusing an unclaimed producer write\n");
+		}
+		if (backing.empty()) {
+			continue; // Stable unbacked bytes retain the legacy VA path.
 		}
 		// A descriptor write already claimed by this buffer is already GPU-owned. Do not
 		// replace that live claim with a Reserved BDA claim: its producer path will activate it.
