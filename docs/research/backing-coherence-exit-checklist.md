@@ -15,43 +15,36 @@ successful build plus end-to-end emulator tests.
 
 ## Correctness blockers
 
-### 1. GPU-thread page faults during mapping contention — OPEN / BLOCKING
+### 1. GPU-thread page faults during mapping contention — IMPLEMENTED / VALIDATION OPEN
 
-- `HandleFault` does not wait on an odd mapping generation when running on the GPU
-  thread, because a mapping writer may be waiting for that same command lane.
-- GPU-thread faults now fail closed when the mapping generation is unstable or central
-  ownership resolution reports Busy; they no longer continue through VA-local readback
-  and report success with potentially stale bytes.
-- This is a containment fix, not deferred instruction replay: the host fault may still
-  become a fatal guest-process fault under this interleaving.
-- Required work: add a real deferral/replay protocol or redesign transaction admission
-  so a mapping writer cannot expose this state to a faulting GPU command. Do not add a
-  GPU-thread spin, yield loop, or blocking wait.
-- Code-review finding (2026-12-30): `MappingTransaction` publishes an odd
-  `s_backing_map_generation` for the complete OS-view + map-table mutation. Its own
-  comment explicitly allows the writer to wait for the GPU command lane (notably during
-  unmap). A GPU command that faults in that interval cannot wait for the writer, and
-  `HandleFault` deliberately returns false for the unstable generation / Busy result.
-  The observed `owner-resolve-busy` followed by the AV is therefore the expected
-  consequence of this admission protocol, not evidence of an invalid guest VA or a
-  missing backing owner. The current log does not distinguish whether the generation
-  was already odd at entry or changed during owner publication, but both lead to the
-  same unsafe admission window.
-- Additional lock bug fixed: `QueryAliases` previously used blocking shared/exclusive
-  locks for the lazily rebuilt backing index even though it runs on the GPU fault path.
-  It now uses try-locks for the initial reader, rebuild, and post-rebuild reader locks;
-  contention returns immediately instead of potentially deadlocking the GPU lane.
-  This removes a hidden blocking edge, but it does not by itself make a Busy fault
-  recoverable.
-- Remaining root fix: serialize mapping-writer admission against GPU command execution
-  *before* publishing the odd generation, with a gate that prevents new GPU commands
-  from entering until the map transaction commits. A one-shot GPU drain is insufficient:
-  the command lane can resume and fault after the drain but before/during the mapping
-  transaction. The gate must cover that gap and must not be acquired while holding a
-  lock needed by GPU completion. Alternatively implement deferred fault replay. Until
-  that protocol and a deterministic race test exist, this blocker remains OPEN.
-- Acceptance: deterministic race test covering map/unmap writer admission, GPU fault,
-  command-lane progress, and correct bytes; no deadlock and no stale VA-local fallback.
+- MappingTransaction now acquires GuestGpu::MappingGuard before taking the backing-store
+  transaction mutex and before publishing an odd s_backing_map_generation.
+- The guard serializes graphics, compute, flip-preparation, and Done admission through a
+  recursive admission mutex. It then drains already-admitted GPU work with WaitForIdle().
+  The gate remains held until the mapping transaction has committed and released its guard,
+  so no new command-stream work can fault against a half-mutated mapping.
+- Lock order is mapping-admission -> submission -> queue. The mapping guard is acquired
+  before m_transaction_mutex and before any backing-map writer lock. It does not take
+  m_submission_mutex itself; GPU submission entry points take admission first.
+- SendCommand, SendCommandSync, and TrySendCommand intentionally remain outside submission
+  admission. They are service work needed to complete readbacks/maintenance while the mapping
+  thread drains. WaitForIdle includes pending service commands in its drain.
+- A mapping initiated on the GPU thread skips WaitForIdle because it is already executing
+  serially on that lane; waiting for itself would deadlock. It still holds admission against
+  concurrent CPU-side submissions.
+- Nested/rollback MapFixed transactions take the recursive gate safely. The outer
+  transaction retains it through rollback and final generation publication.
+- Historical review finding: QueryAliases previously used blocking backing-index locks on
+  the GPU fault path. Those locks now use try-locks and return Busy on contention.
+- This replaces the unsafe protocol where a writer could publish an odd generation and then
+  wait for the GPU command lane. The lane is now drained before the odd generation is published
+  and remains closed to new submissions until commit.
+- Validation still required: build on the supported Windows toolchain; run CTest including
+  virtual-memory allocation tests; add/run a deterministic admission-vs-map race test proving
+  (a) pre-admitted work completes before the generation turns odd, (b) concurrent submissions
+  cannot enter until the generation is even, (c) service commands can complete, and (d) nested
+  rollback does not deadlock. An end-to-end emulator rerun must confirm the original
+  owner-resolve-busy crash is gone. Implemented, not yet runtime-validated.
 
 ### 2. BDA writes through multiple aliases in one dispatch — OPEN / BLOCKING
 
