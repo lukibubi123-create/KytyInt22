@@ -498,7 +498,7 @@ public:
 		ranges.clear();
 		generation = 0;
 		if (!IsAvailable() || size == 0 || UINT64_MAX - vaddr < size) return false;
-		MapReadLock lock(m_mutex);
+		std::shared_lock lock(m_mutex);
 		generation = s_map_generation.load(std::memory_order_relaxed);
 		const auto end = vaddr + size;
 		auto current = vaddr;
