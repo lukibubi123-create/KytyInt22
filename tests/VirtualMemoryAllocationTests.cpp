@@ -95,7 +95,7 @@ void QueryAliasesDuringBackingMap() {
 	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> ranges;
 	g_alias_query_during_map_generation = UINT64_MAX;
 	g_alias_query_during_map_result = Libs::LibKernel::Memory::QueryGuestBackingAliases(
-	    g_alias_query_during_map_vaddr, SceKernelPageSize, &ranges,
+	    g_alias_query_during_map_vaddr, 0x4000, &ranges,
 	    &g_alias_query_during_map_generation);
 }
 
