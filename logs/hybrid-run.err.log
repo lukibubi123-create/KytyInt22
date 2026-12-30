@@ -1,7 +1,7 @@
 [time] scheduler tick raised to 0.5 ms (was 0.50 ms, now 0.50 ms, timed waits fine)
-[astrohybrid 0] init: 101 graphics NIDs bound (Kyty 34e89e79)
+[astrohybrid 0] init: 101 graphics NIDs bound (Kyty 6a35781b)
 [astrohybrid 0] start_graphics: Kyty's guest memory window 0xec00000000 + 64 GiB, driver memory 0xfe0000000
-[astrohybrid 0] start_graphics: Kyty renderer running (716 ms)
+[astrohybrid 0] start_graphics: Kyty renderer running (707 ms)
 [astrohybrid 0] input relay: Kyty pad 1 for user 1000 -> host port 0, rumble, light bar and trigger effects <- host
 [astrohybrid 0] input relay: motion sensors -> host
 [astrohybrid 0] controller 2: 'Xbox One Controller' (Xbox, type xboxone, 045e:02ff), rumble yes, motion no (Back/View toggles right-stick tilt)
@@ -182,4 +182,3 @@ GuestProtect: addr=0x00000003136ec000 size=0x4000 read=0 write=0 on GPU memory: 
 [trophy] /app0/sce_sys/uds/uds00.ucp: stats_extraction.json statsExtractionRuleArray[105] for _UnlockTrophy writes stat 390, which has no supported definition
 [SAVEDATA:native] setMemory2 user=268435456 slot=0 num=0 -> 0x00000000
 [SAVEDATA:native] setMemory2 user=268435456 slot=0 num=0 -> 0x00000000
-[astrohybrid 0] renderer: the window was closed, asking the host to exit
