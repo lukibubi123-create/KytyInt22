@@ -464,7 +464,7 @@ public:
 		return s_map_generation.load(std::memory_order_relaxed);
 	}
 	[[nodiscard]] static uint64_t BackingMapGeneration() {
-		return s_backing_map_generation.load(std::memory_order_acquire);
+		return s_backing_map_generation.load(std::memory_order_seq_cst);
 	}
 	// Writers serialize their complete OS-view + m_maps transaction. The even/odd generation
 	// lets readers reject an in-flight transaction without blocking a GPU thread that the writer
@@ -476,14 +476,14 @@ public:
 			if (s_mapping_transaction_owner != &store) {
 				EXIT_IF(s_mapping_transaction_owner != nullptr || s_mapping_transaction_depth != 0);
 				s_mapping_transaction_owner = &store;
-				store.s_backing_map_generation.fetch_add(1, std::memory_order_acq_rel);
+				store.s_backing_map_generation.fetch_add(1, std::memory_order_seq_cst);
 			}
 			++s_mapping_transaction_depth;
 		}
 		~MappingTransaction() {
 			EXIT_IF(s_mapping_transaction_owner != &m_store || s_mapping_transaction_depth == 0);
 			if (--s_mapping_transaction_depth == 0) {
-				m_store.s_backing_map_generation.fetch_add(1, std::memory_order_release);
+				m_store.s_backing_map_generation.fetch_add(1, std::memory_order_seq_cst);
 				s_mapping_transaction_owner = nullptr;
 			}
 		}
