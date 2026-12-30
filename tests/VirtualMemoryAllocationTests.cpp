@@ -766,6 +766,18 @@ void TestGuestBackingAliasQuery() {
 	        "KernelMapNamedDirectMemory(alias)");
 	std::vector<Memory::GuestBackingAliasRange> ranges;
 	uint64_t generation = 0;
+	Check(test, Memory::QueryGuestBackingAliases(base, SceKernelPageSize * 2, &ranges, &generation) &&
+	                ranges.size() == 3,
+	      "whole-range query did not split the source at the backing overlap");
+	Check(test, std::count_if(ranges.begin(), ranges.end(), [&](const auto& range) {
+	                return range.alias_vaddr == base + SceKernelPageSize * 2 &&
+	                       range.source_vaddr == base + SceKernelPageSize &&
+	                       range.size == SceKernelPageSize;
+	        }) == 1,
+	      "whole-range query did not return the clipped partial alias");
+	Check(test, Memory::QueryGuestBackingAliases(base, SceKernelPageSize, &ranges, &generation) &&
+	                ranges.size() == 1 && ranges[0].alias_vaddr == base,
+	      "disjoint backing interval incorrectly included another view");
 	Check(test, Memory::QueryGuestBackingAliases(base + SceKernelPageSize, SceKernelPageSize,
 	                                            &ranges, &generation),
 	      "mapped source page returned no aliases");
@@ -796,10 +808,14 @@ void TestGuestBackingAliasQuery() {
 	Check(test, Memory::QueryGuestBackingAliases(base + SceKernelPageSize, SceKernelPageSize,
 	                                            &ranges, &generation) && ranges.size() == 2,
 	      "query did not observe the remapped backing offset");
-	CheckOk(test, Memory::KernelMunmap(base, SceKernelPageSize * 4), "KernelMunmap(arena)");
+	CheckOk(test, Memory::KernelMunmap(base, SceKernelPageSize), "KernelMunmap(source first page)");
+	CheckOk(test, Memory::KernelMunmap(base + SceKernelPageSize, SceKernelPageSize),
+	        "KernelMunmap(source remapped page)");
+	CheckOk(test, Memory::KernelMunmap(base + SceKernelPageSize * 2, SceKernelPageSize * 2),
+	        "KernelMunmap(alias view)");
 	CheckOk(test, Memory::KernelReleaseDirectMemory(physical, SceKernelPageSize * 3),
 	        "KernelReleaseDirectMemory");
-	std::printf("[host]    %-48s ok\\n", test);
+	std::printf("[host]    %-48s ok\n", test);
 }
 
 void TestSparseBackingReadPreservesResidency() {
