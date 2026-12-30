@@ -1,0 +1,277 @@
+#ifndef EMULATOR_SRC_GRAPHICS_HOST_GPU_BACKINGOWNERSHIP_H_
+#define EMULATOR_SRC_GRAPHICS_HOST_GPU_BACKINGOWNERSHIP_H_
+
+#include <algorithm>
+#include <cstdint>
+#include <limits>
+#include <mutex>
+#include <span>
+#include <vector>
+
+namespace Libs::Graphics {
+
+// The common ownership index for Guest backing bytes. Guest VAs remain resource identities;
+// this table answers which host resource currently owns a particular backing interval.
+class BackingOwnership {
+public:
+	enum class ResourceKind : uint8_t { Buffer, Image };
+	enum class State : uint8_t { GpuOwned, Publishing };
+
+	struct Interval {
+		uint64_t offset = 0;
+		uint64_t size   = 0;
+
+		[[nodiscard]] bool Valid() const noexcept {
+			return size != 0 && offset <= std::numeric_limits<uint64_t>::max() - size;
+		}
+		[[nodiscard]] uint64_t End() const noexcept { return offset + size; }
+	};
+
+	struct Owner {
+		ResourceKind kind                = ResourceKind::Buffer;
+		uint64_t     resource_id          = 0;
+		uint64_t     resource_generation  = 0;
+		uint64_t     guest_address        = 0;
+
+		[[nodiscard]] bool SameResource(const Owner& other) const noexcept {
+			return kind == other.kind && resource_id == other.resource_id &&
+			       resource_generation == other.resource_generation &&
+			       guest_address == other.guest_address;
+		}
+	};
+
+	struct Entry {
+		Interval range;
+		Owner    owner;
+		uint64_t claim_id      = 0;
+		uint64_t timeline_tick = 0;
+		State    state         = State::GpuOwned;
+	};
+
+	// Claim is an all-or-nothing ownership transition. A different live owner on any
+	// overlapping byte rejects the entire claim; callers must publish/resolve it first.
+	// Re-claiming bytes for the same resource creates a new claim id, so an old completion
+	// cannot retire a newer GPU write.
+	[[nodiscard]] bool Claim(const Owner& owner, std::span<const Interval> ranges,
+	                         uint64_t timeline_tick, uint64_t& claim_id) {
+		claim_id = 0;
+		std::vector<Interval> normalized;
+		if (!Normalize(ranges, normalized)) {
+			return false;
+		}
+		std::scoped_lock lock {m_mutex};
+		for (const auto& current: m_entries) {
+			for (const auto& range: normalized) {
+				if (Overlaps(current.range, range) && !current.owner.SameResource(owner)) {
+					return false;
+				}
+			}
+		}
+		if (m_next_claim_id == 0 || m_next_claim_id == UINT64_MAX) {
+			return false;
+		}
+		const auto next_claim = m_next_claim_id++;
+
+		// Retain the same resource's portions outside the new write claim.
+		std::vector<Entry> retained;
+		retained.reserve(m_entries.size() + normalized.size() * 2);
+		for (const auto& current: m_entries) {
+			if (!current.owner.SameResource(owner)) {
+				retained.push_back(current);
+				continue;
+			}
+			uint64_t cursor = current.range.offset;
+			for (const auto& range: normalized) {
+				if (range.End() <= cursor || range.offset >= current.range.End()) {
+					continue;
+				}
+				const auto cut_begin = std::max(cursor, range.offset);
+				const auto cut_end   = std::min(current.range.End(), range.End());
+				if (cursor < cut_begin) {
+					auto left       = current;
+					left.range.size = cut_begin - cursor;
+					left.range.offset = cursor;
+					retained.push_back(left);
+				}
+				cursor = std::max(cursor, cut_end);
+				if (cursor == current.range.End()) {
+					break;
+				}
+			}
+			if (cursor < current.range.End()) {
+				auto right       = current;
+				right.range.offset = cursor;
+				right.range.size = current.range.End() - cursor;
+				retained.push_back(right);
+			}
+		}
+		for (const auto& range: normalized) {
+			retained.push_back({range, owner, next_claim, timeline_tick, State::GpuOwned});
+		}
+		m_entries = std::move(retained);
+		SortAndMerge();
+		claim_id = next_claim;
+		++m_generation;
+		return true;
+	}
+
+	// Marks a claim as in-flight publication. The owner remains authoritative until the
+	// publication completes; readers can wait for timeline_tick without guessing a VA owner.
+	[[nodiscard]] bool BeginPublication(const Owner& owner, uint64_t claim_id,
+	                                    uint64_t timeline_tick) {
+		std::scoped_lock lock {m_mutex};
+		bool found = false;
+		for (auto& entry: m_entries) {
+			if (entry.owner.SameResource(owner) && entry.claim_id == claim_id) {
+				entry.state         = State::Publishing;
+				entry.timeline_tick = timeline_tick;
+				found               = true;
+			}
+		}
+		if (found) {
+			++m_generation;
+		}
+		return found;
+	}
+
+	// Removes only the exact claim that was published. A newer write by the same resource
+	// has a different claim id and cannot be accidentally cleared by this completion.
+	[[nodiscard]] bool CompletePublication(const Owner& owner, uint64_t claim_id) {
+		std::scoped_lock lock {m_mutex};
+		bool found = false;
+		for (const auto& entry: m_entries) {
+			if (entry.owner.SameResource(owner) && entry.claim_id == claim_id) {
+				if (entry.state != State::Publishing) {
+					return false;
+				}
+				found = true;
+			}
+		}
+		if (!found) {
+			return false;
+		}
+		std::erase_if(m_entries, [&](const Entry& entry) {
+			return entry.owner.SameResource(owner) && entry.claim_id == claim_id;
+		});
+		++m_generation;
+		return true;
+	}
+
+	// Resource retirement is explicit. Callers must first resolve any GPU-owned bytes;
+	// this operation only removes metadata and never pretends that data was published.
+	void ReleaseResource(const Owner& owner) {
+		std::scoped_lock lock {m_mutex};
+		const auto before = m_entries.size();
+		std::erase_if(m_entries, [&](const Entry& entry) {
+			return entry.owner.SameResource(owner);
+		});
+		if (m_entries.size() != before) {
+			++m_generation;
+		}
+	}
+
+	// Returns clipped owner intervals for one backing query. The caller must release this
+	// snapshot's lock scope before waiting or calling BufferCache/TextureCache, then validate
+	// the generation before committing a state transition.
+	[[nodiscard]] bool Query(Interval range, std::vector<Entry>& result,
+	                         uint64_t& generation) const {
+		result.clear();
+		generation = 0;
+		if (!range.Valid()) {
+			return false;
+		}
+		std::scoped_lock lock {m_mutex};
+		for (const auto& entry: m_entries) {
+			if (!Overlaps(entry.range, range)) {
+				continue;
+			}
+			auto clipped = entry;
+			const auto begin = std::max(entry.range.offset, range.offset);
+			const auto end   = std::min(entry.range.End(), range.End());
+			clipped.range = {begin, end - begin};
+			result.push_back(clipped);
+		}
+		generation = m_generation;
+		return true;
+	}
+
+	[[nodiscard]] bool IsCurrent(uint64_t generation) const noexcept {
+		std::scoped_lock lock {m_mutex};
+		return generation != 0 && generation == m_generation;
+	}
+
+	[[nodiscard]] uint64_t Generation() const noexcept {
+		std::scoped_lock lock {m_mutex};
+		return m_generation;
+	}
+
+private:
+	[[nodiscard]] static bool Overlaps(Interval a, Interval b) noexcept {
+		return a.offset < b.End() && b.offset < a.End();
+	}
+
+	[[nodiscard]] static bool Normalize(std::span<const Interval> ranges,
+	                                    std::vector<Interval>& normalized) {
+		normalized.clear();
+		if (ranges.empty()) {
+			return false;
+		}
+		for (const auto& range: ranges) {
+			if (!range.Valid()) {
+				return false;
+			}
+			normalized.push_back(range);
+		}
+		std::sort(normalized.begin(), normalized.end(), [](const auto& a, const auto& b) {
+			return a.offset < b.offset;
+		});
+		size_t out = 0;
+		for (const auto& range: normalized) {
+			if (out != 0 && range.offset <= normalized[out - 1].End()) {
+				const auto end = std::max(normalized[out - 1].End(), range.End());
+				normalized[out - 1].size = end - normalized[out - 1].offset;
+			} else {
+				normalized[out++] = range;
+			}
+		}
+		normalized.resize(out);
+		return true;
+	}
+
+	void SortAndMerge() {
+		std::sort(m_entries.begin(), m_entries.end(), [](const Entry& a, const Entry& b) {
+			if (a.range.offset != b.range.offset) {
+				return a.range.offset < b.range.offset;
+			}
+			return a.range.End() < b.range.End();
+		});
+		std::vector<Entry> merged;
+		merged.reserve(m_entries.size());
+		for (const auto& entry: m_entries) {
+			if (!merged.empty()) {
+				auto& previous = merged.back();
+				if (previous.range.End() == entry.range.offset &&
+				    previous.owner.SameResource(entry.owner) &&
+				    previous.claim_id == entry.claim_id && previous.state == entry.state &&
+				    previous.timeline_tick == entry.timeline_tick) {
+					previous.range.size += entry.range.size;
+					continue;
+				}
+			}
+			merged.push_back(entry);
+		}
+		m_entries = std::move(merged);
+	}
+
+	mutable std::mutex m_mutex;
+	// Correctness-first prototype: mutations and snapshots are O(number of owned intervals).
+	// Replace the scan with an interval index only after measuring real owner counts and churn;
+	// this registry is not intended to be queried from per-instruction or page-fault hot paths.
+	std::vector<Entry> m_entries;
+	uint64_t          m_generation    = 1;
+	uint64_t          m_next_claim_id = 1;
+};
+
+} // namespace Libs::Graphics
+
+#endif
