@@ -1596,6 +1596,8 @@ BufferCache::BufferCache(GraphicContext& graphics, CommandScheduler& scheduler,
 			m_eager_enabled      = true;
 			m_eager              = EagerReadbackPages(EagerReadbackLimits());
 			m_eager_flush_budget = EagerFlushBudget();
+			LOGF("Eager readback: producer-tick batching enabled on %s queue; staging=host-cached DRAM\n",
+			     m_graphics.side_queue != nullptr ? "side" : "graphics");
 		}
 	}
 	if (!m_graphics.CanReportMemoryUsage()) {
@@ -3120,6 +3122,8 @@ void BufferCache::IssueEagerReadbacks() {
 	static uint64_t log_tick_gap = 0;
 	static uint64_t log_max_tick_gap = 0;
 	static uint64_t log_submit_us = 0;
+	static uint64_t log_last_current_tick = 0;
+	static uint64_t log_last_producer_tick = 0;
 	const auto now_ms = static_cast<uint64_t>(
 	    std::chrono::duration_cast<std::chrono::milliseconds>(
 	        std::chrono::steady_clock::now().time_since_epoch()).count());
@@ -3130,18 +3134,21 @@ void BufferCache::IssueEagerReadbacks() {
 	log_tick_gap += tick_gap;
 	log_max_tick_gap = std::max(log_max_tick_gap, tick_gap);
 	log_submit_us += submit_us;
+	log_last_current_tick = tick;
+	log_last_producer_tick = producer;
 	if (log_start_ms == 0) {
 		log_start_ms = now_ms;
 	}
 	if (now_ms - log_start_ms >= 10'000) {
 		std::printf("Kyty eager-side 10s: batches %" PRIu64 ", pages %" PRIu64
 		            ", bytes %" PRIu64 ", avg pages/batch %.2f, avg/max tick gap %" PRIu64
-		            "/%" PRIu64 ", avg queue-submit %.1f us, queue %s\n",
+		            "/%" PRIu64 ", avg queue-submit %.1f us, queue %s, last current/producer tick %" PRIu64
+		            "/%" PRIu64 "\n",
 		            log_batches, log_pages, log_bytes,
 		            log_batches != 0 ? static_cast<double>(log_pages) / log_batches : 0.0,
 		            log_batches != 0 ? log_tick_gap / log_batches : 0, log_max_tick_gap,
 		            log_batches != 0 ? static_cast<double>(log_submit_us) / log_batches : 0.0,
-		            side_queue ? "side" : "graphics");
+		            side_queue ? "side" : "graphics", log_last_current_tick, log_last_producer_tick);
 		std::fflush(stdout);
 		log_start_ms = now_ms;
 		log_batches = log_pages = log_bytes = log_tick_gap = log_max_tick_gap = log_submit_us = 0;
