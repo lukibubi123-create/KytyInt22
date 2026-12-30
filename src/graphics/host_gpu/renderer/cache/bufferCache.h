@@ -921,7 +921,8 @@ private:
 	void UpdateBufferBackingAliases(const Buffer& buffer);
 	[[nodiscard]] bool ResolveBackingOwner(const BackingOwnership::Owner& owner, uint64_t claim_id,
 	                                       uint64_t timeline_tick,
-	                                       std::span<const BackingOwnership::Entry> entries);
+	                                       std::span<const BackingOwnership::Entry> entries,
+	                                       bool texture_lock_held = false);
 	[[nodiscard]] std::pair<Buffer*, uint64_t> ApplyWrittenEpochHit(BufferId id, uint64_t vaddr,
 	                                                                uint64_t size,
 	                                                                std::span<const GuestRange> written,
