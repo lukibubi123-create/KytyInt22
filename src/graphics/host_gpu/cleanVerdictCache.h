@@ -116,13 +116,20 @@ template <typename IsClean>
 			continue;
 		}
 		all_hit = false;
-		if (state == Table::State::Unknown && is_clean(page << PAGE_BITS, PAGE_SIZE)) {
-			table.Store(page, generation, Table::State::Clean);
-			result.stores++;
-			continue;
-		}
 		if (state == Table::State::Unknown) {
+			if (is_clean(page << PAGE_BITS, PAGE_SIZE)) {
+				table.Store(page, generation, Table::State::Clean);
+				result.stores++;
+				continue;
+			}
 			table.Store(page, generation, Table::State::Dirty);
+			// The whole requested range was just proven dirty. Avoid probing it a second time
+			// when the request is exactly this page; partial-page requests still need an exact
+			// check because the dirty bytes may be outside the requested subrange.
+			if (vaddr == (page << PAGE_BITS) && size == PAGE_SIZE) {
+				result.clean = false;
+				return result;
+			}
 		}
 		result.clean = is_clean(vaddr, size);
 		return result;
