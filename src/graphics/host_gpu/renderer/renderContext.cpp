@@ -237,7 +237,7 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 			if (generation == 0 || (generation & 1u) != 0) {
 				// A mapping writer may be waiting for this command lane. Never wait here on
 				// the GPU thread; a guest fault can yield so the writer can drain and commit.
-				if (gpu_thread) {
+				if (gpu_thread || m_gpu == nullptr || m_gpu->IsStopping()) {
 					break;
 				}
 				std::this_thread::yield();
