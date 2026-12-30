@@ -7086,6 +7086,7 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 	// candidates activate their existing claim; ambiguous candidates install a new claim only
 	// now that the bitmap identifies the actual Guest VA producer.
 	if (BackingCoherenceEnabled()) {
+		std::vector<GuestRange> active_alias_ranges;
 		for (const auto& pending: m_pending_bda_claims) {
 			const auto owner =
 			    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, pending.id);
@@ -7140,7 +7141,7 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 						const auto end = std::min(range.End(),
 						                          alias.backing_offset + alias.range.size);
 						if (begin < end) {
-							m_memory_tracker.MarkRegionAsGpuModified(
+							active_alias_ranges.emplace_back(
 							    alias.range.address + (begin - alias.backing_offset), end - begin);
 						}
 					}
@@ -7164,6 +7165,12 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 					}
 				}
 			}
+		}
+		// A cancelled alias candidate may overlap a different candidate that was actually
+		// written. Re-apply protection after every cancellation so an untouched view cannot
+		// clear the active producer's GPU protection.
+		for (const auto& range: active_alias_ranges) {
+			m_memory_tracker.MarkRegionAsGpuModified(range.address, range.size);
 		}
 	}
 	m_pending_bda_claims.clear();
