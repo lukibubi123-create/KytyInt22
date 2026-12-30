@@ -19,13 +19,14 @@ successful build plus end-to-end emulator tests.
 
 - `HandleFault` does not wait on an odd mapping generation when running on the GPU
   thread, because a mapping writer may be waiting for that same command lane.
-- The current path breaks out of central owner resolution and continues through the
-  VA-local fallback for mapped faults; an unmapped backing alias is rejected.
-- There is no general deferred-instruction replay mechanism in this path.
-- Required work: establish whether this interleaving is reachable with the current
-  mapping transaction and GPU-lane ordering. If reachable, add a real deferral/replay
-  protocol or redesign transaction admission so the writer cannot expose this state
-  to a faulting GPU command. Do not add a GPU-thread spin, yield loop, or blocking wait.
+- GPU-thread faults now fail closed when the mapping generation is unstable or central
+  ownership resolution reports Busy; they no longer continue through VA-local readback
+  and report success with potentially stale bytes.
+- This is a containment fix, not deferred instruction replay: the host fault may still
+  become a fatal guest-process fault under this interleaving.
+- Required work: add a real deferral/replay protocol or redesign transaction admission
+  so a mapping writer cannot expose this state to a faulting GPU command. Do not add a
+  GPU-thread spin, yield loop, or blocking wait.
 - Acceptance: deterministic race test covering map/unmap writer admission, GPU fault,
   command-lane progress, and correct bytes; no deadlock and no stale VA-local fallback.
 
