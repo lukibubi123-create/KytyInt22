@@ -733,9 +733,10 @@ The earlier BDA limitation above is superseded by the current implementation:
 - `KYTY_BACKING_COHERENCE=0` is a startup-only diagnostic rollback to VA-local
   tracking. It must not be changed while the process has live backing claims.
 
-The >8-owner handoff regression test is now in `BackingOwnershipTests.cpp`. The
-ambiguous BDA alias behavior still lacks a producer-level end-to-end test. No build,
-CTest run, or emulator runtime validation has been performed for these changes.
+The >8-owner handoff regression test and a 1,024-fragment disjoint-claim lookup/handoff
+test are now in `BackingOwnershipTests.cpp`. The ambiguous BDA alias behavior still
+lacks a producer-level end-to-end test. No build, CTest run, or emulator runtime
+validation has been performed for these changes.
 
 ### Interval lookup optimization
 
