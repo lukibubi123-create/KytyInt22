@@ -556,7 +556,8 @@ public:
 		// intentionally O(number of mappings squared); it is only used while the index is being
 		// rebuilt or queried concurrently.
 		auto query_linear = [&]() {
-			for (const auto& [_, source]: m_maps) {
+			for (const auto& source_item: m_maps) {
+				const auto& source = source_item.second;
 				const auto source_begin = std::max(vaddr, source.vaddr);
 				const auto source_end = std::min(end, source.vaddr + source.size);
 				if (source_begin >= source_end) {
