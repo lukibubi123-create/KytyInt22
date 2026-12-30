@@ -925,7 +925,14 @@ void TestBackingOwnershipIntervals() {
 	uint64_t buffer_claim = 0;
 	Check(test, ownership.Claim(buffer, conflicting_range, 61, buffer_claim) && buffer_claim != 0,
 	      "buffer could not claim bytes after image publication");
-	Check(test, ownership.ReleaseResource(buffer), "buffer resource retirement changed no ownership");
+	Check(test, !ownership.ReleaseResource(buffer),
+	      "resource retired while it still owned unpublished GPU bytes");
+	Check(test, ownership.BeginPublication(buffer, buffer_claim, 73),
+	      "buffer owner could not enter publication state");
+	Check(test, ownership.CompletePublication(buffer, buffer_claim),
+	      "published buffer claim was not retired");
+	Check(test, ownership.ReleaseResource(buffer),
+	      "fully published buffer could not be retired");
 	Check(test, ownership.Query({0x4000, 0x300}, snapshot, generation) && snapshot.empty(),
 	      "resource retirement left stale backing ownership");
 	std::printf("[host]    %-48s ok\\n", test);
