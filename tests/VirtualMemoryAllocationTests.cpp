@@ -772,6 +772,24 @@ void TestGuestBackingAliasQuery() {
 	                                                SceKernelProtCpuRw, SceKernelMapFixed,
 	                                                physical, SceKernelPageSize, "alias_source"),
 	        "KernelMapNamedDirectMemory(source)");
+
+	// Exercise the actual generation-tagged table semantics: a cached clean page must be
+	// re-evaluated after another Guest view is mapped onto its backing bytes.
+	Libs::Graphics::CleanVerdict::Table clean_verdicts;
+	bool clean_predicate = true;
+	uint32_t clean_probes = 0;
+	const auto is_clean = [&](uint64_t, uint64_t) {
+		++clean_probes;
+		return clean_predicate;
+	};
+	const auto clean_first = Libs::Graphics::CleanVerdict::Query(
+	    clean_verdicts, base, 0x1000, is_clean);
+	Check(test, clean_first.clean && clean_probes == 1,
+	      "clean-verdict table did not evaluate its initial page");
+	const auto clean_hit = Libs::Graphics::CleanVerdict::Query(
+	    clean_verdicts, base, 0x1000, is_clean);
+	Check(test, clean_hit.clean && clean_hit.hit && clean_probes == 1,
+	      "clean-verdict table did not reuse a current clean page");
 #if KYTY_PLATFORM == KYTY_PLATFORM_LINUX
 	g_alias_query_during_map_vaddr = base + SceKernelPageSize;
 	g_alias_query_during_map_result = true;
@@ -779,11 +797,16 @@ void TestGuestBackingAliasQuery() {
 	Memory::TestBeforeNextBackingMap(QueryAliasesDuringBackingMap);
 #endif
 	const auto clean_generation_before_map = Libs::Graphics::CleanVerdict::Generation();
+	clean_predicate = false;
 	CheckOk(test, Memory::KernelMapNamedDirectMemory(&alias, SceKernelPageSize * 2,
 	                                                SceKernelProtCpuRw, SceKernelMapFixed,
 	                                                physical + SceKernelPageSize, SceKernelPageSize,
 	                                                "alias_partial"),
 	        "KernelMapNamedDirectMemory(alias)");
+	const auto clean_after_map = Libs::Graphics::CleanVerdict::Query(
+	    clean_verdicts, base, 0x1000, is_clean);
+	Check(test, !clean_after_map.clean && clean_probes == 2,
+	      "clean-verdict table reused a pre-map clean result after alias membership changed");
 	Check(test, Libs::Graphics::CleanVerdict::Generation() > clean_generation_before_map,
 	      "backing map did not invalidate cached clean-read verdicts");
 #if KYTY_PLATFORM == KYTY_PLATFORM_LINUX
