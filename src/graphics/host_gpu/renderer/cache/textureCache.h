@@ -7,6 +7,7 @@
 #include "common/lruCache.h"
 #include "common/profiler.h"
 #include "common/slotVector.h"
+#include "graphics/host_gpu/backingOwnership.h"
 #include "graphics/host_gpu/coherenceLog.h"
 #include "graphics/host_gpu/pageManager.h"
 #include "graphics/host_gpu/regionManager.h"
@@ -117,7 +118,7 @@ public:
 	};
 
 	TextureCache(GraphicContext& graphics, CommandScheduler& scheduler, PageManager& page_manager,
-	             BufferCache& buffer_cache);
+	             BufferCache& buffer_cache, BackingOwnership& backing_ownership);
 	~TextureCache();
 	KYTY_CLASS_NO_COPY(TextureCache);
 
@@ -550,6 +551,7 @@ private:
 
 	GraphicContext&                                   m_graphics;
 	CommandScheduler&                                 m_scheduler;
+	BackingOwnership&                                 m_backing_ownership;
 	TrackingSpinLock                                  m_lock;
 	PageManager&                                      m_page_manager;
 	BlitHelper                                        m_blit_helper;
