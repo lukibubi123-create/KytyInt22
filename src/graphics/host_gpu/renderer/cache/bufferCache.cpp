@@ -1246,20 +1246,22 @@ static bool BufferLruSkipEnabled() {
 	return enabled;
 }
 
-void BufferCache::UpdateBufferBackingAliases(const Buffer& buffer) {
+bool BufferCache::UpdateBufferBackingAliases(const Buffer& buffer) {
 	if (!BackingCoherenceEnabled()) {
-		return;
+		return true;
 	}
 	auto& tracking = m_backing_alias_tracking[buffer.CpuAddress()];
 	if (Libs::LibKernel::Memory::GuestBackingMapGeneration() == tracking.generation) {
-		return;
+		return true;
 	}
 	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
 	uint64_t generation = 0;
 	(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
 	    buffer.CpuAddress(), buffer.Size(), &aliases, &generation);
 	if (generation == 0) {
-		return;
+		// QueryAliases uses try-locks on the GPU thread. Contention is not an empty alias set:
+		// keep the old watchers and let the refresh command retry after the lock clears.
+		return false;
 	}
 	std::vector<GuestRange> next;
 	next.reserve(aliases.size());
@@ -1299,13 +1301,15 @@ void BufferCache::UpdateBufferBackingAliases(const Buffer& buffer) {
 	tracking.generation = generation;
 }
 
-void BufferCache::RefreshBackingAliases() {
+bool BufferCache::RefreshBackingAliases() {
+	bool complete = true;
 	for (const auto& [address, id]: m_buffers) {
 		(void)address;
 		if (const auto* buffer = m_slot_buffers.try_get(id); buffer != nullptr) {
-			UpdateBufferBackingAliases(*buffer);
+			complete = UpdateBufferBackingAliases(*buffer) && complete;
 		}
 	}
+	return complete;
 }
 
 void BufferCache::TouchBuffer(const Buffer& buffer) {
