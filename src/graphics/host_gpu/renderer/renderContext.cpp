@@ -244,6 +244,13 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 				continue;
 			}
 			const auto page = Common::AlignDown(fault_vaddr, TRACKER_PAGE_SIZE);
+			bool owner_query_busy = false;
+			if (!m_buffer_cache.HasBackingOwner(page, TRACKER_PAGE_SIZE, &owner_query_busy) &&
+			    !owner_query_busy) {
+				// No central owner overlaps this fault page: avoid the otherwise unconditional
+				// synchronous command-lane handoff. The ordinary VA-local fault path still runs.
+				break;
+			}
 			bool busy = false;
 			bool resolved = false;
 			const auto resolve = [&] {
