@@ -125,12 +125,14 @@ public:
 				continue;
 			}
 			uint64_t cursor = current.range.offset;
-			for (const auto& range: normalized) {
-				if (range.range.End() <= cursor || range.range.offset >= current.range.End()) {
-					continue;
-				}
-				const auto cut_begin = std::max(cursor, range.range.offset);
-				const auto cut_end   = std::min(current.range.End(), range.range.End());
+			auto range = std::upper_bound(
+			    normalized.begin(), normalized.end(), cursor,
+			    [](uint64_t offset, const ClaimRange& candidate) {
+				    return offset < candidate.range.End();
+			    });
+			for (; range != normalized.end() && range->range.offset < current.range.End(); ++range) {
+				const auto cut_begin = std::max(cursor, range->range.offset);
+				const auto cut_end = std::min(current.range.End(), range->range.End());
 				if (cursor < cut_begin) {
 					retained.push_back(Slice(current, cursor, cut_begin));
 				}
