@@ -3099,6 +3099,7 @@ void BufferCache::IssueEagerReadbacks() {
 		}
 		m_side->pending_count.store(m_side->pending.size(), std::memory_order_release);
 	}
+	const auto batch_pages = batch.size();
 	for (const auto& readback: batch) {
 		Profiler::CountFrameEvent(Profiler::FrameEvent::ReadbackEagerCopies);
 		uint64_t bytes = 0;
@@ -3129,7 +3130,7 @@ void BufferCache::IssueEagerReadbacks() {
 	        std::chrono::steady_clock::now().time_since_epoch()).count());
 	const auto tick_gap = tick - producer;
 	log_batches++;
-	log_pages += batch.size();
+	log_pages += batch_pages;
 	log_bytes += batch_bytes;
 	log_tick_gap += tick_gap;
 	log_max_tick_gap = std::max(log_max_tick_gap, tick_gap);
