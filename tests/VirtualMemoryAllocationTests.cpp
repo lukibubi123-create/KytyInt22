@@ -781,7 +781,8 @@ void TestGuestBackingAliasQuery() {
 	Check(test, Memory::QueryGuestBackingAliases(base + SceKernelPageSize, SceKernelPageSize,
 	                                            &ranges, &generation),
 	      "mapped source page returned no aliases");
-	Check(test, generation != 0 && ranges.size() == 2,
+	Check(test, generation != 0 && generation == Memory::GuestBackingMapGeneration() &&
+	                ranges.size() == 2,
 	      "partial overlap did not return source and alias views");
 	bool saw_source = false, saw_alias = false;
 	for (const auto& range: ranges) {
@@ -808,7 +809,8 @@ void TestGuestBackingAliasQuery() {
 	        "KernelMapNamedDirectMemory(remapped)");
 	Check(test, Memory::QueryGuestBackingAliases(base + SceKernelPageSize, SceKernelPageSize,
 	                                            &ranges, &generation) && ranges.size() == 2 &&
-	                generation != original_generation,
+	                generation != original_generation &&
+	                generation == Memory::GuestBackingMapGeneration(),
 	      "query did not observe the remapped backing offset and generation");
 	Check(test, Memory::QueryGuestBackingAliases(base, SceKernelPageSize * 2, &ranges, &generation) &&
 	                ranges.size() == 3,
