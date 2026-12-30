@@ -1079,10 +1079,32 @@ void TestBackingOwnershipIntervals() {
 	                snapshot.size() == 1 && snapshot[0].state == Ownership::State::GpuOwned &&
 	                snapshot[0].timeline_tick == 70,
 	      "failed publication could not restore the original GPU owner and timeline");
-	Check(test, ownership.CancelClaim(rollback_owner, rollback_claim) &&
+	Check(test, ownership.BeginPublication(rollback_owner, rollback_claim, 72) &&
+	                ownership.CompletePublication(rollback_owner, rollback_claim) &&
 	                ownership.QueryOwner(rollback_owner, snapshot, generation) && snapshot.empty() &&
 	                ownership.ReleaseResource(rollback_owner),
-	      "unsubmitted backing claim could not be cancelled and retired");
+	      "restored backing owner could not be published and retired");
+	const Ownership::Owner reserved_owner {Ownership::ResourceKind::Buffer, 47, 1};
+	const std::array reserved_range {
+	    Ownership::ClaimRange {{0xf000, 0x20}, 0x530000}};
+	uint64_t reserved_claim = 0;
+	Check(test, ownership.Claim(reserved_owner, reserved_range, 73, reserved_claim,
+	                            Ownership::State::Reserved) &&
+	                ownership.QueryOwner(reserved_owner, snapshot, generation) &&
+	                snapshot.size() == 1 && snapshot[0].state == Ownership::State::Reserved &&
+	                ownership.ActivateClaim(reserved_owner, reserved_claim, 74) &&
+	                ownership.BeginPublication(reserved_owner, reserved_claim, 75) &&
+	                ownership.CompletePublication(reserved_owner, reserved_claim) &&
+	                ownership.ReleaseResource(reserved_owner),
+	      "reserved backing claim did not activate and publish");
+	const Ownership::Owner cancelled_owner {Ownership::ResourceKind::Buffer, 48, 1};
+	uint64_t cancelled_claim = 0;
+	Check(test, ownership.Claim(cancelled_owner, reserved_range, 76, cancelled_claim,
+	                            Ownership::State::Reserved) &&
+	                ownership.CancelClaim(cancelled_owner, cancelled_claim) &&
+	                ownership.QueryOwner(cancelled_owner, snapshot, generation) && snapshot.empty() &&
+	                ownership.ReleaseResource(cancelled_owner),
+	      "unsubmitted backing reservation could not be cancelled and retired");
 
 	uint64_t retired_claim = 0;
 	const auto before_retired_claim = ownership.Generation();
