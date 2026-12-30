@@ -1068,6 +1068,21 @@ void TestBackingOwnershipIntervals() {
 	                ownership.CompletePublication(partial_owner, partial_owner_claim) &&
 	                ownership.ReleaseResource(partial_owner),
 	      "remaining partial owner fragments could not be published and released");
+	const Ownership::Owner rollback_owner {Ownership::ResourceKind::Buffer, 46, 1};
+	const std::array rollback_range {
+	    Ownership::ClaimRange {{0xe000, 0x40}, 0x520000}};
+	uint64_t rollback_claim = 0;
+	Check(test, ownership.Claim(rollback_owner, rollback_range, 70, rollback_claim) &&
+	                ownership.BeginPublication(rollback_owner, rollback_claim, 71) &&
+	                ownership.AbortPublication(rollback_owner, rollback_claim, 70) &&
+	                ownership.QueryOwner(rollback_owner, snapshot, generation) &&
+	                snapshot.size() == 1 && snapshot[0].state == Ownership::State::GpuOwned &&
+	                snapshot[0].timeline_tick == 70,
+	      "failed publication could not restore the original GPU owner and timeline");
+	Check(test, ownership.CancelClaim(rollback_owner, rollback_claim) &&
+	                ownership.QueryOwner(rollback_owner, snapshot, generation) && snapshot.empty() &&
+	                ownership.ReleaseResource(rollback_owner),
+	      "unsubmitted backing claim could not be cancelled and retired");
 
 	uint64_t retired_claim = 0;
 	const auto before_retired_claim = ownership.Generation();
