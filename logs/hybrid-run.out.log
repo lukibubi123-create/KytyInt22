@@ -28,7 +28,7 @@ Kyty submission mode: queued (up to 64 commands per driver call; completion coal
 Kyty end-of-pipe timestamps: GPU times (KYTY_EOP_TIMESTAMPS), 16384 queries, 64 valid bits, 1.000 ns/tick
 Vulkan pipeline cache: loading _PipelineCache\PPSA21567.bin
 Vulkan pipeline cache: loaded 159.43 MB from _PipelineCache\PPSA21567.bin
-Known pipelines: 5033 keys loaded from _PipelineCache\PPSA21567.pipelines.known (2 ms)
+Known pipelines: 5033 keys loaded from _PipelineCache\PPSA21567.pipelines.known (1 ms)
 Program cache: enabled (_PipelineCache\PPSA21567.programs.bin; codegen 897a82fdbc5c9b89)
 Shader precompile: journal _PipelineCache\PPSA21567.shaders.journal: 13 sources, 13 permutations loaded (0 ms)
 Compute prewarm: the pipelines of replayed compute programs are built on 1 background thread(s)
@@ -42,8 +42,8 @@ KYTY_CP_COMMIT: parts 0xff
 Kyty platform: Windows 10.0.26300; hypervisor absent; memory integrity (HVCI) off, VBS secure kernel off (code integrity options 0x00000001); registry: VBS unset, HVCI unset; QPC 10.000 MHz
 Kyty platform: ntdll entry points: NtProtectVirtualMemory ok (4c 8b d1 b8); NtContinue ok (4c 8b d1 b8); KiUserExceptionDispatcher ok (fc 48 8b 05)
 Kyty platform: 1 module(s) from outside Windows and the emulator folder: graphics-hook64.dll
-Kyty fault cost: write fault round trip 2.70 us (0.60 us of it the VirtualProtect in the handler); VirtualProtect read-only 0.90 us/call + 0.017 us/page, read-write 0.50 us/call + 0.022 us/page; clock read 20 ns; a frame with 1,500 faults would spend ~4.3 ms on them (benchmark 1.0 ms)
-Program cache: loaded 1068 sources and 1225 permutations (295.3 MiB) from _PipelineCache\PPSA21567.programs.bin in 101.7 ms
+Kyty fault cost: write fault round trip 2.70 us (0.60 us of it the VirtualProtect in the handler); VirtualProtect read-only 0.95 us/call + 0.015 us/page, read-write 0.50 us/call + 0.022 us/page; clock read 20 ns; a frame with 1,500 faults would spend ~4.3 ms on them (benchmark 1.0 ms)
+Program cache: loaded 1068 sources and 1225 permutations (295.3 MiB) from _PipelineCache\PPSA21567.programs.bin in 100.1 ms
 Shader precompile: 1/13 (7%): 1 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
 Shader precompile: 2/13 (15%): 2 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
 Shader precompile: 3/13 (23%): 3 compiled, 0 present, 0 skipped, 0 failed, 0.1 s
@@ -62,8 +62,8 @@ LowLatency: swapchain sleep mode on (boost) -> ok
 GET_LOD_STATS count: clamp
 Kyty CP sequencer: on (KYTY_CP_SEQ=1, verify=0, 64 snapshots of 4168 bytes)
 Initialized: Graphics
-Kyty event queues: repeated triggers coalesce (KYTY_EQUEUE_COALESCE)
 Pad: open user 1000 type 0 index 0 -> handle (0x00000001)
+Kyty event queues: repeated triggers coalesce (KYTY_EQUEUE_COALESCE)
 Transferring control to ELF entry point
 
 
@@ -72,7 +72,7 @@ Transferring control to ELF entry point
 =============================================
 ASOBI PlayRoom
 =============================================
-Current Time    : Wed Dec 30 22:36:16 2026
+Current Time    : Wed Dec 30 23:39:17 2026
 [src/Open.cpp:321 sceKernelOpen] path=/app0/debuginfo.txt flags=0x0 nativeFlags=0x8000 mode=00
 Build_Date Time : 296393 May  7 2026 11:17:42
 =============================================
@@ -81,16 +81,16 @@ ARGS: file: /app0/args.txt
 [src/Open.cpp:321 sceKernelOpen] path=/app0/args.txt flags=0x0 nativeFlags=0x8000 mode=00
 ARGS: line: -package -sequence product -mode product -odxBinary -perfDisplay false -debugDisplay false -debugInput false 
 ARGS: C:\Astrobot_2_Test\Build\RunHybrid\AstroBot-NonRT-SoftAssert-Fixed1080p.exe -package -sequence product -mode product -odxBinary -perfDisplay false -debugDisplay false -debugInput false 
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003009614e0 self=000000ffeaa38c30
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7a90 self=000000ffeaa37a30
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3c40 self=000000ffeaa389f0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3cb0 self=000000ffeaa37fd0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d20 self=000000ffeaa38210
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d90 self=000000ffeaa390b0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e00 self=000000ffeaa37c70
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e70 self=000000ffeaa38f90
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3ee0 self=000000ffeaa39650
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3f50 self=000000ffeaa37d90
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003009614e0 self=0000000011062b90
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000000eda7a90 self=00000000110625f0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3c40 self=0000000011062a70
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3cb0 self=000000ffe9fb0620
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d20 self=000000ffe9fb13a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3d90 self=000000ffe9fb1040
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e00 self=000000ffe9fb0740
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3e70 self=000000ffe9fb0980
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3ee0 self=000000ffe9fb02c0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300aa3f50 self=000000ffe9faff60
 --------------------------------------------------------------------------------
 
 	js::GpuDevice ready to go!!
@@ -213,41 +213,41 @@ Setup MaterialPackedShaderBinaries ...[1]
 
 Kyty AgcSuspendPoint: bounded (two frames in flight) (KYTY_AGC_DONE_MODE)
 version = 13
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e120 self=000000ffeaa37eb0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e420 self=000000ffeaa391d0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313623e20 self=000000ffeaa39410
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638500 self=000000fc004bb450
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638860 self=000000ffea269470
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638bc0 self=000000ffea26a8b0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638fa0 self=000000ffea268a50
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313639340 self=000000ffea268c90
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003136396e0 self=000000ffea268b70
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300960aa0 self=000000ffea26a1f0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a740 self=000000ffea26a310
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a820 self=000000ffea269e90
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a900 self=000000ffea269b30
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a9e0 self=000000ffea26a790
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aac0 self=000000ffea269230
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aba0 self=000000ffea269fb0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ac80 self=000000ffea268ed0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ad60 self=000000ffea26a430
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000031363ba30 self=000001003b697dc0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003143a0f20 self=000001003b698480
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547d850 self=000001003b697b80
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dd50 self=000001003b698120
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dc10 self=000001003b696620
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e750 self=000001003b696740
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e610 self=000001003b697940
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e4d0 self=000001003b697700
-[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547f330 self=000001003b696aa0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315779680 self=000001003b696ce0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003154518e0 self=000001003b697160
-[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000319be9c00 self=000001003b697280
-[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=00000003161521d0 self=000001003b6974c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000316152300 self=000001003b698000
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315756000 self=000001003b7941e0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300a9e040 self=000001003b792ec0
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000320a6ab70 self=000001003b793b20
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e120 self=000000ffe9fb0500
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000030832e420 self=000000ffe9fb1b80
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313623e20 self=000000ffe9fb1280
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638500 self=000000ffe9fb1820
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638860 self=000000ffe9fb1940
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638bc0 self=000000ffe9fb03e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313638fa0 self=000000ffe9fb0ce0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000313639340 self=000000ffea46a720
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003136396e0 self=000000ffea468b00
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300960aa0 self=000000ffea468c20
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a740 self=000000ffea468d40
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a820 self=000000ffea468e60
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a900 self=000000ffea4699a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363a9e0 self=000000ffea469760
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aac0 self=000000ffea4689e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363aba0 self=000000ffea46a060
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ac80 self=000000ffea469ac0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x6b9940 arg=000000031363ad60 self=000000ffea46a2a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000031363ba30 self=000000ffea46a3c0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003143a0f20 self=000000ffea4690a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547d850 self=000000ffea469400
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dd50 self=000000ffea3edd40
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547dc10 self=000000ffea3ecea0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e750 self=000000ffea3edc20
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e610 self=000000ffea3ee400
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547e4d0 self=000000ffea3ed0e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x7ce260 arg=000000031547f330 self=000000ffea3ed680
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315779680 self=000000ffea3ee1c0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=00000003154518e0 self=000000ffea3ee2e0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000319be9c00 self=000000ffea3ee640
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=00000003161521d0 self=000000ffea3ee760
+[src/Thread.cpp:795 RunThread] RunThread entry=0x1218360 arg=0000000316152300 self=000000ffea3ed200
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000315756000 self=000000ffea3eebe0
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000300a9e040 self=000000ffea3ed320
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=0000000320a6ab70 self=000000ffea3ed8c0
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180700C7 file=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSans-Bold.ttf
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180700C7 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Bold.ttf
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x1A0835D7 file=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansCJK-Bold.ttc
@@ -272,21 +272,21 @@ version = 13
 [src/Open.cpp:418 sceFontOpenFontSet] fontSetType=0x180700C5 file=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSans-Medium.ttf
 [src/Open.cpp:446 sceFontOpenFontSet] fontSetType=0x180700C5 fallback=C:\Astrobot_2_Test\Build\RunHybrid\anyps5-fonts\NotoSansArabic-Medium.ttf
 MODL: PlayGo finished.
-[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000032461ff40 self=00000100402fbae0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964680 self=00000100402fc3e0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964700 self=00000100402fc980
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964580 self=00000100402fbc00
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964480 self=00000100402fb780
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964380 self=00000100402fc080
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964600 self=00000100402fb9c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964500 self=00000100402fb300
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964280 self=00000100402fb0c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964200 self=00000100402fad60
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964400 self=00000100402fc2c0
-[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964300 self=00000100402fb420
+[src/Thread.cpp:795 RunThread] RunThread entry=0x401090 arg=000000032461ff40 self=000001003fb2a7a0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964680 self=000001003fb2b1c0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964700 self=000001004b1e9690
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964580 self=000001004b1e9c30
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964480 self=000001004b1e8eb0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964600 self=000001004b1e8b50
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964380 self=000001004b1e99f0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964500 self=000001004b1e9210
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964280 self=000001004b1e98d0
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964200 self=000001004b1e8d90
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964400 self=000001004b1ea410
+[src/Thread.cpp:795 RunThread] RunThread entry=0xeea550 arg=0000000300964300 self=000001004b1e97b0
 CP wait journal: 1 self-label waits passed without stopping the parse
 Kyty end-of-pipe labels: written at completion, CP waits see them at record time (KYTY_LABEL_MODE)
 AstroHybrid: ASTROHYBRID_OPT_1=1 (deferred unprotect skips host_lock when settled)
 Kyty page protection: write-watcher releases after the caller's lock (KYTY_DEFER_UNPROTECT)
 AstroHybrid: ASTROHYBRID_OPT_2=1 (texture binding memo default 32768 entries)
-GAME: Resident Load end 0.026000s
+GAME: Resident Load end 0.028000s
