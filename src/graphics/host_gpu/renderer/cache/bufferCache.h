@@ -135,16 +135,16 @@ public:
 	uint32_t CompleteSideReadbacks(uint64_t vaddr, uint64_t size);
 	void     CompleteAllSideReadbacks();
 	// Eager readback publication (KYTY_READBACK_EAGER, default on; needs side readbacks). A page
-	// whose GPU-written bytes a CPU reader needed read back becomes read-hot. When a submission
-	// finds a hot page's dirty bytes all written by earlier (already submitted) recordings, it
-	// appends a copy of them to its own command buffer and registers their publication; the
-	// completion runner publishes them and unprotects the page when that submission completes,
-	// unless a newer writer took the page meanwhile. A later read then finds the page clean
-	// instead of faulting; a read before completion waits for that copy as for a side readback.
-	// Values are unchanged: the bytes, their order against newer writers and the protection rules
-	// are those of a side readback of the same bytes, only issued before the read.
-	// The command processor calls this right before it submits the current recording, between
-	// packets (GPU thread); never from inside another cache operation.
+	// whose GPU-written bytes a CPU reader needed read back becomes read-hot. Before submitting a
+	// later recording, the command processor batches eligible hot pages into a separate side
+	// command buffer. That batch waits for the newest exact producer tick among its pages (and
+	// any unbounded writer), then signals the side timeline; it does not wait for the later
+	// recording that noticed the hot pages. Publication writes only exact dirty bytes and
+	// unprotects pages no newer writer re-owned. A later read then finds the page clean instead
+	// of faulting; a read before publication waits for the side copy as for any side readback.
+	// The existing eager staging remains host-cached DRAM; side-readback/ReBAR staging is separate.
+	// The command processor calls this between packets immediately before submitting its current
+	// recording (GPU thread); never from inside another cache operation.
 	void IssueEagerReadbacks();
 	// True once after a recorded writer of a page the GPU thread reads back, outside a rendering
 	// instance: the command processor then submits the recording right away, so the producer runs

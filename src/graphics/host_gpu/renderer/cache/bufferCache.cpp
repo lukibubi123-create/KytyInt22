@@ -837,9 +837,9 @@ constexpr uint64_t EagerReadMaxBytes = 64 * 1024;
 // One side-copy readback: the exact GPU-dirty bytes of a tracker-page-aligned window, copied
 // by a command buffer outside the scheduler's recording. Completion (any thread, exactly once)
 // publishes them to the backing and unprotects the window's pages no newer writer re-owned.
-// An eager readback (KYTY_READBACK_EAGER) is the same record for one tracker page whose copy
-// ends a scheduler recording instead: `value` is that recording's master tick, and the
-// completion runner completes it (if no reader did first) once that tick is reached.
+// An eager readback (KYTY_READBACK_EAGER) is one tracker page copied by a batched side-queue
+// command buffer. Its batch waits for the newest exact producer tick, signals the shared side
+// timeline, and stages into the existing host-cached DRAM eager buffer.
 struct BufferCache::SideReadback {
 	std::mutex              mutex;
 	std::atomic<bool>       done {false};
@@ -860,9 +860,8 @@ struct BufferCache::SideReadback {
 };
 
 struct BufferCache::SideReadbackState {
-	static constexpr uint32_t SlotCount = 16;
-	// One tracker page each; a slot is busy from its eager copy's issue to its publication.
-	static constexpr uint32_t EagerSlotCount = 64;
+	static constexpr uint32_t SlotCount = 16; // Ordinary side-readback windows.
+	static constexpr uint32_t EagerSlotCount = 64; // Eager staging pages and batch command buffers.
 	struct Slot {
 		vk::CommandBuffer command = nullptr;
 		// Set by the GPU thread at issue, cleared after the slot's publication has read it.
@@ -2852,7 +2851,8 @@ void BufferCache::IssueEagerReadbacks() {
 	// Called by the command processor right before it submits the current recording, between
 	// packets, never from inside another cache operation: a Submit can also happen inside one
 	// (e.g. a staging-ring wrap during a written upload, with tracker locks held), where issuing
-	// would re-enter the tracker.
+	// would re-enter the tracker. Eager copies are submitted separately and wait only for their
+	// producer batch; this hook merely gives those writers an early submission opportunity.
 	if (!m_eager_enabled || !GuestGpu::IsGpuThread() || CommandScheduler::InDeferredOperation() ||
 	    !m_scheduler.Active() || m_scheduler.Current().IsInvalid()) {
 		return;
