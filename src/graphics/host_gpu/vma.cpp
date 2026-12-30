@@ -1053,8 +1053,14 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
 	}
 	if (VramStats::Enabled()) {
 		VmaAllocationInfo allocation_info {};
+		VkMemoryPropertyFlags memory_properties = 0;
 		vmaGetAllocationInfo(allocator, image.allocation, &allocation_info);
-		VramStats::Note(VramStats::Kind::Image, true, static_cast<int64_t>(allocation_info.size));
+		vmaGetAllocationMemoryProperties(allocator, image.allocation, &memory_properties);
+		// Images may fall back from device-local memory to system memory under pressure.
+		// Account for the selected memory type, not the preferred allocation policy.
+		const bool device_local = (memory_properties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0;
+		VramStats::Note(VramStats::Kind::Image, device_local,
+		                static_cast<int64_t>(allocation_info.size));
 	}
 
 	image.format     = image_info.format;
@@ -1112,9 +1118,13 @@ void GraphicContext::DeleteImage(VulkanImage& image) {
 	}
 	if (VramStats::Enabled()) {
 		VmaAllocationInfo allocation_info {};
+		VkMemoryPropertyFlags memory_properties = 0;
 		vmaGetAllocationInfo(allocator, image.allocation, &allocation_info);
-		VramStats::Note(VramStats::Kind::Image, true, -static_cast<int64_t>(allocation_info.size));
-	}
+		vmaGetAllocationMemoryProperties(allocator, image.allocation, &memory_properties);
+		const bool device_local = (memory_properties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0;
+		VramStats::Note(VramStats::Kind::Image, device_local,
+		                -static_cast<int64_t>(allocation_info.size));
+}
 	bool retained = false;
 	if (image.pool_eligible && NativeImagePoolEnabled()) {
 		uint64_t planning_budget = 0;
