@@ -850,6 +850,7 @@ void TestGuestBackingAliasQuery() {
 	Check(test, Memory::QueryGuestBackingIntervals(base, SceKernelPageSize * 2,
 	                                              &backing_intervals, &interval_generation) &&
 	                backing_intervals.size() == 1 &&
+	                backing_intervals[0].source_vaddr == base &&
 	                backing_intervals[0].offset == static_cast<uint64_t>(physical) +
 	                                                   SceKernelPageSize &&
 	                backing_intervals[0].size == SceKernelPageSize * 2 &&
@@ -859,6 +860,7 @@ void TestGuestBackingAliasQuery() {
 	                                              SceKernelPageSize, &backing_intervals,
 	                                              &interval_generation) &&
 	                backing_intervals.size() == 1 &&
+	                backing_intervals[0].source_vaddr == base + SceKernelPageSize &&
 	                backing_intervals[0].offset == static_cast<uint64_t>(physical) +
 	                                                   SceKernelPageSize * 2 &&
 	                backing_intervals[0].size == SceKernelPageSize,
@@ -894,12 +896,17 @@ void TestGuestBackingAliasQuery() {
 	      "query did not observe the remapped backing offset and generation");
 	Check(test, Memory::QueryGuestBackingIntervals(base, SceKernelPageSize * 2,
 	                                               &backing_intervals, &interval_generation) &&
-	                backing_intervals.size() == 1 &&
+	                backing_intervals.size() == 2 &&
+	                backing_intervals[0].source_vaddr == base &&
 	                backing_intervals[0].offset == static_cast<uint64_t>(physical) +
 	                                                   SceKernelPageSize &&
-	                backing_intervals[0].size == SceKernelPageSize * 2 &&
+	                backing_intervals[0].size == SceKernelPageSize &&
+	                backing_intervals[1].source_vaddr == base + SceKernelPageSize &&
+	                backing_intervals[1].offset == static_cast<uint64_t>(physical) +
+	                                                   SceKernelPageSize &&
+	                backing_intervals[1].size == SceKernelPageSize &&
 	                interval_generation == generation,
-	      "complete backing translation did not recover after remapping");
+	      "remapped VA aliases were collapsed into one resource view");
 	Check(test, Memory::QueryGuestBackingAliases(base, SceKernelPageSize * 2, &ranges, &generation) &&
 	                ranges.size() == 3,
 	      "split adjacent mappings were not translated independently after remap");
