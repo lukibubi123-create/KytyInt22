@@ -4327,10 +4327,8 @@ bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint
 	// blocked on this GPU command; keep the pre-wait alias snapshot. If an unrelated transaction
 	// completed, refresh the aliases only when the exact owner mappings still match.
 	const auto current_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
-	if (current_generation == 0) {
-		return false;
-	}
-	if ((current_generation & 1u) == 0 && current_generation != map_generation) {
+	if (current_generation != 0 && (current_generation & 1u) == 0 &&
+	    current_generation != map_generation) {
 		std::vector<GuestRange> refreshed;
 		if (query_alias_snapshot(current_generation, refreshed)) {
 			alias_ranges = std::move(refreshed);
