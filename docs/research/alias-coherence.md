@@ -692,4 +692,15 @@ intact when those checks are added.
 - The resulting bytes and registry/tracker state agree across BDA write -> alias CPU
   read/write -> next buffer/image GPU use.
 
-This section is a design checkpoint only. No BDA runtime behavior is changed by it.
+### Runtime rollback switch
+
+The current implementation exposes `KYTY_BACKING_COHERENCE` (live switch, default
+on). Setting it to `0` disables the shared-backing registry handoffs, alias watcher
+refresh, alias-aware read resolution, image-to-buffer ownership transfer, BDA batch
+claims and store-log registry conflict checks. The existing VA-local tracking and
+readback paths remain active. This is a diagnostic rollback switch, not a correctness
+fallback for aliasing workloads: with it disabled, cross-VA coherence is intentionally
+not provided.
+
+The switch is separate from `KYTY_BDA_WRITES`, which controls the BDA write tracking
+mechanism itself. No emulator build or runtime A/B test has yet validated this switch.
