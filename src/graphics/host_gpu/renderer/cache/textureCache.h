@@ -477,6 +477,7 @@ private:
 	[[nodiscard]] bool ResolveImageBackingOwnerLocked(
 	    const BackingOwnership::Owner& owner, uint64_t claim_id, uint64_t timeline_tick,
 	    std::span<const BackingOwnership::Entry> entries);
+	[[nodiscard]] bool RetireImageBackingOwnerLocked(const BackingOwnership::Owner& owner);
 	// Caller holds m_lock. Volume layer ranges select depth slices.
 	// Returns false, after reporting once per signature, when `id` cannot take the clear (a depth
 	// image for a colour range, a stencil plane record, a level or layer range beyond the image):
