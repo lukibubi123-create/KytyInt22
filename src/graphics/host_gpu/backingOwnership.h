@@ -202,6 +202,7 @@ public:
 			}
 			// A claim may have been split into multiple fragments. Invoke the resolver once
 			// per (resource generation, claim id), passing all its fragments together.
+			bool snapshot_changed = false;
 			for (std::size_t first = 0; first < conflicts.size();) {
 				std::size_t last = first + 1;
 				while (last < conflicts.size() &&
@@ -215,10 +216,15 @@ public:
 					return false;
 				}
 				first = last;
+				// A successful resolver normally changes the registry generation by
+				// completing its claim. Re-snapshot immediately: later callbacks from the
+				// old snapshot may refer to owners that no longer exist or have been replaced.
+				if (!IsCurrent(snapshot_generation)) {
+					snapshot_changed = true;
+					break;
+				}
 			}
-			// Resolver callbacks may publish/retire claims, but unrelated concurrent changes
-			// must also invalidate the snapshot before another transfer attempt.
-			if (!IsCurrent(snapshot_generation)) {
+			if (snapshot_changed) {
 				continue;
 			}
 		}
