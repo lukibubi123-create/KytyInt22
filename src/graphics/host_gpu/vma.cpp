@@ -786,14 +786,18 @@ void GraphicContext::ReportVramStats() {
 	}
 	for (uint32_t type = 0; type < properties.memoryTypeCount; type++) {
 		const auto& stats = total.memoryType[type].statistics;
-		if (stats.blockCount == 0) {
-			continue;
+		const auto  resources = VramStats::MemoryType(type);
+		if (stats.blockCount != 0) {
+			VramStats::Line("type %u (heap %u, flags 0x%x): VMA blocks=%.1f (%u) allocations=%.1f (%u) MiB",
+			                type, properties.memoryTypes[type].heapIndex,
+			                static_cast<uint32_t>(properties.memoryTypes[type].propertyFlags),
+			                ToMiB(static_cast<uint64_t>(stats.blockBytes)), stats.blockCount,
+			                ToMiB(static_cast<uint64_t>(stats.allocationBytes)), stats.allocationCount);
 		}
-		VramStats::Line("type %u (heap %u, flags 0x%x): VMA blocks=%.1f (%u) allocations=%.1f (%u) MiB",
-		                type, properties.memoryTypes[type].heapIndex,
-		                static_cast<uint32_t>(properties.memoryTypes[type].propertyFlags),
-		                ToMiB(static_cast<uint64_t>(stats.blockBytes)), stats.blockCount,
-		                ToMiB(static_cast<uint64_t>(stats.allocationBytes)), stats.allocationCount);
+		if (resources.count != 0 || resources.bytes != 0) {
+			VramStats::Line("  live renderer resources: %.1f MiB (%lld allocations)",
+			                ToMiB(resources.bytes), static_cast<long long>(resources.count));
+		}
 	}
 	std::string kinds;
 	for (size_t index = 0; index < static_cast<size_t>(VramStats::Kind::Count); index++) {
@@ -1061,6 +1065,8 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
 		const bool device_local = (memory_properties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0;
 		VramStats::Note(VramStats::Kind::Image, device_local,
 		                static_cast<int64_t>(allocation_info.size));
+		VramStats::NoteMemoryType(allocation_info.memoryType,
+		                          static_cast<int64_t>(allocation_info.size));
 	}
 
 	image.format     = image_info.format;
@@ -1124,6 +1130,8 @@ void GraphicContext::DeleteImage(VulkanImage& image) {
 		const bool device_local = (memory_properties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0;
 		VramStats::Note(VramStats::Kind::Image, device_local,
 		                -static_cast<int64_t>(allocation_info.size));
+		VramStats::NoteMemoryType(allocation_info.memoryType,
+		                          -static_cast<int64_t>(allocation_info.size));
 	}
 	bool retained = false;
 	if (image.pool_eligible && NativeImagePoolEnabled()) {
