@@ -5392,7 +5392,70 @@ Buffer& BufferCache::PrepareImageBytes(const RangeSet& ranges, Buffer* target) {
 	return *buffer;
 }
 
-void BufferCache::CommitImageBytes(Buffer& buffer, const RangeSet& ranges) {
+bool BufferCache::CommitImageBytes(Buffer& buffer, const RangeSet& ranges,
+                                      const BackingOwnership::Owner& source_owner) {
+	if (!GuestGpu::IsGpuThread() || !source_owner.Valid() || buffer.is_deleted) {
+		return false;
+	}
+	const auto found = m_buffers.find(buffer.CpuAddress());
+	if (found == m_buffers.end() || IsBufferInvalid(found->second) ||
+	    &m_slot_buffers[found->second] != &buffer) {
+		return false;
+	}
+	std::vector<BackingOwnership::ClaimRange> claims;
+	uint64_t map_generation = 0;
+	bool mapping_valid = true;
+	ranges.ForEach([&](uint64_t begin, uint64_t end) {
+		if (!mapping_valid || begin >= end) {
+			return;
+		}
+		std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+		uint64_t generation = 0;
+		(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+		    begin, end - begin, &intervals, &generation);
+		if (generation == 0) {
+			mapping_valid = false;
+			return;
+		}
+		if (map_generation == 0) {
+			map_generation = generation;
+		} else if (map_generation != generation) {
+			mapping_valid = false;
+			return;
+		}
+		for (const auto& interval: intervals) {
+			claims.push_back({{interval.offset, interval.size}, interval.source_vaddr});
+		}
+	});
+	if (!mapping_valid ||
+	    (map_generation != 0 &&
+	     Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation)) {
+		return false;
+	}
+	if (!claims.empty()) {
+		const auto destination =
+		    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, found->second);
+		uint64_t claim_id = 0;
+		// The image-to-buffer copy has already been recorded in the current command stream.
+		// Transfer the exact bytes now: a later CPU fault queues its readback after this copy.
+		if (!m_backing_ownership.TransferOwnership(source_owner, destination, claims,
+		                                          m_scheduler.CurrentTick(), claim_id) ||
+		    claim_id == 0) {
+			return false;
+		}
+		for (const auto& range: claims) {
+			std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+			uint64_t generation = 0;
+			(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+			    range.guest_address, range.range.size, &aliases, &generation);
+			if (generation == 0 || generation != map_generation || aliases.empty()) {
+				return false;
+			}
+			for (const auto& alias: aliases) {
+				m_memory_tracker.MarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
+			}
+		}
+	}
 	buffer.MarkContentWritten();
 	ranges.ForEach([&](uint64_t begin, uint64_t end) {
 		const auto size = end - begin;
@@ -5404,6 +5467,7 @@ void BufferCache::CommitImageBytes(Buffer& buffer, const RangeSet& ranges) {
 		ForgetKnownFills(begin, size);
 		HangTrace::NoteGpuWrite(begin, size);
 	});
+	return true;
 }
 
 bool BufferCache::IsRegionRegistered(uint64_t vaddr, uint64_t size) {
