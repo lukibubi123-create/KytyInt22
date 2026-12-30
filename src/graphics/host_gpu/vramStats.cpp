@@ -28,6 +28,8 @@ constexpr size_t KindCount = static_cast<size_t>(Kind::Count);
 struct Counters {
 	std::array<std::array<std::atomic<int64_t>, 2>, KindCount> bytes {};
 	std::array<std::array<std::atomic<int64_t>, 2>, KindCount> count {};
+	std::array<std::atomic<int64_t>, MaxMemoryTypes> memory_type_bytes {};
+	std::array<std::atomic<int64_t>, MaxMemoryTypes> memory_type_count {};
 };
 
 Counters& GetCounters() {
@@ -104,6 +106,27 @@ void Note(Kind kind, bool device_local, int64_t bytes) noexcept {
 	const auto memory   = device_local ? 1 : 0;
 	counters.bytes[index][memory].fetch_add(bytes, std::memory_order_relaxed);
 	counters.count[index][memory].fetch_add(bytes > 0 ? 1 : -1, std::memory_order_relaxed);
+}
+
+void NoteMemoryType(uint32_t memory_type, int64_t bytes) noexcept {
+	if (!Enabled() || memory_type >= MaxMemoryTypes || bytes == 0) {
+		return;
+	}
+	auto& counters = GetCounters();
+	counters.memory_type_bytes[memory_type].fetch_add(bytes, std::memory_order_relaxed);
+	counters.memory_type_count[memory_type].fetch_add(bytes > 0 ? 1 : -1,
+	                                                  std::memory_order_relaxed);
+}
+
+MemoryTypeTotals MemoryType(uint32_t memory_type) noexcept {
+	MemoryTypeTotals totals;
+	if (memory_type >= MaxMemoryTypes) {
+		return totals;
+	}
+	auto& counters = GetCounters();
+	totals.bytes = counters.memory_type_bytes[memory_type].load(std::memory_order_relaxed);
+	totals.count = counters.memory_type_count[memory_type].load(std::memory_order_relaxed);
+	return totals;
 }
 
 KindTotals Totals(Kind kind) noexcept {
