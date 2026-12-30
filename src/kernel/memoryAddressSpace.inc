@@ -492,6 +492,50 @@ public:
 		return RangeOk(offset, size) ? m_backing_base + offset : nullptr;
 	}
 
+	// Snapshot all guest views of the backing intervals touched by [vaddr, vaddr + size).
+	bool QueryAliases(uint64_t vaddr, uint64_t size, std::vector<GuestBackingAliasRange>& ranges,
+	                  uint64_t& generation) {
+		ranges.clear();
+		generation = 0;
+		if (!IsAvailable() || size == 0 || UINT64_MAX - vaddr < size) return false;
+		MapReadLock lock(m_mutex);
+		generation = s_map_generation.load(std::memory_order_relaxed);
+		const auto end = vaddr + size;
+		auto current = vaddr;
+		while (current < end) {
+			auto next = m_maps.upper_bound(current);
+			if (next != m_maps.begin()) {
+				auto previous = std::prev(next);
+				if (previous->second.vaddr + previous->second.size > current) next = previous;
+			}
+			if (next == m_maps.end() || next->second.vaddr > current) {
+				current = std::min(end, next == m_maps.end() ? end : next->second.vaddr);
+				continue;
+			}
+			const auto& source = next->second;
+			const auto source_end = std::min(end, source.vaddr + source.size);
+			const auto backing_start = source.backing_offset + current - source.vaddr;
+			const auto backing_end = backing_start + source_end - current;
+			for (const auto& [alias_key, alias]: m_maps) {
+				(void)alias_key;
+				const auto overlap_start = std::max(backing_start, alias.backing_offset);
+				const auto overlap_end = std::min(backing_end, alias.backing_offset + alias.size);
+				if (overlap_start < overlap_end) {
+					ranges.push_back({current + overlap_start - backing_start,
+					                  alias.vaddr + overlap_start - alias.backing_offset,
+					                  overlap_start, overlap_end - overlap_start});
+				}
+			}
+			current = source_end;
+		}
+		std::sort(ranges.begin(), ranges.end(), [](const auto& a, const auto& b) {
+			if (a.backing_offset != b.backing_offset) return a.backing_offset < b.backing_offset;
+			if (a.source_vaddr != b.source_vaddr) return a.source_vaddr < b.source_vaddr;
+			return a.alias_vaddr < b.alias_vaddr;
+		});
+		return !ranges.empty();
+	}
+
 	// The zero-filling sparse read (gaps between backing mappings read as zeros).
 	bool TryReadSparseBacking(uint64_t vaddr, void* data, uint64_t size) {
 		return TryReadSparseBacking(vaddr, data, size, [](uint64_t, uint8_t* output, uint64_t length) {
@@ -1327,6 +1371,11 @@ public:
 
 	const uint8_t* BackingAlias(uint64_t vaddr, uint64_t size) {
 		return m_backing->BackingAlias(vaddr, size);
+	}
+
+	bool QueryBackingAliases(uint64_t vaddr, uint64_t size,
+	                         std::vector<GuestBackingAliasRange>& ranges, uint64_t& generation) {
+		return m_backing->QueryAliases(vaddr, size, ranges, generation);
 	}
 
 	const uint8_t* BackingAliasCached(uint64_t vaddr, uint64_t size, uint64_t& generation) const {
