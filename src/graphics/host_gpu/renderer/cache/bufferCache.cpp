@@ -4028,35 +4028,14 @@ bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ran
 		return true; // Non-backing bytes keep their existing virtual-address coherence path.
 	}
 
-	const auto owner = BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, id);
-	bool handed_off = false;
-	if (!m_backing_ownership.ClaimWithHandoff(
-	        owner, claims, m_scheduler.CurrentTick(), claim_id,
-	        [this, &handed_off](const BackingOwnership::Owner& previous, uint64_t previous_claim,
-	                            uint64_t tick, std::span<const BackingOwnership::Entry> entries) {
-		        handed_off = true;
-		        return ResolveBackingOwner(previous, previous_claim, tick, entries);
-	        }, 8, BackingOwnership::State::Reserved)) {
-		return false;
-	}
-	const auto cancel_reservation = [&] {
-		EXIT_IF(!m_backing_ownership.CancelClaim(owner, claim_id));
-		claim_id = 0;
-	};
-	if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation) {
-		// No GPU command has been recorded yet, so the reservation can be cancelled safely.
-		cancel_reservation();
-		return true;
-	}
-
 	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> alias_views;
+	std::vector<GuestRange> alias_ranges;
 	for (const auto& range: claims) {
 		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
 		uint64_t generation = 0;
 		(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
 		    range.guest_address, range.range.size, &aliases, &generation);
 		if (generation == 0 || generation != map_generation || aliases.empty()) {
-			cancel_reservation();
 			return true;
 		}
 		for (const auto& alias: aliases) {
@@ -4066,8 +4045,87 @@ bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ran
 			});
 			if (!seen) {
 				alias_views.push_back(alias);
+				alias_ranges.emplace_back(alias.alias_vaddr, alias.size);
 			}
 		}
+	}
+	const auto owner = BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, id);
+	bool handed_off = false;
+	if (!m_backing_ownership.ClaimWithHandoff(
+	        owner, claims, m_scheduler.CurrentTick(), claim_id,
+	        [this, &handed_off, &alias_ranges, map_generation](
+	            const BackingOwnership::Owner& previous, uint64_t previous_claim, uint64_t tick,
+	            std::span<const BackingOwnership::Entry> entries) {
+		        handed_off = true;
+		        return ResolveBackingOwner(previous, previous_claim, tick, entries, false,
+		                                   alias_ranges, map_generation);
+	        }, 8, BackingOwnership::State::Reserved)) {
+		return false;
+	}
+	const auto cancel_reservation = [&] {
+		EXIT_IF(!m_backing_ownership.CancelClaim(owner, claim_id));
+		claim_id = 0;
+	};
+	const auto current_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+	if (current_generation == 0) {
+		cancel_reservation();
+		return true;
+	}
+	if ((current_generation & 1u) == 0 && current_generation != map_generation) {
+		// A completed unrelated mapping transaction may advance the global generation while
+		// preserving these exact backing intervals. Refresh the alias set only after revalidation.
+		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> refreshed_views;
+		std::vector<GuestRange> refreshed_ranges;
+		for (const auto& range: claims) {
+			std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+			uint64_t generation = 0;
+			(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+			    range.guest_address, range.range.size, &intervals, &generation);
+			uint64_t covered = 0;
+			if (generation != current_generation) {
+				cancel_reservation();
+				return true;
+			}
+			for (const auto& interval: intervals) {
+				if (interval.source_vaddr != range.guest_address + covered ||
+				    interval.offset != range.range.offset + covered) {
+					cancel_reservation();
+					return true;
+				}
+				covered += interval.size;
+			}
+			if (covered != range.range.size) {
+				cancel_reservation();
+				return true;
+			}
+			std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+			uint64_t alias_generation = 0;
+			(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+			    range.guest_address, range.range.size, &aliases, &alias_generation);
+			if (alias_generation != current_generation || aliases.empty()) {
+				cancel_reservation();
+				return true;
+			}
+			for (const auto& alias: aliases) {
+				const bool seen = std::any_of(refreshed_views.begin(), refreshed_views.end(),
+				                              [&](const auto& old) {
+					                              return old.alias_vaddr == alias.alias_vaddr &&
+					                                     old.backing_offset == alias.backing_offset &&
+					                                     old.size == alias.size;
+				                              });
+				if (!seen) {
+					refreshed_views.push_back(alias);
+					refreshed_ranges.emplace_back(alias.alias_vaddr, alias.size);
+				}
+			}
+		}
+		if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != current_generation) {
+			cancel_reservation();
+			return true;
+		}
+		alias_views = std::move(refreshed_views);
+		alias_ranges = std::move(refreshed_ranges);
+		map_generation = current_generation;
 	}
 	const bool alias_cpu_dirty = std::any_of(
 	    alias_views.begin(), alias_views.end(), [&](const auto& alias) {
