@@ -1193,12 +1193,12 @@ void TestBackingOwnershipIntervals() {
 
 	const Common::SlotId first_slot {7, 11};
 	const Common::SlotId reused_slot {7, 12};
-	const auto race_first_owner = Ownership::Owner::FromSlot(Ownership::ResourceKind::Buffer,
+	const auto slot_first_owner = Ownership::Owner::FromSlot(Ownership::ResourceKind::Buffer,
 	                                                    first_slot);
 	const auto reused_owner = Ownership::Owner::FromSlot(Ownership::ResourceKind::Buffer,
 	                                                     reused_slot);
-	Check(test, race_slot_first_owner.Valid() && reused_owner.Valid() &&
-	                !race_first_owner.SameResource(reused_owner),
+	Check(test, slot_first_owner.Valid() && reused_owner.Valid() &&
+	                !slot_first_owner.SameResource(reused_owner),
 	      "reused SlotVector index was treated as the same resource generation");
 	const Ownership::Owner invalid_claim_owner {};
 	uint64_t invalid_claim = 0;
