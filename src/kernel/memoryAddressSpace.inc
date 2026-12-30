@@ -606,12 +606,12 @@ public:
 
 	bool MapFixed(uint64_t vaddr, uint64_t size, uint64_t backing_offset,
 	              VirtualMemory::Mode mode, FailureReason* failure_reason = nullptr) {
-		const MappingTransaction transaction(*this);
 		if (!IsAvailable() || !RangeOk(backing_offset, size)) {
 			SetFailure(failure_reason, !IsAvailable() ? FailureReason::BackingUnavailable
 			                                          : FailureReason::PhysicalRangeOutOfBounds);
 			return false;
 		}
+		const MappingTransaction transaction(*this);
 
 #if KYTY_PLATFORM == KYTY_PLATFORM_WINDOWS
 		// Commit through the writable host alias before publishing a guest view. Recommitting
@@ -655,10 +655,10 @@ public:
 	}
 
 	bool Unmap(uint64_t vaddr, uint64_t size, bool* placeholder_preserved = nullptr) {
-		const MappingTransaction transaction(*this);
 		if (size == 0 || UINT64_MAX - vaddr < size) {
 			return false;
 		}
+		const MappingTransaction transaction(*this);
 
 		if (placeholder_preserved != nullptr) {
 			*placeholder_preserved = false;
