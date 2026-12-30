@@ -7388,6 +7388,7 @@ uint32_t BufferCache::ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> s
 				return;
 			}
 		}
+		}
 		if (HasGpuDirtyBytes(start, bytes) || HasPendingBackingPublication(start, bytes) ||
 		    m_texture_cache.IsRegionGpuModified(start, bytes)) {
 			refused.Add(start, bytes);
