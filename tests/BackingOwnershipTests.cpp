@@ -16,6 +16,48 @@ void Check(bool condition, const char* message) {
 	}
 }
 
+void TestHandoffAcrossMoreThanEightOwners() {
+	BackingOwnership ownership;
+	std::array<BackingOwnership::Owner, 10> previous {};
+	std::array<uint64_t, 10> previous_claims {};
+	for (uint64_t i = 0; i < previous.size(); ++i) {
+		previous[i] = {BackingOwnership::ResourceKind::Buffer, 100 + i, 1};
+		const std::array range {
+		    BackingOwnership::ClaimRange {{0x4000 + i * 0x100, 0x80}, 0x8000 + i * 0x100}};
+		Check(ownership.Claim(previous[i], range, 10 + i, previous_claims[i]),
+		      "prior owner claim failed");
+	}
+
+	const BackingOwnership::Owner next {BackingOwnership::ResourceKind::Buffer, 999, 1};
+	const std::array destination {
+	    BackingOwnership::ClaimRange {{0x4000, 0x980}, 0x9000}};
+	uint64_t next_claim = 0;
+	uint32_t resolved = 0;
+	Check(ownership.ClaimWithHandoff(
+	          next, destination, 100, next_claim,
+	          [&](const BackingOwnership::Owner& owner, uint64_t claim_id, uint64_t tick,
+	              std::span<const BackingOwnership::Entry> entries) {
+		          Check(entries.size() == 1, "handoff did not receive the complete prior claim");
+		          Check(ownership.BeginPublication(owner, claim_id, tick),
+		                "prior claim could not enter publication");
+		          Check(ownership.CompletePublication(owner, claim_id),
+		                "prior claim publication did not retire");
+		          ++resolved;
+		          return true;
+	          }),
+	      "handoff failed after resolving more than eight prior owners");
+	Check(resolved == previous.size(), "not every prior owner was resolved");
+	Check(next_claim != 0, "new owner did not receive a claim id");
+
+	std::vector<BackingOwnership::Entry> entries;
+	uint64_t generation = 0;
+	Check(ownership.Query({0x4000, 0x980}, entries, generation),
+	      "query after multi-owner handoff failed");
+	Check(entries.size() == 1 && entries[0].owner.SameResource(next) &&
+	          entries[0].claim_id == next_claim,
+	      "multi-owner handoff did not leave exactly the new owner");
+}
+
 void TestPartialActivationAndCancellation() {
 	BackingOwnership ownership;
 	const BackingOwnership::Owner owner {BackingOwnership::ResourceKind::Buffer, 7, 3};
@@ -83,6 +125,7 @@ void TestPartialActivationAndCancellation() {
 int main() {
 	try {
 		TestPartialActivationAndCancellation();
+		TestHandoffAcrossMoreThanEightOwners();
 	} catch (const std::exception& exception) {
 		std::cerr << "backing ownership tests failed: " << exception.what() << '\n';
 		return 1;
