@@ -853,6 +853,10 @@ add_executable(range_set_tests EXCLUDE_FROM_ALL "${KYTY_TESTS_DIR}/RangeSetTests
 target_link_libraries(range_set_tests common)
 target_include_directories(range_set_tests PRIVATE ${inc_headers})
 
+add_executable(backing_ownership_tests EXCLUDE_FROM_ALL
+	"${KYTY_TESTS_DIR}/BackingOwnershipTests.cpp")
+target_include_directories(backing_ownership_tests PRIVATE ${inc_headers})
+
 add_executable(memory_tracker_tests EXCLUDE_FROM_ALL
 	"${KYTY_TESTS_DIR}/MemoryTrackerTests.cpp"
 	"${KYTY_SOURCE_DIR}/graphics/host_gpu/pageManager.cpp"
@@ -1162,6 +1166,7 @@ if(NOT KYTY_CLANG_CL)
 endif()
 
 if(BUILD_TESTING)
+	add_test(NAME backing_ownership COMMAND $<TARGET_FILE:backing_ownership_tests>)
 	add_test(NAME emulator_user_name_cli
 	         COMMAND $<TARGET_FILE:kyty_emulator> --help --user-name 1234567890123456)
 	add_test(NAME emulator_user_name_too_long
@@ -2459,6 +2464,7 @@ if(BUILD_TESTING)
 		image_gpu_keep_tests
 		clear_register_decode_tests
 		range_set_tests
+		backing_ownership_tests
 		memory_tracker_tests
 		page_manager_tests
 		archive_file_tests
