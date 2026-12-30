@@ -1157,6 +1157,9 @@ void TextureCache::DeleteImage(ImageId id) {
 	if (image->IsGpuModified()) {
 		EXIT("TextureCache: deleting a GPU-modified image without resolving its contents\n");
 	}
+	// Retire the exact SlotVector generation before unregistering or deferring its storage erase.
+	EXIT_IF(!m_backing_ownership.ReleaseResource(
+	    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image, id)));
 	m_download_images.erase(id);
 	if (image->info.HasMetadata()) {
 		const auto metadata = m_surface_metas.find(image->info.metadata.range.address);
