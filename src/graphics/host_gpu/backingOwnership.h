@@ -91,6 +91,9 @@ public:
 			return false;
 		}
 		std::scoped_lock lock {m_mutex};
+		if (IsRetiredLocked(owner)) {
+			return false;
+		}
 		for (const auto& current: m_entries) {
 			for (const auto& range: normalized) {
 				if (Overlaps(current.range, range.range) &&
@@ -168,6 +171,9 @@ public:
 			uint64_t snapshot_generation = 0;
 			{
 				std::scoped_lock lock {m_mutex};
+				if (IsRetiredLocked(owner)) {
+					return false;
+				}
 				snapshot_generation = m_generation;
 				for (const auto& current: m_entries) {
 					if (current.owner.SameResource(owner) ||
@@ -311,13 +317,24 @@ public:
 		                            State::GpuOwned, 0, true);
 	}
 
-	// A resource may leave the cache only after all of its claims have been published.
-	// Refuse retirement while any GPU-owned or in-flight interval still names it.
-	[[nodiscard]] bool ReleaseResource(const Owner& owner) const {
+	// Permanently retires this exact slot generation. Retirement is atomic with Claim:
+	// once this returns true, no delayed producer can attach a new claim to a freed slot.
+	// A reused SlotVector index has a different generation and is a distinct Owner.
+	[[nodiscard]] bool ReleaseResource(const Owner& owner) {
+		if (!owner.Valid()) {
+			return false;
+		}
 		std::scoped_lock lock {m_mutex};
-		return std::none_of(m_entries.begin(), m_entries.end(), [&](const Entry& entry) {
-			return entry.owner.SameResource(owner);
-		});
+		if (std::any_of(m_entries.begin(), m_entries.end(), [&](const Entry& entry) {
+			    return entry.owner.SameResource(owner);
+		    })) {
+			return false;
+		}
+		if (!IsRetiredLocked(owner)) {
+			m_retired.push_back(owner);
+			++m_generation;
+		}
+		return true;
 	}
 
 	// Returns clipped owner intervals for one backing query. The caller must release this
@@ -357,6 +374,12 @@ public:
 	}
 
 private:
+	[[nodiscard]] bool IsRetiredLocked(const Owner& owner) const noexcept {
+		return std::any_of(m_retired.begin(), m_retired.end(), [&](const Owner& retired) {
+			return retired.SameResource(owner);
+		});
+	}
+
 	// Atomically transitions/removes a selected subset of one claim. Every requested byte must
 	// be covered by entries in the expected state before any entry is changed.
 	[[nodiscard]] bool TransformPublication(const Owner& owner, uint64_t claim_id,
@@ -526,6 +549,7 @@ private:
 	// Replace the scan with an interval index only after measuring real owner counts and churn;
 	// this registry is not intended to be queried from per-instruction or page-fault hot paths.
 	std::vector<Entry> m_entries;
+	std::vector<Owner> m_retired;
 	uint64_t          m_generation    = 1;
 	uint64_t          m_next_claim_id = 1;
 };
