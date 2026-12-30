@@ -3899,7 +3899,9 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainWrittenEpoch(uint64_t vaddr, uin
 	return result;
 }
 
-bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ranges) {
+bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ranges,
+                                    uint64_t& claim_id) {
+	claim_id = 0;
 	if (!GuestGpu::IsGpuThread() || IsBufferInvalid(id) || ranges.empty()) {
 		return false;
 	}
@@ -3932,7 +3934,6 @@ bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ran
 	}
 
 	const auto owner = BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, id);
-	uint64_t claim_id = 0;
 	bool handed_off = false;
 	if (!m_backing_ownership.ClaimWithHandoff(
 	        owner, claims, m_scheduler.CurrentTick(), claim_id,
@@ -3940,18 +3941,46 @@ bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ran
 	                            uint64_t tick, std::span<const BackingOwnership::Entry> entries) {
 		        handed_off = true;
 		        return ResolveBackingOwner(previous, previous_claim, tick, entries);
-	        })) {
+	        }, 8, BackingOwnership::State::Reserved)) {
 		return false;
 	}
+	const auto cancel_reservation = [&] {
+		EXIT_IF(!m_backing_ownership.CancelClaim(owner, claim_id));
+		claim_id = 0;
+	};
 	if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation) {
 		// No GPU command has been recorded yet, so the reservation can be cancelled safely.
-		EXIT_IF(!m_backing_ownership.CancelClaim(owner, claim_id));
+		cancel_reservation();
 		return true;
 	}
-	if (handed_off) {
-		// The previous resource's newest bytes were just published to Guest backing. Refresh this
-		// destination buffer from those bytes before the producer records commands that may read
-		// portions it does not overwrite. The tracker then keeps the new owner GPU-hot.
+
+	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> alias_views;
+	for (const auto& range: claims) {
+		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+		uint64_t generation = 0;
+		(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+		    range.guest_address, range.range.size, &aliases, &generation);
+		if (generation == 0 || generation != map_generation || aliases.empty()) {
+			cancel_reservation();
+			return true;
+		}
+		for (const auto& alias: aliases) {
+			const bool seen = std::any_of(alias_views.begin(), alias_views.end(), [&](const auto& old) {
+				return old.alias_vaddr == alias.alias_vaddr &&
+				       old.backing_offset == alias.backing_offset && old.size == alias.size;
+			});
+			if (!seen) {
+				alias_views.push_back(alias);
+			}
+		}
+	}
+	const bool alias_cpu_dirty = std::any_of(
+	    alias_views.begin(), alias_views.end(), [&](const auto& alias) {
+		    return m_memory_tracker.IsRegionCpuModified(alias.alias_vaddr, alias.size);
+	    });
+	if (handed_off || alias_cpu_dirty) {
+		// The previous resource's newest bytes (or an alias CPU write) must reach this native
+		// buffer before commands can read portions they do not overwrite.
 		auto& buffer = m_slot_buffers[id];
 		for (const auto& range: claims) {
 			EXIT_IF(!buffer.IsInBounds(range.guest_address, range.range.size));
@@ -3960,7 +3989,20 @@ bool BufferCache::ClaimBackingWrite(BufferId id, std::span<const GuestRange> ran
 			                        nullptr, "backing-owner-handoff");
 		}
 	}
+	// Protect every Guest VA that aliases the claimed backing bytes. These tracker reservations
+	// make CPU writes through non-resource aliases fault into ResolveBackingForRead as well.
+	for (const auto& alias: alias_views) {
+		m_memory_tracker.MarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
+	}
 	return true;
+}
+
+void BufferCache::ActivateBackingWrite(BufferId id, uint64_t claim_id) {
+	if (claim_id == 0) {
+		return; // Unbacked or transaction-raced range: legacy VA/fault fallback remains active.
+	}
+	const auto owner = BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, id);
+	EXIT_IF(!m_backing_ownership.ActivateClaim(owner, claim_id, m_scheduler.CurrentTick()));
 }
 
 bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint64_t claim_id,
