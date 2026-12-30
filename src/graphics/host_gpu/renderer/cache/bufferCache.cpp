@@ -6835,7 +6835,7 @@ void BufferCache::PrepareBdaWrites() {
 					const auto owner =
 					    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, id);
 					EXIT_IF(!m_backing_ownership.CancelClaim(owner, pending.claim_id));
-					continue;
+					return;
 				}
 				for (const auto& alias: pending.aliases) {
 					m_memory_tracker.MarkRegionAsGpuModified(alias.range.address, alias.range.size);
