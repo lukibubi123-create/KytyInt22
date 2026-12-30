@@ -497,6 +497,9 @@ void RenderContext::UnmapMemory(uint64_t vaddr, uint64_t size) {
 			m_command_scheduler.Finish();
 			m_command_scheduler.WaitPriorityOperations(tick);
 		}
+		// Mapping teardown is the final opportunity to resolve claims while their Guest VA
+		// correspondence is still valid. Each overlapping claim is published as a whole.
+		EXIT_IF(!m_buffer_cache.ResolveBackingForRead(vaddr, size));
 		m_buffer_cache.InvalidateMemory(vaddr, size);
 		m_texture_cache.UnmapMemory(vaddr, size);
 		std::lock_guard lock(m_mapped_ranges_mutex);
