@@ -6,6 +6,7 @@
 #include <limits>
 #include <mutex>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace Libs::Graphics {
@@ -157,17 +158,13 @@ public:
 		return true;
 	}
 
-	// Resource retirement is explicit. Callers must first resolve any GPU-owned bytes;
-	// this operation only removes metadata and never pretends that data was published.
-	void ReleaseResource(const Owner& owner) {
+	// A resource may leave the cache only after all of its claims have been published.
+	// Refuse retirement while any GPU-owned or in-flight interval still names it.
+	[[nodiscard]] bool ReleaseResource(const Owner& owner) const {
 		std::scoped_lock lock {m_mutex};
-		const auto before = m_entries.size();
-		std::erase_if(m_entries, [&](const Entry& entry) {
+		return std::none_of(m_entries.begin(), m_entries.end(), [&](const Entry& entry) {
 			return entry.owner.SameResource(owner);
 		});
-		if (m_entries.size() != before) {
-			++m_generation;
-		}
 	}
 
 	// Returns clipped owner intervals for one backing query. The caller must release this
