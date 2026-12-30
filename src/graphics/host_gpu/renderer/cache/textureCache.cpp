@@ -2191,7 +2191,7 @@ bool TextureCache::CopyImage(ImageId destination_id, ImageId source_id, const ch
 	                          destination.info.data.size, 0);
 	if (source.IsGpuModified()) {
 		MarkImageGpuModified(destination);
-		TakeOverOwnedBytes(destination, source);
+		TakeOverOwnedBytes(destination_id, source_id, destination, source);
 	}
 	destination.ClearBufferModified();
 	// Copies never include a stencil aspect, so combined depth/stencil images never compare equal.
@@ -5734,7 +5734,8 @@ bool TextureCache::BlocksUnderRect(const Image& image, vk::Rect2D& rect, RangeSe
 	return true;
 }
 
-void TextureCache::TakeOverOwnedBytes(Image& destination, Image& source) {
+void TextureCache::TakeOverOwnedBytes(ImageId destination_id, ImageId source_id,
+                                           Image& destination, Image& source) {
 	if (!AliasBytesEnabled() || &destination == &source || destination.depth_id ||
 	    !source.IsGpuModified()) {
 		return;
@@ -5742,8 +5743,57 @@ void TextureCache::TakeOverOwnedBytes(Image& destination, Image& source) {
 	std::vector<GuestRange> taken;
 	source.ForEachOwnedRange(destination.info.data.address, destination.info.data.size,
 	                         [&](uint64_t begin, uint64_t end) {
-		                         taken.push_back({begin, end - begin});
+	                         taken.push_back({begin, end - begin});
 	                         });
+	if (!taken.empty()) {
+		std::vector<BackingOwnership::ClaimRange> backing_ranges;
+		uint64_t map_generation = 0;
+		for (const auto& range: taken) {
+			std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+			uint64_t generation = 0;
+			(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+			    range.address, range.size, &intervals, &generation);
+			if (generation == 0) {
+				EXIT("TextureCache: image alias transfer raced a backing-map transaction\n");
+			}
+			if (map_generation == 0) {
+				map_generation = generation;
+			} else if (map_generation != generation) {
+				EXIT("TextureCache: image alias transfer saw mixed backing-map generations\n");
+			}
+			for (const auto& interval: intervals) {
+				backing_ranges.push_back(
+				    {{interval.offset, interval.size}, interval.source_vaddr});
+			}
+		}
+		if (!backing_ranges.empty()) {
+			const auto source_owner =
+			    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image, source_id);
+			const auto destination_owner =
+			    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image,
+			                                      destination_id);
+			uint64_t claim_id = 0;
+			if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation ||
+			    !m_backing_ownership.TransferOwnership(source_owner, destination_owner, backing_ranges,
+			                                           m_scheduler.CurrentTick(), claim_id) ||
+			    claim_id == 0) {
+				EXIT("TextureCache: failed to transfer image alias backing ownership\n");
+			}
+			for (const auto& range: backing_ranges) {
+				std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+				uint64_t generation = 0;
+				(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+				    range.guest_address, range.range.size, &aliases, &generation);
+				if (generation == 0 || generation != map_generation || aliases.empty()) {
+					EXIT("TextureCache: image alias transfer lost its backing-map snapshot\n");
+				}
+				for (const auto& alias: aliases) {
+					m_buffer_cache.m_memory_tracker.MarkRegionAsGpuModified(alias.alias_vaddr,
+					                                                       alias.size);
+				}
+			}
+		}
+	}
 	for (const auto& range: taken) {
 		destination.OwnBytes(range.address, range.size);
 		(void)source.DisownBytes(range.address, range.size);
