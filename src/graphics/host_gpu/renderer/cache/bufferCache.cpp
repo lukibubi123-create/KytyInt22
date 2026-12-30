@@ -1357,6 +1357,46 @@ bool BufferCache::RetireBackingOwner(const BackingOwnership::Owner& owner) {
 	}
 }
 
+bool BufferCache::HasBackingOwner(uint64_t vaddr, uint64_t size, bool* busy) {
+	if (busy != nullptr) {
+		*busy = false;
+	}
+	if (!BackingCoherenceEnabled() || !GuestRange {vaddr, size}.Valid()) {
+		return false;
+	}
+	std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+	uint64_t map_generation = 0;
+	(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(vaddr, size, &intervals,
+	                                                          &map_generation);
+	if (map_generation == 0 || (map_generation & 1u) != 0) {
+		if (busy != nullptr) {
+			*busy = true;
+		}
+		return true; // Conservative: the caller must not skip the owner-resolution lane.
+	}
+	for (const auto& interval: intervals) {
+		std::vector<BackingOwnership::Entry> owners;
+		uint64_t ownership_generation = 0;
+		if (!m_backing_ownership.Query({interval.offset, interval.size}, owners,
+		                               ownership_generation)) {
+			if (busy != nullptr) {
+				*busy = true;
+			}
+			return true;
+		}
+		if (!owners.empty()) {
+			return true;
+		}
+	}
+	if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation) {
+		if (busy != nullptr) {
+			*busy = true;
+		}
+		return true;
+	}
+	return false;
+}
+
 bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* resolved_owner,
                                        bool* busy) {
 	if (busy != nullptr) {
