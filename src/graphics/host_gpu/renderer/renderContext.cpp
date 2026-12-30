@@ -306,6 +306,13 @@ bool RenderContext::SynchronizeGpuBackingForRead(uint64_t vaddr, uint64_t size) 
 	if (map_generation == 0) {
 		return false;
 	}
+	// The shared backing registry is the primary owner lookup for resources already on the
+	// normal path. Resolve whole producer claims (outside every cache/mapping lock) before the
+	// legacy VA-indexed safety checks below; unclaimed accesses still use those checks as fallback.
+	if (!m_buffer_cache.ResolveBackingForRead(vaddr, size) ||
+	    Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation) {
+		return false;
+	}
 
 	struct View {
 		uint64_t address;
