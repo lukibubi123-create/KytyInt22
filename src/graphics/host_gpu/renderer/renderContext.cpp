@@ -216,7 +216,9 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 	                                                    : MemoryStats::Counter::ReadFaults);
 	bool backing_owner_resolved = false;
 	const auto backing_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
-	if ((backing_generation & 1u) == 0) {
+	// The rollback switch must bypass the command-lane handoff itself, not only make the
+	// GPU-thread resolver a no-op; otherwise every CPU fault still pays SendCommandSync.
+	if (BackingCoherenceEnabled() && (backing_generation & 1u) == 0) {
 		const auto page = Common::AlignDown(fault_vaddr, TRACKER_PAGE_SIZE);
 		const auto resolve = [&] {
 			return m_buffer_cache.ResolveBackingForRead(page, TRACKER_PAGE_SIZE,
