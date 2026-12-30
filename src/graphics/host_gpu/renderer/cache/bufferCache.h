@@ -129,7 +129,6 @@ public:
 		UploadBatch& operator=(const UploadBatch&) = delete;
 
 	private:
-	friend class TextureCache;
 		BufferCache& m_cache;
 	};
 	// Reads use a side copy when every dirty byte they need was written by an already submitted
@@ -303,6 +302,7 @@ public:
 
 private:
 	friend struct BufferCacheTestAccess;
+	friend class TextureCache;
 	[[nodiscard]] std::pair<Buffer*, uint64_t> ObtainImageStagingBuffer(uint64_t size);
 
 	// Device memory is not zero-initialized, and a zero entry is what shaders read as unmapped.
