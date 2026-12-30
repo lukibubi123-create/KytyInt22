@@ -234,7 +234,7 @@ public:
 					return false;
 				}
 				// A resolver returning true must have retired this exact claim. A generation
-					// change caused only by unrelated activity is not sufficient progress.
+				// change caused only by unrelated activity is not sufficient progress.
 				{
 					std::scoped_lock lock {m_mutex};
 					if (std::any_of(m_entries.begin(), m_entries.end(), [&](const Entry& entry) {
