@@ -6843,7 +6843,7 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 		    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, pending.id);
 		std::vector<BackingOwnership::Interval> activated;
 		std::vector<BackingOwnership::Interval> cancelled;
-		std::vector<GuestRange> activated_guest;
+		std::vector<BackingOwnership::ClaimRange> activated_guest;
 		for (const auto& claim: pending.ranges) {
 			const auto guest_begin = claim.guest_address;
 			const auto guest_end = guest_begin + claim.range.size;
@@ -6861,8 +6861,9 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 					cancelled.push_back({claim.range.offset + (cursor - guest_begin),
 					                     begin - cursor});
 				}
-				activated.push_back({claim.range.offset + (begin - guest_begin), end - begin});
-				activated_guest.emplace_back(begin, end - begin);
+				const auto backing_offset = claim.range.offset + (begin - guest_begin);
+				activated.push_back({backing_offset, end - begin});
+				activated_guest.push_back({{backing_offset, end - begin}, begin});
 				cursor = end;
 			});
 			if (cursor < guest_end) {
@@ -6876,11 +6877,24 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 			// Only now are the written bytes authoritative GPU data. Protect every alias VA
 			// so a CPU access routes through the normal owner publication path.
 			for (const auto& range: activated_guest) {
-				std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+				std::vector<Libs::LibKernel::Memory::GuestBackingInterval> current;
 				uint64_t generation = 0;
+				(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+				    range.guest_address, range.range.size, &current, &generation);
+				uint64_t covered = 0;
+				for (const auto& interval: current) {
+					EXIT_IF(generation == 0 ||
+					        interval.source_vaddr != range.guest_address + covered ||
+					        interval.offset != range.range.offset + covered);
+					covered += interval.size;
+				}
+				EXIT_IF(covered != range.range.size ||
+				        Libs::LibKernel::Memory::GuestBackingMapGeneration() != generation);
+				std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+				uint64_t alias_generation = 0;
 				(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
-				    range.address, range.size, &aliases, &generation);
-				EXIT_IF(generation == 0 || aliases.empty());
+				    range.guest_address, range.range.size, &aliases, &alias_generation);
+				EXIT_IF(alias_generation != generation || aliases.empty());
 				for (const auto& alias: aliases) {
 					m_memory_tracker.MarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
 				}
