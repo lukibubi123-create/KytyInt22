@@ -225,7 +225,7 @@ private:
 		std::sort(normalized.begin(), normalized.end(), [](const auto& a, const auto& b) {
 			return a.offset < b.offset;
 		});
-		size_t out = 0;
+		std::size_t out = 0;
 		for (const auto& range: normalized) {
 			if (out != 0 && range.offset <= normalized[out - 1].End()) {
 				const auto end = std::max(normalized[out - 1].End(), range.End());
