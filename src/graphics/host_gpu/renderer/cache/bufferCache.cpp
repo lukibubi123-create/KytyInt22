@@ -1277,6 +1277,65 @@ bool BufferCache::RetireBackingOwner(const BackingOwnership::Owner& owner) {
 	return false;
 }
 
+bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size) {
+	if (!GuestGpu::IsGpuThread() || !GuestRange {vaddr, size}.Valid()) {
+		return false;
+	}
+	std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+	uint64_t map_generation = 0;
+	(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(vaddr, size, &intervals,
+	                                                          &map_generation);
+	if (map_generation == 0) {
+		return false;
+	}
+	if (intervals.empty()) {
+		return true;
+	}
+	struct ClaimKey {
+		BackingOwnership::Owner owner;
+		uint64_t claim_id = 0;
+	};
+	std::vector<ClaimKey> claims;
+	for (const auto& interval: intervals) {
+		std::vector<BackingOwnership::Entry> overlaps;
+		uint64_t generation = 0;
+		if (!m_backing_ownership.Query({interval.offset, interval.size}, overlaps, generation)) {
+			return false;
+		}
+		for (const auto& entry: overlaps) {
+			const bool seen = std::any_of(claims.begin(), claims.end(), [&](const ClaimKey& key) {
+				return key.owner.SameResource(entry.owner) && key.claim_id == entry.claim_id;
+			});
+			if (!seen) {
+				claims.push_back({entry.owner, entry.claim_id});
+			}
+		}
+	}
+	for (const auto& key: claims) {
+		std::vector<BackingOwnership::Entry> owner_entries;
+		uint64_t generation = 0;
+		if (!m_backing_ownership.QueryOwner(key.owner, owner_entries, generation)) {
+			return false;
+		}
+		std::vector<BackingOwnership::Entry> claim;
+		for (const auto& entry: owner_entries) {
+			if (entry.claim_id == key.claim_id) {
+				claim.push_back(entry);
+			}
+		}
+		if (claim.empty()) {
+			continue; // Another completed publication retired it after the overlap snapshot.
+		}
+		if (!ResolveBackingOwner(key.owner, key.claim_id, claim.front().timeline_tick, claim)) {
+			return false;
+		}
+		if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation) {
+			return false;
+		}
+	}
+	return Libs::LibKernel::Memory::GuestBackingMapGeneration() == map_generation;
+}
+
 void BufferCache::DeleteBuffer(BufferId id) {
 	if (IsBufferInvalid(id)) {
 		return;
