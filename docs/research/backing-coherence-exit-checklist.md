@@ -13,6 +13,113 @@ unit coverage for partial claim transitions, multi-owner handoff, and large disj
 claim sets. These changes have **not** yet been established as runtime-safe by a
 successful build plus end-to-end emulator tests.
 
+## Implemented work inventory (source and commit-history audit)
+
+The following items are already present in the current source tree. They are not new
+work items merely because the end-to-end validation gate is still open. "Implemented"
+here describes source integration; it does not imply a successful build or runtime proof.
+
+### Shared ownership model and handoff
+
+- `BackingOwnership` is a resource-kind-neutral backing-byte registry. Entries carry
+  backing intervals, corresponding Guest VAs, resource SlotVector generation, claim ID,
+  timeline tick, and Reserved / GpuOwned / Publishing state.
+- Claims are all-or-nothing and reject conflicting live owners. Same-resource replacement
+  gets a new claim ID so stale completions cannot retire newer writes.
+- Partial publication, cancellation, splitting, transfer, and retirement preserve the
+  Guest-VA correspondence of each backing fragment.
+- `ClaimWithHandoff` resolves previous owners outside the registry mutex and rejects
+  resolvers that report success without making progress. Multi-owner handoff is supported;
+  regression coverage includes more than eight owners and large disjoint fragment sets.
+- The registry is owned by `RenderContext` and shared by buffer and texture caches.
+  Cache-slot retirement attempts to publish outstanding claims before SlotVector generation
+  reuse.
+
+### Producer and consumer paths already integrated
+
+- Buffer writable descriptor paths reserve backing ownership before publishing GPU-dirty
+  tracker state. Both whole-range and narrowed `ObtainWrittenBufferNow` paths are covered.
+- `ObtainWrittenEpoch` memo hits also reserve ownership; the memoized fast path therefore
+  does not bypass ownership updates.
+- Image storage bindings, color targets, depth targets, and explicit GPU-written hooks
+  reserve ownership before committing GPU-write state. Color-target claims use exact
+  scissor byte ranges.
+- CPU read/write faults consult the shared owner registry before the legacy VA-local
+  fallback. CPU writes propagate CPU-dirty state to known aliases and invalidate
+  overlapping image views by their Guest VAs.
+- Publishing a buffer/image owner to Guest backing invalidates other known buffer and
+  image representations so their next GPU use refreshes from the common backing bytes.
+- Image-to-buffer materialization transfers exact backing ownership after the GPU copy;
+  partial source claims are split so untouched image-owned bytes remain owned by the image.
+- Image-to-image `TakeOverOwnedBytes` copies transfer the represented backing intervals
+  between image SlotVector generations. The transfer is limited to the exact Guest-VA
+  overlap ranges represented by the source ownership model.
+- `FillBuffer`, `TryWriteDataGpu`, and `CopyBuffer` route through `ObtainBuffer`
+  and its backing-claim hook. Their producer-level scheduler tests remain outstanding.
+
+### BDA and store-log work already integrated
+
+- BDA writes have a batch reservation/settle path: candidates are resolved/reserved before
+  dispatch, aliases are protected, the written-page bitmap determines exact post-dispatch
+  producer claims, and untouched reservations are cancelled.
+- Ambiguous candidates represented by multiple live cache buffers are prepared using
+  saved alias snapshots and common backing bytes. At settle, ownership is assigned to the
+  actual written Guest-VA producer rather than guessed during preparation.
+- Cancellation of untouched overlapping candidates reapplies protection to activated
+  alias slices, preserving protection for bytes that were actually written.
+- BDA mapping snapshots are revalidated before alias protection and activation. Stale
+  backing translations and failed reservations reject producer writes rather than
+  publishing ownership against an obsolete mapping.
+- The BDA store-log path checks the shared registry as well as VA-local dirty/publication
+  state. Stable previous owners are published before a logged write is applied; aliases
+  are invalidated/marked CPU-modified afterward.
+- The store-log path is intentionally fail-closed for unresolved owners, mapping
+  transactions, pending publications, and GPU-dirty aliases. Its remaining data-loss
+  limitation is explicitly listed below: refused records are currently dropped rather
+  than retained for retry, and pending BDA producers are not merged with the log.
+- `KYTY_BACKING_COHERENCE` is a startup-only diagnostic rollback switch. It cannot be
+  changed while claims are live; disabling it restores VA-local tracking, not correct
+  cross-alias coherence.
+
+### Mapping, fault-path, and lookup fixes already integrated
+
+- Guest backing aliases are queried by backing intervals, clipped to exact overlap and
+  translated back to each Guest VA. The query handles source holes and split mappings.
+- Mapping writers publish odd/even transaction generations around OS view changes,
+  including nested remaps and rollback. Alias readers validate the generation before,
+  during, and after the snapshot and fail fast rather than treating contention as no aliases.
+- The backing alias lookup uses a lazy generation-tagged augmented interval tree, a
+  non-aliased mapping fast path, and concurrent readers of the immutable cached index.
+- Ownership interval queries, conflict discovery, partial publication, and splitting use
+  ordered/overlap-limited lookups. The remaining linear work is on registry mutation and
+  owner-wide transitions, not the optimized read-side probes.
+- Mapping transactions invalidate clean-read verdict generations around odd/even
+  publication boundaries, preventing pre-remap clean verdicts from surviving a mapping
+  change.
+- Alias-index rebuild and query locks on the GPU fault path use try-lock behavior; the
+  fault path returns Busy instead of blocking behind a mapping-index writer.
+- Retryable backing-resolution contention is distinguished from stable missing ownership.
+  Guest-thread faults can leave the synchronous GPU callback before retrying; a clean page
+  with no registry owner skips the extra command-lane handoff.
+- GPU-thread unresolved backing faults fail closed rather than breaking into an unsafe
+  fallback. The general deferred-instruction replay/retry case is still open and is
+  tracked below.
+- Mapping completion queues a coalesced asynchronous GPU-thread alias-watcher refresh.
+  It refreshes tracked buffers and actively tracked images, rechecks the mapping generation,
+  and requeues if another mapping transaction overlaps the scan.
+- The latest mapping-admission fix gates command-stream submissions and drains admitted
+  GPU work before `MapBacking`/`UnmapBacking` take address-space locks or publish an odd
+  mapping generation. The guard spans commit/rollback and remapped-view resynchronization.
+
+### Validation status
+
+The source audit confirms these implementations exist, but does not establish that they
+compile or behave correctly under load. Existing focused tests cover ownership transitions,
+large-owner handoff, large disjoint interval lookup/handoff, and alias-query mapping changes.
+Producer-level scheduler tests, broader model-based lifecycle tests, a deterministic
+mapping-admission race test, supported-Windows build/CTest, and end-to-end emulator
+validation remain separate acceptance requirements.
+
 ## Correctness blockers
 
 ### 1. GPU-thread page faults during mapping contention — IMPLEMENTED / VALIDATION OPEN
