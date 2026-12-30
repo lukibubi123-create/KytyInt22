@@ -475,8 +475,14 @@ public:
 		    : m_store(store), m_lock(store.m_transaction_mutex) {
 			if (s_mapping_transaction_owner != &store) {
 				EXIT_IF(s_mapping_transaction_owner != nullptr || s_mapping_transaction_depth != 0);
+				// Retire clean-read verdicts on both sides of publishing the odd mapping
+				// generation. The first invalidation closes cache hits racing transaction
+				// entry; the second retires verdicts computed in the narrow interval between
+				// that invalidation and the odd generation becoming visible.
+				Graphics::CleanVerdict::Invalidate();
 				s_mapping_transaction_owner = &store;
 				store.s_backing_map_generation.fetch_add(1, std::memory_order_seq_cst);
+				Graphics::CleanVerdict::Invalidate();
 			}
 			++s_mapping_transaction_depth;
 		}
@@ -484,6 +490,10 @@ public:
 			EXIT_IF(s_mapping_transaction_owner != &m_store || s_mapping_transaction_depth == 0);
 			if (--s_mapping_transaction_depth == 0) {
 				m_store.s_backing_map_generation.fetch_add(1, std::memory_order_seq_cst);
+				// A query that completed against the newly committed mapping between the
+				// even-generation publication and this invalidation must not leave a verdict
+				// tagged with the pre-commit coherence generation.
+				Graphics::CleanVerdict::Invalidate();
 				s_mapping_transaction_owner = nullptr;
 			}
 		}
