@@ -97,10 +97,10 @@ The first runtime primitive is now present:
   skips holes in the source range, and returns deterministic backing/source/alias order.
 - The query reads `GuestBackingStore::m_maps` under a shared mapping lock. It does
   not call the renderer, caches, or tracker while holding that lock.
-- `GuestBackingMapGeneration()` exposes a dedicated generation that advances on
-  every mapping-table invalidation. It is separate from the optional per-region
-  generation used to keep read-translation cache entries valid under
-  `KYTY_MAP_REGION_EPOCH`.
+- `GuestBackingMapGeneration()` exposes an even/odd transaction generation, separate
+  from the optional per-region generation used to keep read-translation cache entries
+  valid under `KYTY_MAP_REGION_EPOCH`. Even values identify committed map states;
+  odd values indicate an in-flight mapping transaction.
 - The current implementation scans the mapping table for each source segment
   (`O(source segments × mapped views)`). This is deliberately a correctness-first
   discovery primitive, not yet a hot-path index. Before frequent normal-path use,
@@ -164,6 +164,9 @@ shared lock and after collecting the result. It returns no snapshot if a transac
 was already active or began during the query. A caller must treat this as a retry /
 fallback condition, never as an empty alias set. The query therefore cannot block a
 GPU thread on a mapping operation that may be waiting for that same GPU thread.
+A zero output generation on failure means the snapshot was invalidated/in progress
+(or the input was invalid); a false result with a nonzero even generation means
+the source range contains no mapped backing bytes.
 
 The even generation identifies a committed mapping-operation boundary. This
 covers Guest backing map/unmap mutations routed through `MapFixed` and `Unmap`;
