@@ -510,6 +510,10 @@ public:
 	mutable uint32_t query_epoch    = 0;
 	uint64_t         track_addr     = 0;
 	uint64_t         track_addr_end = 0;
+	// Additional Guest VA views of this image's backing. They are watched for CPU writes
+	// alongside the canonical live range and refreshed when the backing-map generation changes.
+	std::vector<GuestRange> backing_alias_views;
+	uint64_t         backing_alias_generation = 0;
 	ImageId          depth_id {};
 	// Stencil associations that refer to this depth image (upstream f4692a450).
 	std::vector<ImageId> stencil_ids;
