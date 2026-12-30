@@ -503,6 +503,9 @@ private:
 	void ValidateImageDesc(const ImageDesc& desc) const;
 
 	void               InvalidateCpuAliases(uint64_t address, uint64_t size);
+	void               InvalidateBackingAliases(std::span<const GuestRange> ranges);
+	void               InvalidateBackingAliasesLocked(std::span<const GuestRange> ranges);
+	void               InvalidateBackingOwnerAliasLocked(uint64_t address, uint64_t size);
 	[[nodiscard]] bool DownloadImageMemory(ImageId id);
 	// KYTY_IMAGE_WRITEBACK_GUARD: a recorded image download not yet written into guest memory. It
 	// watches the pages it has not given up (`watched`); a CPU write to them before the write-back
