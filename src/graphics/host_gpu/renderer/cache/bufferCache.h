@@ -114,6 +114,8 @@ public:
 	                                         bool* resolved_owner = nullptr);
 	// Publish a CPU mutation through every virtual view of the same backing interval.
 	[[nodiscard]] bool MarkBackingAliasesCpuModified(uint64_t vaddr, uint64_t size);
+	// Refresh tracked buffer alias watchers after a Guest backing-map transaction.
+	void RefreshBackingAliases();
 	// While one is alive (GPU thread), CPU-dirty uploads are only queued on the current command
 	// buffer (KYTY_UPLOAD_BATCH, CommandBuffer::RequestUploadCopy); the outermost scope's end
 	// records them all behind one barrier. Every command recorded meanwhile through
@@ -767,7 +769,13 @@ private:
 	// runs the last full pass recorded (m_bda_hot_ranges) instead of every mapped buffer, and hot
 	// pages are compared with their shadow in place before any snapshot is taken.
 	const bool                                        m_bda_hot_sync;
+	PageManager&                                      m_page_manager;
 	MemoryTracker                                     m_memory_tracker;
+	struct BackingAliasTracking {
+		uint64_t generation = 0;
+		std::vector<GuestRange> views;
+	};
+	std::map<uint64_t, BackingAliasTracking>           m_backing_alias_tracking;
 	// Hot pages: exact copy of the last contents uploaded for each hot page (GPU thread only).
 	// While a page is hot its buffer bytes equal this copy: every other write of them either
 	// returns the page to normal tracking first (written uploads, SettleHotPages for image
@@ -902,6 +910,7 @@ private:
 	[[nodiscard]] bool ClaimBackingWrite(BufferId id, std::span<const GuestRange> ranges,
 	                                     uint64_t& claim_id);
 	void ActivateBackingWrite(BufferId id, uint64_t claim_id);
+	void UpdateBufferBackingAliases(const Buffer& buffer);
 	[[nodiscard]] bool ResolveBackingOwner(const BackingOwnership::Owner& owner, uint64_t claim_id,
 	                                       uint64_t timeline_tick,
 	                                       std::span<const BackingOwnership::Entry> entries);
