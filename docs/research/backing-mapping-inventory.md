@@ -143,3 +143,29 @@ Lock order for this API is:
 No renderer, cache, or tracker callback runs while either lock is held. A future
 GPU coherence consumer must copy the snapshot, release both locks, perform any
 required GPU synchronization, then reacquire/revalidate before publishing state.
+
+## Mapping transaction publication
+
+The alias query uses a non-blocking transaction seqlock rather than acquiring
+`g_memory_operation_mutex`. That global mutex protects ABI mapping transactions,
+but a query can run on the GPU thread while a guest unmap holds it and waits for
+the GPU thread to drain. Blocking the GPU thread on that mutex would create a
+lock/wait cycle.
+
+`GuestBackingStore::MapFixed` and the outer `Unmap` operation now use a recursive
+writer transaction guard. The outermost writer publishes an odd generation before
+any OS view replacement and an even generation after all registry changes or
+rollback have completed. Nested remaps during partial-unmap reconstruction remain
+inside the same odd/even interval. Writers are serialized by a dedicated recursive
+mutex; readers do not acquire it.
+
+`QueryAliases` reads the generation before and after taking the mapping-table
+shared lock and after collecting the result. It returns no snapshot if a transaction
+was already active or began during the query. A caller must treat this as a retry /
+fallback condition, never as an empty alias set. The query therefore cannot block a
+GPU thread on a mapping operation that may be waiting for that same GPU thread.
+
+The even generation identifies a committed mapping-operation boundary. This
+covers Guest backing map/unmap mutations routed through `MapFixed` and `Unmap`;
+new mutation paths must use the same transaction guard. The query still invokes no
+renderer, cache, or tracker callback while holding the backing-table lock.
