@@ -6850,8 +6850,8 @@ void BufferCache::PrepareBdaWrites() {
 		candidates.ForEach([&](uint64_t begin, uint64_t end) {
 			const GuestRange candidate {begin, end - begin};
 			// Two live cache buffers may expose the same backing bytes through different Guest
-			// VAs. The bitmap identifies the written VA only after dispatch; until ownership can
-			// be retargeted to that exact producer, leave such ambiguous backing on the legacy path.
+			// VAs. The bitmap identifies the written VA only after dispatch, so defer the owner
+			// claim but publish older owners and protect the alias set before recording the dispatch.
 			std::vector<Libs::LibKernel::Memory::GuestBackingInterval> candidate_backing;
 			uint64_t candidate_generation = 0;
 			(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
