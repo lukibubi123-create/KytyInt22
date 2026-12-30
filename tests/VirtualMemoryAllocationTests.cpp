@@ -6,6 +6,7 @@
 #include "common/virtualMemory.h"
 #include "kernel/memory.h"
 #include "graphics/host_gpu/cleanVerdictCache.h"
+#include "graphics/host_gpu/backingOwnership.h"
 #include "kernel/pthread.h"
 #include "libs/errno.h"
 #include "loader/guestInstructionPatcher.h"
@@ -875,6 +876,59 @@ void TestGuestBackingAliasQuery() {
 	CheckOk(test, Memory::KernelReleaseDirectMemory(physical, SceKernelPageSize * 3),
 	        "KernelReleaseDirectMemory");
 	std::printf("[host]    %-48s ok\n", test);
+}
+
+
+void TestBackingOwnershipIntervals() {
+	using Ownership = Libs::Graphics::BackingOwnership;
+	const char* test = "BackingOwnershipIntervals";
+	Ownership ownership;
+	const Ownership::Owner image {Ownership::ResourceKind::Image, 17, 4, 0x100000};
+	const Ownership::Owner buffer {Ownership::ResourceKind::Buffer, 29, 2, 0x200000};
+	const std::array image_ranges {Ownership::Interval {0x4000, 0x100},
+	                               Ownership::Interval {0x4200, 0x80}};
+	uint64_t image_claim = 0;
+	Check(test, ownership.Claim(image, image_ranges, 31, image_claim) && image_claim != 0,
+	      "initial image ownership claim failed");
+
+	std::vector<Ownership::Entry> snapshot;
+	uint64_t generation = 0;
+	Check(test, ownership.Query({0x4040, 0x40}, snapshot, generation) &&
+	                snapshot.size() == 1 && snapshot[0].range.offset == 0x4040 &&
+	                snapshot[0].range.size == 0x40 &&
+	                snapshot[0].owner.SameResource(image) &&
+	                snapshot[0].state == Ownership::State::GpuOwned &&
+	                snapshot[0].timeline_tick == 31 && ownership.IsCurrent(generation),
+	      "backing query did not return the clipped image owner");
+
+	uint64_t conflicting_claim = 0;
+	const std::array conflicting_range {Ownership::Interval {0x40f0, 0x30}};
+	const auto before_conflict = ownership.Generation();
+	Check(test, !ownership.Claim(buffer, conflicting_range, 40, conflicting_claim) &&
+	                conflicting_claim == 0 && ownership.Generation() == before_conflict,
+	      "overlapping buffer claim was not rejected atomically");
+
+	Check(test, ownership.BeginPublication(image, image_claim, 55),
+	      "image owner could not enter publication state");
+	Check(test, ownership.Query({0x4000, 0x300}, snapshot, generation) &&
+	                snapshot.size() == 2 &&
+	                std::all_of(snapshot.begin(), snapshot.end(), [](const auto& entry) {
+		                return entry.state == Ownership::State::Publishing &&
+		                       entry.timeline_tick == 55;
+	                }),
+	      "publication state was not visible for every claimed interval");
+	Check(test, ownership.CompletePublication(image, image_claim),
+	      "published image claim was not retired");
+	Check(test, ownership.Query({0x4000, 0x300}, snapshot, generation) && snapshot.empty(),
+	      "completed publication left stale GPU ownership");
+
+	uint64_t buffer_claim = 0;
+	Check(test, ownership.Claim(buffer, conflicting_range, 61, buffer_claim) && buffer_claim != 0,
+	      "buffer could not claim bytes after image publication");
+	Check(test, ownership.ReleaseResource(buffer), "buffer resource retirement changed no ownership");
+	Check(test, ownership.Query({0x4000, 0x300}, snapshot, generation) && snapshot.empty(),
+	      "resource retirement left stale backing ownership");
+	std::printf("[host]    %-48s ok\\n", test);
 }
 
 void TestSparseBackingReadPreservesResidency() {
@@ -5274,6 +5328,7 @@ int main(int argc, char** argv) {
 		RunTest(TestConcurrentBackingReads);
 		RunTest(TestBackingReadExcludesWritesAndUnmap);
 		RunTest(TestGuestBackingAliasQuery);
+		RunTest(TestBackingOwnershipIntervals);
 		RunTest(TestSparseBackingReadPreservesResidency);
 		RunTest(TestCopySparseMemoryMappings);
 		RunTest(TestSparseReadDuringDirectCommit);
@@ -5344,6 +5399,7 @@ int main(int argc, char** argv) {
 	RunTest(TestProsperoArgumentAndInfoSizeContracts);
 	RunTest(TestGuestAddressSpaceOwnsReservationsBeforeBacking);
 	RunTest(TestGuestBackingAliasQuery);
+	RunTest(TestBackingOwnershipIntervals);
 	RunTest(TestSparseBackingReadPreservesResidency);
 	RunTest(TestBackingInPlaceInspection);
 	RunTest(TestCopySparseMemoryMappings);
