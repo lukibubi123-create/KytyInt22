@@ -169,7 +169,12 @@ public:
 		if (!Normalize(ranges, normalized)) {
 			return false;
 		}
-		for (uint32_t attempt = 0; attempt < max_retries; ++attempt) {
+		// Successful conflict resolutions are forward progress, not failed retries.
+		// Count only snapshots invalidated without retiring the conflict we asked the
+		// resolver to publish; otherwise a perfectly valid handoff with > max_retries
+		// independent owners would fail after resolving the first few owners.
+		uint32_t retries = 0;
+		for (;;) {
 			std::vector<Entry> conflicts;
 			uint64_t snapshot_generation = 0;
 			{
@@ -205,6 +210,9 @@ public:
 			}
 			if (conflicts.empty()) {
 				if (!IsCurrent(snapshot_generation)) {
+					if (++retries >= max_retries) {
+						return false;
+					}
 					continue;
 				}
 				return Claim(owner, normalized, timeline_tick, claim_id, initial_state);
@@ -219,15 +227,26 @@ public:
 				       conflicts[last].claim_id == conflicts[first].claim_id) {
 					++last;
 				}
-				if (!resolver(conflicts[first].owner, conflicts[first].claim_id,
-				              conflicts[first].timeline_tick,
+				const auto& conflict_owner = conflicts[first].owner;
+				const auto  conflict_id    = conflicts[first].claim_id;
+				if (!resolver(conflict_owner, conflict_id, conflicts[first].timeline_tick,
 				              std::span<const Entry>(conflicts.data() + first, last - first))) {
 					return false;
 				}
+				// A resolver returning true must have retired this exact claim. A generation
+					// change caused only by unrelated activity is not sufficient progress.
+				{
+					std::scoped_lock lock {m_mutex};
+					if (std::any_of(m_entries.begin(), m_entries.end(), [&](const Entry& entry) {
+						    return entry.owner.SameResource(conflict_owner) &&
+						           entry.claim_id == conflict_id;
+					    })) {
+						return false;
+					}
+				}
 				first = last;
-				// A successful resolver normally changes the registry generation by
-				// completing its claim. Re-snapshot immediately: later callbacks from the
-				// old snapshot may refer to owners that no longer exist or have been replaced.
+				// The snapshot is now stale. Restart against current owners; successful
+				// retirement above is progress and does not consume the contention budget.
 				if (!IsCurrent(snapshot_generation)) {
 					snapshot_changed = true;
 					break;
@@ -236,8 +255,10 @@ public:
 			if (snapshot_changed) {
 				continue;
 			}
+			// No conflict was retired and the snapshot stayed stable: avoid spinning
+			// forever if a resolver reports success without changing the registry.
+			return false;
 		}
-		return false;
 	}
 
 	// Atomically transfers exact bytes from one already-materialized GPU resource to another.
