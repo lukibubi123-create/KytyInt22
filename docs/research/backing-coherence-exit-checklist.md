@@ -45,15 +45,16 @@ successful build plus end-to-end emulator tests.
 
 ### 3. BDA store-log writes overlapping aliases — OPEN / BLOCKING
 
-- Store-log dwords that overlap a central owner, pending publication, mapping
-  transaction, or GPU-dirty alias are refused to avoid stale direct backing writes.
-- Those refused dwords are currently counted as dropped; they are not merged into the
-  cache-backed pending BDA producer.
-- Required work: preserve dword masks and ordering while routing conflicting stores
-  through a coherent producer, or prove that the store-log producer cannot target
-  cache-backed/aliased bytes and enforce that invariant.
+- Stable central owners overlapping a store-log dword are now published through the
+  shared resolver before the logged write is applied; all mapped VA views are invalidated
+  and marked CPU-modified so subsequent GPU use uploads the common backing value.
+- Mapping transactions, unresolved GPU-dirty ranges, and pending publications can still
+  refuse a dword; the current store-log API counts those records as dropped rather than
+  retaining them for a later retry. Pending BDA producers are not yet merged with the log.
+- Required work: retain and retry refused records after mapping/publication progress, and
+  preserve dword masks and ordering when a store overlaps a pending BDA producer.
 - Acceptance: tests for disjoint stores, partial dword masks, aliases, pending claims,
-  and exact byte results; no silent data loss.
+  mapping contention, and exact byte results; no dropped guest writes.
 
 ### 4. Mapping-snapshot contention in BDA preparation — OPEN / BLOCKING
 
