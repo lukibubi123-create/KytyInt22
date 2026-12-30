@@ -1218,8 +1218,7 @@ bool QueryGuestBackingIntervals(uint64_t vaddr, uint64_t size,
 		if (segment.vaddr < covered_until) {
 			// Alias views can split a source mapping into overlapping observations. Accept them
 			// only when their overlapping VA bytes resolve to the exact same backing offsets.
-			if (!have_active_source ||
-			    segment.offset + (covered_until > segment.vaddr ? 0 : segment.size) < segment.offset) {
+			if (!have_active_source) {
 				return false;
 			}
 			const auto expected_offset = active_backing_start + (segment.vaddr - active_source_start);
