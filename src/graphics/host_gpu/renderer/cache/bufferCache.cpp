@@ -7003,7 +7003,7 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 	// registry transition is split by backing interval, not by cache-buffer VA, so aliases
 	// retain their original mapping and untouched bytes remain Reserved only until cancellation.
 	if (BackingCoherenceEnabled()) {
-	for (const auto& pending: m_pending_bda_claims) {
+		for (const auto& pending: m_pending_bda_claims) {
 		const auto owner =
 		    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, pending.id);
 		std::vector<BackingOwnership::Interval> activated;
@@ -7190,23 +7190,23 @@ uint32_t BufferCache::ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> s
 		bool has_backing_owner = false;
 		std::vector<Libs::LibKernel::Memory::GuestBackingInterval> backing;
 		if (BackingCoherenceEnabled()) {
-		uint64_t map_generation = 0;
-		(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
-		    start, bytes, &backing, &map_generation);
-		if (map_generation == 0) {
-			has_backing_owner = true; // Mapping transaction: fail closed for direct backing writes.
-		} else {
-			for (const auto& interval: backing) {
-				std::vector<BackingOwnership::Entry> owners;
-				uint64_t ownership_generation = 0;
-				if (!m_backing_ownership.Query({interval.offset, interval.size}, owners,
-				                               ownership_generation) ||
-				    !owners.empty()) {
-					has_backing_owner = true;
-					break;
+			uint64_t map_generation = 0;
+			(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+			    start, bytes, &backing, &map_generation);
+			if (map_generation == 0) {
+				has_backing_owner = true; // Mapping transaction: fail closed for direct backing writes.
+			} else {
+				for (const auto& interval: backing) {
+					std::vector<BackingOwnership::Entry> owners;
+					uint64_t ownership_generation = 0;
+					if (!m_backing_ownership.Query({interval.offset, interval.size}, owners,
+					                               ownership_generation) ||
+					    !owners.empty()) {
+						has_backing_owner = true;
+						break;
+					}
 				}
 			}
-		}
 		}
 		if (has_backing_owner || HasGpuDirtyBytes(start, bytes) ||
 		    HasPendingBackingPublication(start, bytes) ||
