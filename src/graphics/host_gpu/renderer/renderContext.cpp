@@ -197,12 +197,27 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 	if (!IsMapped(fault_vaddr, fault_size)) {
 		// A backing alias need not itself be GPU-mapped. Shared-owner tracker watches can still
 		// fault there, and must be allowed through so the common backing owner is resolved.
-		std::vector<Libs::LibKernel::Memory::GuestBackingInterval> backing;
-		uint64_t generation = 0;
-		(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
-		    fault_vaddr, fault_size, &backing, &generation);
-		if (generation == 0 || backing.empty()) {
+		if (!BackingCoherenceEnabled()) {
 			return false;
+		}
+		for (;;) {
+			std::vector<Libs::LibKernel::Memory::GuestBackingInterval> backing;
+			uint64_t generation = 0;
+			(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+			    fault_vaddr, fault_size, &backing, &generation);
+			if (generation == 0 || (generation & 1u) != 0) {
+				// Mapping writers may wait for the GPU command lane. Only a guest thread can
+				// wait for the transaction; the GPU thread must leave the lane runnable.
+				if (GuestGpu::IsGpuThread() || m_gpu == nullptr || m_gpu->IsStopping()) {
+					return false;
+				}
+				std::this_thread::yield();
+				continue;
+			}
+			if (backing.empty()) {
+				return false;
+			}
+			break;
 		}
 	}
 	const MemoryStats::ScopedTimer fault_timer(MemoryStats::Counter::FaultNs);
