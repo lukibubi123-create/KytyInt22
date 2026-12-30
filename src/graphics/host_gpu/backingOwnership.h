@@ -244,17 +244,25 @@ public:
 	                                    uint64_t timeline_tick) {
 		std::scoped_lock lock {m_mutex};
 		bool found = false;
+		for (const auto& entry: m_entries) {
+			if (entry.owner.SameResource(owner) && entry.claim_id == claim_id) {
+				if (entry.state != State::GpuOwned) {
+					return false;
+				}
+				found = true;
+			}
+		}
+		if (!found) {
+			return false;
+		}
 		for (auto& entry: m_entries) {
 			if (entry.owner.SameResource(owner) && entry.claim_id == claim_id) {
 				entry.state         = State::Publishing;
 				entry.timeline_tick = timeline_tick;
-				found               = true;
 			}
 		}
-		if (found) {
-			++m_generation;
-		}
-		return found;
+		++m_generation;
+		return true;
 	}
 
 	// Starts publication for only the backing intervals actually being read back. A claim may
