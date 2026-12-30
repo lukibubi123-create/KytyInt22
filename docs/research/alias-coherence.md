@@ -733,6 +733,12 @@ The earlier BDA limitation above is superseded by the current implementation:
   GPU-thread contention case still needs a reachability audit and a deliberate retry/
   deferral design. Producer-side BDA claim preparation likewise fails closed when its
   mapping snapshot is unavailable; it is not yet a resumable deferred producer queue.
+  The BDA preparation path currently treats this case as a fatal fail-closed condition,
+  not a recoverable retry.
+- BDA store-log dwords whose backing overlaps any live registry owner, pending publication,
+  or GPU-dirty alias are refused and counted as dropped. This avoids a stale direct backing
+  write, but it does not yet merge those logged dwords into the cache-backed pending BDA
+  producer. That is a known correctness/coverage gap for store-log writes through aliases.
 - `KYTY_BACKING_COHERENCE=0` is a startup-only diagnostic rollback to VA-local
   tracking. It must not be changed while the process has live backing claims.
 
