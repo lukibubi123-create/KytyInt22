@@ -63,6 +63,9 @@ void NoteGpuOnlyWrite(uint64_t address, uint64_t size);
 void NoteGuestWriteStream(uint64_t address, uint64_t size);
 } // namespace StreamCopyDefer
 
+// KYTY_BACKING_COHERENCE=0 disables shared-backing ownership and alias tracking at runtime.
+[[nodiscard]] bool BackingCoherenceEnabled();
+
 // KYTY_BDA_WRITES=1 (or =verify): shaders store and do atomics through V#s they compute, through
 // BDA, and the renderer settles each such dispatch synchronously (BufferCache::SettleBdaWrites).
 [[nodiscard]] bool BdaWritesEnabled();
