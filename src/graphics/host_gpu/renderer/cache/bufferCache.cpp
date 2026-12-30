@@ -4127,11 +4127,12 @@ std::pair<Buffer*, uint64_t> BufferCache::ApplyWrittenEpochHit(BufferId id, uint
 	// The full path's order without its no-op synchronizations, image walk and dirty-range add.
 	auto& buffer = m_slot_buffers[id];
 	TouchBuffer(buffer);
+	uint64_t backing_claim = 0;
 	if (narrowed) {
-		EXIT_IF(!ClaimBackingWrite(id, written));
+		EXIT_IF(!ClaimBackingWrite(id, written, backing_claim));
 	} else {
 		const std::array backing_write {GuestRange {vaddr, size}};
-		EXIT_IF(!ClaimBackingWrite(id, backing_write));
+		EXIT_IF(!ClaimBackingWrite(id, backing_write, backing_claim));
 	}
 	buffer.MarkContentWritten();
 	if (!narrowed) {
@@ -4145,6 +4146,7 @@ std::pair<Buffer*, uint64_t> BufferCache::ApplyWrittenEpochHit(BufferId id, uint
 			HangTrace::NoteGpuWrite(range.address, range.size);
 		}
 	}
+	ActivateBackingWrite(id, backing_claim);
 	return {&buffer, buffer.Offset(vaddr)};
 }
 
@@ -4902,8 +4904,9 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainBufferNow(uint64_t vaddr, uint64
 	if (is_written) {
 		PreserveImagesForGpuWrite(id, vaddr, size);
 		const std::array backing_write {GuestRange {vaddr, size}};
+		uint64_t backing_claim = 0;
 		// Resolve the previous backing owner before the written sync marks this VA GPU-owned.
-		EXIT_IF(!ClaimBackingWrite(id, backing_write));
+		EXIT_IF(!ClaimBackingWrite(id, backing_write, backing_claim));
 		(void)SynchronizeBuffer(buffer, vaddr, size, true, is_texel_buffer);
 		// Writable descriptors reserve a new version before recording their shader commands.
 		buffer.MarkContentWritten();
@@ -4918,6 +4921,7 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainBufferNow(uint64_t vaddr, uint64
 		NoteBufferContentWrite(vaddr, size);
 		ForgetKnownFills(vaddr, size);
 		HangTrace::NoteGpuWrite(vaddr, size);
+		ActivateBackingWrite(id, backing_claim);
 	}
 	return {&buffer, buffer.Offset(vaddr)};
 }
@@ -4961,7 +4965,8 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainWrittenBufferNow(uint64_t vaddr,
 	buffer.MarkContentWritten();
 	for (const auto& range: written) {
 		PreserveImagesForGpuWrite(id, range.address, range.size);
-		EXIT_IF(!ClaimBackingWrite(id, std::span<const GuestRange>(&range, 1)));
+		uint64_t backing_claim = 0;
+		EXIT_IF(!ClaimBackingWrite(id, std::span<const GuestRange>(&range, 1), backing_claim));
 		// Only after the backing claim is committed may the tracker publish this VA as GPU-owned.
 		(void)SynchronizeBuffer(buffer, range.address, range.size, true, false, nullptr,
 		                        "written-binding");
@@ -4972,6 +4977,7 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainWrittenBufferNow(uint64_t vaddr,
 		NoteBufferContentWrite(range.address, range.size);
 		ForgetKnownFills(range.address, range.size);
 		HangTrace::NoteGpuWrite(range.address, range.size);
+		ActivateBackingWrite(id, backing_claim);
 	}
 	return {&buffer, buffer.Offset(vaddr)};
 }
