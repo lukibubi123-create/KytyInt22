@@ -328,7 +328,7 @@ private:
 	void                      TouchImage(Image& image);
 	void                      SyncAliasFromOwner(ImageId id);
 	void                      TrackImage(ImageId id);
-	void                      UpdateImageBackingAliases(Image& image);
+	bool                      UpdateImageBackingAliases(Image& image);
 	// Chunk-granular tracking (Image::ChunkState). Caller holds m_lock.
 	[[nodiscard]] bool        ChunkTrackingEligible(const Image& image) const;
 	void                      TrackChunkImage(Image& image);
