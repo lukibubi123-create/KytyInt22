@@ -1514,7 +1514,8 @@ bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* res
 	}
 	// The GPU thread must not wait for a mapping writer: it may be waiting for this command lane.
 	const auto final_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
-	if (final_generation == 0 || (final_generation & 1u) != 0) {
+	if (final_generation == 0 || (final_generation & 1u) != 0 ||
+	    final_generation != map_generation) {
 		if (busy != nullptr) {
 			*busy = true;
 		}
