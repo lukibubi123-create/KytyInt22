@@ -2,6 +2,7 @@
 #include "common/file.h"
 #include "common/logging/log.h"
 #include "common/subsystems.h"
+#include "common/slotVector.h"
 #include "common/threads.h"
 #include "common/virtualMemory.h"
 #include "kernel/memory.h"
