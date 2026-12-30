@@ -738,10 +738,15 @@ private:
 	CommandScheduler&                                 m_scheduler;
 	BackingOwnership&                                 m_backing_ownership;
 	FaultManager                                      m_fault_manager;
+	struct PendingBdaAlias {
+		GuestRange range;
+		uint64_t backing_offset = 0;
+	};
 	struct PendingBdaClaim {
 		BufferId id {};
 		uint64_t claim_id = 0;
 		std::vector<BackingOwnership::ClaimRange> ranges;
+		std::vector<PendingBdaAlias> aliases;
 	};
 	std::vector<PendingBdaClaim> m_pending_bda_claims;
 	// KYTY_BDA_PAGETABLE_SPARSE (GraphicContext::sparse_residency_buffer_enabled): the BDA page
