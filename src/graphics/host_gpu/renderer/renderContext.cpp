@@ -236,8 +236,12 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 			const auto generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
 			if (generation == 0 || (generation & 1u) != 0) {
 				// A mapping writer may be waiting for this command lane. Never wait here on
-				// the GPU thread; a guest fault can yield so the writer can drain and commit.
-				if (gpu_thread || m_gpu == nullptr || m_gpu->IsStopping()) {
+				// the GPU thread; without deferred instruction replay, do not report a
+				// VA-local read as a successful resolution of an unstable backing snapshot.
+				if (gpu_thread) {
+					return false;
+				}
+				if (m_gpu == nullptr || m_gpu->IsStopping()) {
 					break;
 				}
 				std::this_thread::yield();
@@ -272,9 +276,9 @@ bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) no
 				return false;
 			}
 			if (gpu_thread) {
-				// Let the current GPU command finish. The mapping writer can then drain it;
-				// blocking or spinning here would deadlock that writer against this lane.
-				break;
+				// Let the fault fail rather than continue with potentially stale VA-local bytes.
+				// A future deferred/replay protocol can turn this into a retry without deadlock.
+				return false;
 			}
 			// The synchronous callback has returned, so the GPU lane is free for the mapping
 			// transaction. Retry only from this guest thread after it can observe a stable map.
