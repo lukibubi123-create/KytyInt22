@@ -5792,8 +5792,12 @@ void TextureCache::TakeOverOwnedBytes(ImageId destination_id, ImageId source_id,
 			    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image,
 			                                      destination_id);
 			uint64_t claim_id = 0;
-			if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation ||
-			    !m_backing_ownership.TransferOwnership(source_owner, destination_owner, backing_ranges,
+			const auto current_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+			if (current_generation == 0 ||
+			    ((current_generation & 1u) == 0 && current_generation != map_generation)) {
+				return; // Preserve the source owner; a later stable use can retry the transfer.
+			}
+			if (!m_backing_ownership.TransferOwnership(source_owner, destination_owner, backing_ranges,
 			                                           m_scheduler.CurrentTick(), claim_id) ||
 			    claim_id == 0) {
 				EXIT("TextureCache: failed to transfer image alias backing ownership\n");
