@@ -217,7 +217,8 @@ public:
 	// writable binding: its CPU-dirty pages uploaded, its tracker pages GPU-owned. Then, once the
 	// bytes are recorded into it, CommitImageBytes makes them GPU-dirty buffer bytes.
 	[[nodiscard]] Buffer& PrepareImageBytes(const RangeSet& ranges, Buffer* target = nullptr);
-	void                  CommitImageBytes(Buffer& buffer, const RangeSet& ranges);
+	[[nodiscard]] bool CommitImageBytes(Buffer& buffer, const RangeSet& ranges,
+	                                    const BackingOwnership::Owner& source_owner);
 
 	// Recorded GPU fills whose result has not been overwritten since: a range written by a
 	// uniform-fill dispatch or FillBuffer, forgotten on any later GPU or CPU write to it. Lets
