@@ -4109,14 +4109,30 @@ bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint
 	}
 	std::vector<GuestRange> guest_ranges;
 	guest_ranges.reserve(entries.size());
-	const auto validate_mapping = [&] {
-		const auto generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+	for (const auto& entry: entries) {
+		if (!entry.range.Valid() || !GuestRange {entry.guest_address, entry.range.size}.Valid()) {
+			return false;
+		}
+		guest_ranges.emplace_back(entry.guest_address, entry.range.size);
+	}
+
+	// Capture the alias set before any wait. A mapping writer that starts after this snapshot must
+	// drain this GPU command before changing the owner view, so the snapshot remains valid while
+	// readback is in flight. If an unrelated transaction completes, we may refresh the snapshot.
+	uint64_t map_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+	if (map_generation == 0 || (map_generation & 1u) != 0) {
+		return false;
+	}
+	std::vector<GuestRange> alias_ranges;
+	const auto query_alias_snapshot = [&](uint64_t expected_generation,
+	                                      std::vector<GuestRange>& result) {
+		result.clear();
 		for (const auto& entry: entries) {
 			std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
 			uint64_t current = 0;
 			if (!Libs::LibKernel::Memory::QueryGuestBackingIntervals(
 			        entry.guest_address, entry.range.size, &intervals, &current) ||
-			    current == 0 || current != generation) {
+			    current != expected_generation) {
 				return false;
 			}
 			uint64_t covered = 0;
@@ -4130,19 +4146,28 @@ bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint
 			if (covered != entry.range.size) {
 				return false;
 			}
+			std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+			uint64_t alias_generation = 0;
+			(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+			    entry.guest_address, entry.range.size, &aliases, &alias_generation);
+			if (alias_generation != expected_generation || aliases.empty()) {
+				return false;
+			}
+			for (const auto& alias: aliases) {
+				const GuestRange range {alias.alias_vaddr, alias.size};
+				if (range.Valid() &&
+				    std::none_of(result.begin(), result.end(), [&](const GuestRange& old) {
+					    return old.address == range.address && old.size == range.size;
+				    })) {
+					result.push_back(range);
+				}
+			}
 		}
-		return true;
+		return !result.empty() &&
+		       Libs::LibKernel::Memory::GuestBackingMapGeneration() == expected_generation;
 	};
-	if (!validate_mapping()) {
-		return false;
-	}
-	for (const auto& entry: entries) {
-		if (!entry.range.Valid() || !GuestRange {entry.guest_address, entry.range.size}.Valid()) {
-			return false;
-		}
-		guest_ranges.emplace_back(entry.guest_address, entry.range.size);
-	}
-	if (!m_backing_ownership.BeginPublication(owner, claim_id, m_scheduler.CurrentTick())) {
+	if (!query_alias_snapshot(map_generation, alias_ranges) ||
+	    !m_backing_ownership.BeginPublication(owner, claim_id, m_scheduler.CurrentTick())) {
 		return false;
 	}
 	struct PublicationRollback {
@@ -4213,40 +4238,32 @@ bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint
 			});
 		}
 	}
-	if (!published || !validate_mapping()) {
+	if (!published) {
 		return false;
 	}
-	// The claim is still Publishing, so no new owner can enter while its alias protections are
-	// retired. Clear every Guest VA watcher, not just the resource's original virtual view.
-	const auto map_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
-	std::vector<GuestRange> alias_ranges;
-	for (const auto& entry: entries) {
-		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
-		uint64_t generation = 0;
-		(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
-		    entry.guest_address, entry.range.size, &aliases, &generation);
-		if (generation == 0 || generation != map_generation) {
-			return false;
+
+	// The readback is now in Guest backing. A transaction that became odd while waiting is
+	// blocked on this GPU command; keep the pre-wait alias snapshot. If an unrelated transaction
+	// completed, refresh the aliases only when the exact owner mappings still match.
+	const auto current_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+	if (current_generation == 0) {
+		return false;
+	}
+	if ((current_generation & 1u) == 0 && current_generation != map_generation) {
+		std::vector<GuestRange> refreshed;
+		if (query_alias_snapshot(current_generation, refreshed)) {
+			alias_ranges = std::move(refreshed);
+			map_generation = current_generation;
 		}
-		for (const auto& alias: aliases) {
-			m_memory_tracker.UnmarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
-			// The published Guest bytes are now the common source for every VA view. Other
-			// cached buffer representations must upload them before their next GPU use.
-			m_memory_tracker.MarkRegionAsCpuModified(alias.alias_vaddr, alias.size);
-			const GuestRange range {alias.alias_vaddr, alias.size};
-			if (range.Valid() &&
-			    std::none_of(alias_ranges.begin(), alias_ranges.end(), [&](const GuestRange& old) {
-				    return old.address == range.address && old.size == range.size;
-			    })) {
-				alias_ranges.push_back(range);
-			}
-		}
+	}
+	for (const auto& alias: alias_ranges) {
+		m_memory_tracker.UnmarkRegionAsGpuModified(alias.address, alias.size);
+		// The published Guest bytes are now the common source for every VA view. Other cached
+		// buffer representations must upload them before their next GPU use.
+		m_memory_tracker.MarkRegionAsCpuModified(alias.address, alias.size);
 	}
 	if (!texture_lock_held) {
 		m_texture_cache.InvalidateBackingAliases(alias_ranges);
-	}
-	if (!validate_mapping()) {
-		return false;
 	}
 	// All publication waits and cache callbacks are complete before the registry is touched again.
 	if (!m_backing_ownership.CompletePublication(owner, claim_id)) {
