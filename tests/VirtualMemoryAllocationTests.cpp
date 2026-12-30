@@ -1102,7 +1102,11 @@ void TestBackingOwnershipIntervals() {
 	                                                           replacement_owner.resource_id}),
 	      "handoff invoked a resolver from a stale multi-owner snapshot");
 	Check(test, race_ownership.Query({0xa000, 0x1020}, snapshot, generation) &&
-	                snapshot.size() == 1 && snapshot[0].owner.SameResource(race_target),
+	                snapshot.size() == 2 &&
+	                std::all_of(snapshot.begin(), snapshot.end(), [&](const auto& entry) {
+		                return entry.owner.SameResource(race_target) &&
+		                       entry.claim_id == race_target_claim;
+	                }),
 	      "multi-owner handoff did not leave the target as the unique owner");
 	const Ownership::Owner blocked_target {Ownership::ResourceKind::Image, 57, 1};
 	const std::array blocked_range {Ownership::ClaimRange {{0x9000, 0x80}, 0x720000}};
