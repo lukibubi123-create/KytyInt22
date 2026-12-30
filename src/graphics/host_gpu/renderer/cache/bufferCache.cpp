@@ -6721,9 +6721,9 @@ void BufferCache::PrepareBdaWrites() {
 			}
 		});
 	}
-	// Reserve every cache-backed BDA destination before the dispatch. These reservations
-	// force any previous buffer/image owner to publish first, but deliberately do not mark
-	// alias tracker pages GPU-dirty until the written-page bitmap identifies the actual writes.
+	// Reserve cache-backed BDA destinations not already covered by writable descriptors.
+	// These reservations force previous buffer/image owners to publish first, but deliberately
+	// defer alias tracker protection until the written-page bitmap identifies actual writes.
 	EXIT_IF(!m_pending_bda_claims.empty());
 	m_pending_bda_claims.clear();
 	for (const auto& [address, id]: m_buffers) {
