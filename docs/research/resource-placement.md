@@ -73,6 +73,19 @@ automatically a coherent Guest alias.
   roles. These distinctions should be preserved and formalized rather than replaced
   with one generic shared pool.
 
+### Placement observability
+
+- Buffer allocations already query their actual VMA memory properties and classify
+  their live bytes as device-local or non-device-local in `VramStats`.
+- Image allocations can fall back to non-device-local memory, but the previous
+  statistics path counted every image as device-local. The current branch now queries
+  `vmaGetAllocationMemoryProperties` on image creation and destruction and accounts
+  the allocation using the actual selected memory type. This is diagnostic-only; it
+  does not alter placement or fallback behavior.
+- The existing report still aggregates the resource totals into device-local versus
+  non-device-local buckets. Per-memory-type/heap attribution at individual resource
+  creation remains a follow-up instrumentation task.
+
 ### Residency and pressure
 
 - TextureCache supports optional sparse mip residency when device support is present.
@@ -87,6 +100,12 @@ automatically a coherent Guest alias.
 
 - GuestBackingStore owns Guest virtual-to-backing mappings and the alias query
   introduced on this branch.
+- `KernelAllocateDirectMemory` stores the Guest ABI's `memory_type` in
+  `PhysicalMemory::AllocatedBlock`; mapping operations carry it into the direct
+  mapping and `VirtualRanges` metadata. This value is currently Guest-side
+  metadata, not a Vulkan memory-type index and not a host heap placement decision.
+  Its semantics must be decoded from the emulated platform ABI before it can inform
+  host placement.
 - Direct Guest backing aliasing is independent of Vulkan allocation placement.
   A Vulkan resource can be a device-local representation of Guest bytes, while
   Guest virtual aliases still refer to one shared backing allocation.
