@@ -112,7 +112,8 @@ public:
 	[[nodiscard]] BackingOwnership& GetBackingOwnership() noexcept { return m_backing_ownership; }
 	// Publishes every outstanding claim before retiring a cache slot generation.
 	[[nodiscard]] bool RetireBackingOwner(const BackingOwnership::Owner& owner);
-	// Resolve central backing claims before a CPU read through any Guest alias.
+	// Resolve central backing claims before a CPU read through any Guest alias. A false
+	// result with busy=true is retryable mapping contention; callers must retry off the GPU thread.
 	[[nodiscard]] bool ResolveBackingForRead(uint64_t vaddr, uint64_t size,
 	                                         bool* resolved_owner = nullptr, bool* busy = nullptr);
 	// Publish a CPU mutation through every virtual view of the same backing interval.
