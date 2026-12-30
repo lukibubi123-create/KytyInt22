@@ -165,6 +165,31 @@ static LONG WINAPI ExceptionFilter(PEXCEPTION_POINTERS exception) noexcept {
 	return EXCEPTION_CONTINUE_SEARCH;
 }
 
+// Fallback for fatal exceptions that escape vectored dispatch. Preserve and chain the
+// previously installed process-wide filter when Kyty does not recognize an exception.
+static LPTOP_LEVEL_EXCEPTION_FILTER g_previous_unhandled_filter = nullptr;
+
+static LONG WINAPI UnhandledExceptionFilter(PEXCEPTION_POINTERS exception) noexcept {
+	if (exception == nullptr || exception->ExceptionRecord == nullptr) {
+		return g_previous_unhandled_filter != nullptr
+		           ? g_previous_unhandled_filter(exception)
+		           : EXCEPTION_CONTINUE_SEARCH;
+	}
+	ExceptionInfo info {};
+	if (!DescribeException(exception, info)) {
+		info.native_code       = exception->ExceptionRecord->ExceptionCode;
+		info.exception_address = reinterpret_cast<uint64_t>(exception->ExceptionRecord->ExceptionAddress);
+		info.native_context    = exception->ContextRecord;
+	}
+	const auto handler = g_handler.load(std::memory_order_acquire);
+	if (handler != nullptr && handler(info)) {
+		return EXCEPTION_EXECUTE_HANDLER;
+	}
+	return g_previous_unhandled_filter != nullptr
+	           ? g_previous_unhandled_filter(exception)
+	           : EXCEPTION_CONTINUE_SEARCH;
+}
+
 static std::atomic<Handler> g_first_handler {nullptr};
 
 // Registered at the front of the vectored handler list: resolves access violations the first
@@ -341,6 +366,7 @@ bool InstallHandler(Handler handler) {
 		printf("AddVectoredExceptionHandler() failed\n");
 		return false;
 	}
+	g_previous_unhandled_filter = SetUnhandledExceptionFilter(UnhandledExceptionFilter);
 #elif defined(__APPLE__)
 	struct sigaction sa {};
 	sa.sa_sigaction = SignalHandler;
