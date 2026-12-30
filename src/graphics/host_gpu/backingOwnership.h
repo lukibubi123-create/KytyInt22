@@ -665,19 +665,19 @@ private:
 		std::scoped_lock lock {m_mutex};
 		for (const auto& range: normalized) {
 			uint64_t cursor = range.offset;
-			for (const auto& entry: m_entries) {
-				if (!entry.owner.SameResource(owner) || entry.claim_id != claim_id ||
-				    entry.state != expected || entry.range.End() <= cursor ||
-				    entry.range.offset > cursor) {
-					continue;
+			auto entry = std::upper_bound(
+			    m_entries.begin(), m_entries.end(), cursor,
+			    [](uint64_t offset, const Entry& candidate) {
+				    return offset < candidate.range.End();
+			    });
+			while (cursor < range.End()) {
+				if (entry == m_entries.end() || entry->range.offset > cursor ||
+				    !entry->owner.SameResource(owner) || entry->claim_id != claim_id ||
+				    entry->state != expected) {
+					return false;
 				}
-				cursor = std::min(range.End(), entry.range.End());
-				if (cursor == range.End()) {
-					break;
-				}
-			}
-			if (cursor != range.End()) {
-				return false;
+				cursor = std::min(range.End(), entry->range.End());
+				++entry;
 			}
 		}
 
@@ -689,22 +689,24 @@ private:
 				continue;
 			}
 			uint64_t cursor = entry.range.offset;
-			for (const auto& range: normalized) {
-				if (range.End() <= cursor || range.offset >= entry.range.End()) {
-					continue;
-				}
-				const auto begin = std::max(cursor, range.offset);
-				const auto end = std::min(entry.range.End(), range.End());
+			auto range = std::upper_bound(
+			    normalized.begin(), normalized.end(), cursor,
+			    [](uint64_t offset, const Interval& candidate) {
+				    return offset < candidate.End();
+			    });
+			for (; range != normalized.end() && range->offset < entry.range.End(); ++range) {
+				const auto begin = std::max(cursor, range->offset);
+				const auto end = std::min(entry.range.End(), range->End());
 				if (cursor < begin) {
 					updated.push_back(Slice(entry, cursor, begin));
 				}
-				if (!erase) {
+				if (!erase && begin < end) {
 					auto selected = Slice(entry, begin, end);
 					selected.state = replacement;
 					selected.timeline_tick = timeline_tick;
 					updated.push_back(selected);
 				}
-				cursor = end;
+				cursor = std::max(cursor, end);
 				if (cursor == entry.range.End()) {
 					break;
 				}
