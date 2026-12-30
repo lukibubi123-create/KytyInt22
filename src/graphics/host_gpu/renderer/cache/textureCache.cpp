@@ -6792,8 +6792,6 @@ void TextureCache::InvalidateBackingAliasesLocked(std::span<const GuestRange> ra
 }
 
 void TextureCache::InvalidateBackingOwnerAliasLocked(uint64_t address, uint64_t size) {
-	const auto page_begin = Common::AlignDown(address, TRACKER_PAGE_SIZE);
-	const auto page_end   = Common::AlignUp(address + size, TRACKER_PAGE_SIZE);
 	for (const auto id: FindImagesInRegion(address, size, true)) {
 		auto owner = m_slot_images.try_get(id);
 		if (owner == nullptr) {
@@ -6804,25 +6802,13 @@ void TextureCache::InvalidateBackingOwnerAliasLocked(uint64_t address, uint64_t 
 			continue;
 		}
 		// The central backing owner has already published the newest bytes. Unlike an ordinary
-		// CPU write fault, this must not KeepGpuBytes from an older image alias.
+		// CPU write fault, this must not KeepGpuBytes from an older image alias. Keep its page
+		// watcher installed for now; a later CPU write fault will retire it through the normal
+		// invalidation path, avoiding unprotection while a cache lock is held.
 		if (!owner->kept_holes.empty() || owner->HasKeptDirty()) {
 			owner->InvalidateCpuWrite(owner->live.address, owner->live.size);
-			UntrackImage(id);
-			continue;
-		}
-		if (owner->Overlaps(address, size)) {
+		} else if (owner->Overlaps(address, size)) {
 			owner->InvalidateCpuWrite(address, size);
-			UntrackImage(id);
-			continue;
-		}
-		const auto image_begin = owner->live.address;
-		const auto image_end   = owner->live.End();
-		if (page_end < image_end) {
-			UntrackImageHead(id);
-		} else if (image_begin < page_begin) {
-			UntrackImageTail(id);
-		} else {
-			MarkAsMaybeDirty(id, *owner);
 		}
 	}
 }
