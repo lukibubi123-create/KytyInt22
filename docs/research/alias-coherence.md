@@ -274,6 +274,24 @@ Before broad runtime use, measure real interval counts/churn and replace the sca
 an interval index if justified. Reusable per-thread query scratch and batched claims
 are later optimizations; they do not change the ownership contract.
 
+### Exact Guest-VA to backing translation
+
+`Memory::QueryGuestBackingIntervals` is the strict translation primitive for future
+ownership producers. It uses the alias snapshot but emits only the source view's
+backing intervals, deduplicating the repeated source segments contributed by each alias.
+Adjacent backing intervals are coalesced only when their offsets are contiguous.
+
+The return value means **full source-range coverage**, not merely "some mapping found".
+A stable source hole returns false with a nonzero map generation and retains the partial
+intervals for diagnostics; an in-flight/unstable mapping snapshot returns false with
+generation zero. A caller must never turn either result into an empty successful claim.
+The helper preserves exact byte intervals and does not round to the page granularity used
+by the VA caches.
+
+Tests cover adjacent source mappings, alias multiplicity, exact backing offsets, stable
+holes, and recovery after remapping. The helper is deliberately separate from resource
+ownership: it does not infer a Buffer/Image owner or perform GPU synchronization.
+
 ### Shared renderer instance
 
 The registry is now owned by `RenderContext` and injected by reference into both
