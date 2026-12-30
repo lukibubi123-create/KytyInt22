@@ -175,10 +175,17 @@ validation remain separate acceptance requirements.
   shared resolver before the logged write is applied; all mapped VA views are invalidated
   and marked CPU-modified so subsequent GPU use uploads the common backing value.
 - Mapping transactions, unresolved GPU-dirty ranges, and pending publications can still
-  refuse a dword; the current store-log API counts those records as dropped rather than
-  retaining them for a later retry. Pending BDA producers are not yet merged with the log.
-- Required work: retain and retry refused records after mapping/publication progress, and
-  preserve dword masks and ordering when a store overlaps a pending BDA producer.
+  refuse a dword. The settle path now fail-stops on any refused store-log record instead of
+  continuing with stale backing bytes. Store-log overflow also fail-stops: the shader has already
+  executed stores that did not fit in the log.
+- This is an intentional correctness-first stopgap, not a complete recovery path. It makes the
+  unsupported case explicit and prevents silent corruption, but a game that reaches it will stop.
+  A lossless retry queue is still open; it must retain the original store order and be drained
+  before guest reads/writes can observe the affected backing bytes. Pending BDA producers are not
+  yet merged with the log.
+- Required work: add an ordered deferred-store queue integrated with guest read/write barriers,
+  preserve dword masks and ordering when a store overlaps a pending BDA producer, and add tests
+  for refusal, retry, overflow, and overlapping stores.
 - Acceptance: tests for disjoint stores, partial dword masks, aliases, pending claims,
   mapping contention, and exact byte results; no dropped guest writes.
 
