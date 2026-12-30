@@ -5124,6 +5124,7 @@ bool TextureCache::ResolveImageBackingOwnerLocked(
 		return false;
 	}
 	const auto map_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+	std::vector<GuestRange> alias_ranges;
 	for (const auto& entry: entries) {
 		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
 		uint64_t generation = 0;
@@ -5137,8 +5138,16 @@ bool TextureCache::ResolveImageBackingOwnerLocked(
 			// The image bytes are now in Guest backing. Every aliased buffer view must
 			// upload that common copy before it can become a later GPU writer.
 			m_buffer_cache.m_memory_tracker.MarkRegionAsCpuModified(alias.alias_vaddr, alias.size);
+			const GuestRange range {alias.alias_vaddr, alias.size};
+			if (range.Valid() &&
+			    std::none_of(alias_ranges.begin(), alias_ranges.end(), [&](const GuestRange& old) {
+				    return old.address == range.address && old.size == range.size;
+			    })) {
+				alias_ranges.push_back(range);
+			}
 		}
 	}
+	InvalidateBackingAliasesLocked(alias_ranges);
 	if (!validate_mapping() || !m_backing_ownership.CompletePublication(owner, claim_id)) {
 		return false;
 	}
