@@ -1071,7 +1071,7 @@ bool GraphicContext::CreateImage(const vk::ImageCreateInfo& image_info, VulkanIm
 		const bool device_local = (memory_properties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0;
 		VramStats::Note(VramStats::Kind::Image, device_local,
 		                static_cast<int64_t>(allocation_info.size));
-		VramStats::NoteMemoryType(allocation_info.memoryType,
+		VramStats::NoteMemoryType(VramStats::Kind::Image, allocation_info.memoryType,
 		                          static_cast<int64_t>(allocation_info.size));
 	}
 
@@ -1136,7 +1136,7 @@ void GraphicContext::DeleteImage(VulkanImage& image) {
 		const bool device_local = (memory_properties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0;
 		VramStats::Note(VramStats::Kind::Image, device_local,
 		                -static_cast<int64_t>(allocation_info.size));
-		VramStats::NoteMemoryType(allocation_info.memoryType,
+		VramStats::NoteMemoryType(VramStats::Kind::Image, allocation_info.memoryType,
 		                          -static_cast<int64_t>(allocation_info.size));
 	}
 	bool retained = false;
