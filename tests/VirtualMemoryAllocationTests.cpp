@@ -5207,7 +5207,7 @@ int main(int argc, char** argv) {
 		RunTest(TestConcurrentBackingReads);
 		RunTest(TestBackingReadExcludesWritesAndUnmap);
 		RunTest(TestGuestBackingAliasQuery);
-	RunTest(TestSparseBackingReadPreservesResidency);
+		RunTest(TestSparseBackingReadPreservesResidency);
 		RunTest(TestCopySparseMemoryMappings);
 		RunTest(TestSparseReadDuringDirectCommit);
 		RunTest(TestDirectMapQueryOffsetAndPartialMunmap);
@@ -5276,6 +5276,7 @@ int main(int argc, char** argv) {
 	RunTest(TestWindowsGuestRedZoneStaticPatcher);
 	RunTest(TestProsperoArgumentAndInfoSizeContracts);
 	RunTest(TestGuestAddressSpaceOwnsReservationsBeforeBacking);
+	RunTest(TestGuestBackingAliasQuery);
 	RunTest(TestSparseBackingReadPreservesResidency);
 	RunTest(TestBackingInPlaceInspection);
 	RunTest(TestCopySparseMemoryMappings);
