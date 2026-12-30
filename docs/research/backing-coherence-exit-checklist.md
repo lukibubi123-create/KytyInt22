@@ -212,15 +212,26 @@ validation remain separate acceptance requirements.
 - Acceptance: tests for disjoint stores, partial dword masks, aliases, pending claims,
   mapping contention, and exact byte results; no dropped guest writes.
 
-### 4. Mapping-snapshot contention in BDA preparation — OPEN / BLOCKING
+### 4. Mapping-snapshot contention in BDA preparation — PARTIALLY FIXED / VALIDATION OPEN
 
-- BDA preparation currently treats an unavailable/unstable mapping snapshot as a
-  fail-closed fatal condition; it is not a resumable producer queue.
-- Required work: prove the GPU-thread call ordering makes this impossible, or add a
-  safe retry/abort contract that does not wait on the GPU thread for a mapping writer
-  that is waiting on the GPU lane.
-- Acceptance: deterministic mapping-change race test; no deadlock, stale snapshot,
-  orphaned reservation, or dispatch recorded without a valid ownership plan.
+- The BDA path runs on the GPU command lane before dispatch. Mapping writers acquire the
+  mapping-admission guard and drain that lane before publishing an odd mapping generation;
+  the GPU lane must therefore never wait for the mapping writer's map lock.
+- A separate, real contention case existed in the lazily rebuilt backing-alias interval index:
+  another reader could hold its index mutex while the GPU lane queried aliases. Returning
+  Busy here caused BDA preparation to hit a fatal path even though the mapping snapshot itself
+  was stable.
+- QueryAliases now falls back to an exhaustive scan of the already shared-locked mapping
+  table when the derived index mutex is busy. It does not block, does not publish a partial
+  snapshot, and validates the same mapping generation before returning. The fallback is
+  intentionally O(number of mappings squared) and should be rare; a generation-driven index
+  rebuild/wakeup can replace it later if profiling justifies the complexity.
+- A zero/odd mapping generation or failure to acquire the actual map snapshot remains
+  fail-closed: proceeding without alias ownership would be unsafe. The admission protocol is
+  intended to make that state unreachable during dispatch preparation, but it still needs a
+  deterministic race test.
+- Acceptance: deterministic mapping-change and concurrent-index-reader tests; no deadlock,
+  stale snapshot, orphaned reservation, or dispatch recorded without a valid ownership plan.
 
 ### 5. Alias-index correctness and lifecycle — OPEN / VALIDATION
 
