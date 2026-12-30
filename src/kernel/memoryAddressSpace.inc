@@ -495,6 +495,7 @@ public:
 				// tagged with the pre-commit coherence generation.
 				Graphics::CleanVerdict::Invalidate();
 				s_mapping_transaction_owner = nullptr;
+				NotifyGuestBackingMapChanged();
 			}
 		}
 		KYTY_CLASS_NO_COPY(MappingTransaction);
