@@ -120,6 +120,29 @@ Producer-level scheduler tests, broader model-based lifecycle tests, a determini
 mapping-admission race test, supported-Windows build/CTest, and end-to-end emulator
 validation remain separate acceptance requirements.
 
+## Alias-watcher refresh retry hardening
+
+- Buffer and image alias-watcher refresh now report whether their mapping snapshot was
+  complete. A zero generation from `QueryGuestBackingAliases` means the non-blocking
+  try-lock query did not obtain a stable snapshot; it is no longer silently treated as
+  a successful refresh.
+- The GPU-thread refresh command requeues itself when either cache reports an incomplete
+  snapshot, or when the mapping generation changes during refresh. Existing watcher sets
+  are retained on contention, so a failed attempt does not first remove the previous
+  protection and then publish an incomplete replacement.
+- A nonzero generation with an empty alias result is still accepted as a completed snapshot
+  (for example, an image/buffer whose guest range is currently unmapped). This distinction
+  avoids retrying forever for a stable empty result.
+- This is deliberately a non-blocking retry protocol: the mapping writer never waits for the
+  GPU lane, and the GPU lane never blocks on the mapping-table locks. Under sustained lock
+  contention the refresh command can be requeued repeatedly; a future optimization could
+  add bounded backoff or a dedicated generation-driven wakeup. That is not required for
+  correctness once the conflicting lock holder makes progress.
+- Validation still required: Windows U59 build/CTest and a deterministic test that holds the
+  mapping/index lock while the refresh command runs, then verifies that a later retry installs
+  the new buffer and image alias watchers. The current CI run was cancelled during Build, so
+  this change is not yet build- or runtime-verified.
+
 ## Correctness blockers
 
 ### 1. GPU-thread page faults during mapping contention — IMPLEMENTED / VALIDATION OPEN
