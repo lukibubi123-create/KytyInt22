@@ -4215,6 +4215,9 @@ bool BufferCache::ResolveBackingOwner(const BackingOwnership::Owner& owner, uint
 		}
 		for (const auto& alias: aliases) {
 			m_memory_tracker.UnmarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
+			// The published Guest bytes are now the common source for every VA view. Other
+			// cached buffer representations must upload them before their next GPU use.
+			m_memory_tracker.MarkRegionAsCpuModified(alias.alias_vaddr, alias.size);
 		}
 	}
 	if (!validate_mapping()) {
