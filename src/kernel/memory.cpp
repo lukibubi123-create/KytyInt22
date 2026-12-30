@@ -1151,6 +1151,16 @@ const void* GuestBackingAlias(uint64_t vaddr, uint64_t size) {
 	                                        : nullptr;
 }
 
+bool QueryGuestBackingAliases(uint64_t vaddr, uint64_t size,
+                              std::vector<GuestBackingAliasRange>* ranges, uint64_t* generation) {
+	if (ranges == nullptr || g_guest_address_space == nullptr) return false;
+	uint64_t snapshot_generation = 0;
+	const bool found = g_guest_address_space->QueryBackingAliases(vaddr, size, *ranges,
+	                                                              snapshot_generation);
+	if (generation != nullptr) *generation = snapshot_generation;
+	return found;
+}
+
 bool TryReadBufferBacking(uint64_t vaddr, void* data, uint64_t size) {
 	if (g_gpu_resources != nullptr && IsGpuAddressRange(vaddr, size)) {
 		if (!Graphics::GuestGpu::IsGpuThread()) {
