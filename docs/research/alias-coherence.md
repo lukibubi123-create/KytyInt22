@@ -274,6 +274,20 @@ Before broad runtime use, measure real interval counts/churn and replace the sca
 an interval index if justified. Reusable per-thread query scratch and batched claims
 are later optimizations; they do not change the ownership contract.
 
+### Shared renderer instance
+
+The registry is now owned by `RenderContext` and injected by reference into both
+`BufferCache` and `TextureCache`. The renderer constructor checks that both caches
+hold the exact same instance. This avoids separate buffer/image ownership universes
+and gives the next integration step one lifetime that outlives both caches.
+
+This wiring alone does not populate claims or alter runtime decisions. Producer
+integration must happen at the existing commit points, after the current cache-specific
+overlap preservation has completed. In particular, a failed cross-kind claim must
+not be ignored: it means the previous owner has to be resolved before the new GPU
+write is allowed to proceed. Cache callbacks and GPU waits must remain outside the
+registry lock.
+ 
 ### Integration sequence
 
 - [x] Define exact backing intervals, resource identity, claim generations, publication
