@@ -16,6 +16,30 @@ void Check(bool condition, const char* message) {
 	}
 }
 
+void TestHandoffRejectsResolverWithoutRetiringClaim() {
+	BackingOwnership ownership;
+	const BackingOwnership::Owner previous {BackingOwnership::ResourceKind::Buffer, 31, 2};
+	const BackingOwnership::Owner next {BackingOwnership::ResourceKind::Buffer, 32, 2};
+	const std::array range {
+	    BackingOwnership::ClaimRange {{0x7000, 0x100}, 0xa000}};
+	uint64_t previous_claim = 0;
+	Check(ownership.Claim(previous, range, 5, previous_claim), "prior claim failed");
+	uint64_t next_claim = 0;
+	Check(!ownership.ClaimWithHandoff(
+	          next, range, 6, next_claim,
+	          [](const BackingOwnership::Owner&, uint64_t, uint64_t,
+	             std::span<const BackingOwnership::Entry>) { return true; }),
+	      "handoff accepted a resolver that did not retire the old claim");
+	Check(next_claim == 0, "failed handoff exposed a new claim id");
+	std::vector<BackingOwnership::Entry> entries;
+	uint64_t generation = 0;
+	Check(ownership.Query({0x7000, 0x100}, entries, generation),
+	      "query after rejected handoff failed");
+	Check(entries.size() == 1 && entries[0].owner.SameResource(previous) &&
+	          entries[0].claim_id == previous_claim,
+	      "rejected handoff altered the previous owner");
+}
+
 void TestHandoffAcrossMoreThanEightOwners() {
 	BackingOwnership ownership;
 	std::array<BackingOwnership::Owner, 10> previous {};
@@ -126,6 +150,7 @@ int main() {
 	try {
 		TestPartialActivationAndCancellation();
 		TestHandoffAcrossMoreThanEightOwners();
+		TestHandoffRejectsResolverWithoutRetiringClaim();
 	} catch (const std::exception& exception) {
 		std::cerr << "backing ownership tests failed: " << exception.what() << '\n';
 		return 1;
