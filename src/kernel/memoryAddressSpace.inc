@@ -584,6 +584,33 @@ public:
 					m_backing_index_max_end[i] =
 					    std::max(m_backing_index_max_end[i * 2], m_backing_index_max_end[i * 2 + 1]);
 				}
+				// Most Guest mappings have no aliases. Precompute that fact once per mapping
+				// generation so the common query path can return its source view without traversing
+				// the interval tree.
+				m_backing_alias_flags.clear();
+				const auto has_other_alias = [&](auto&& self, size_t node, size_t first, size_t last,
+				                                 const MapEntry& source) -> bool {
+					const auto source_end = source.backing_offset + source.size;
+					if (first >= m_backing_index.size() ||
+					    m_backing_index_max_end[node] <= source.backing_offset ||
+					    m_backing_index[first].entry.backing_offset >= source_end) {
+						return false;
+					}
+					if (last - first == 1) {
+						const auto& candidate = m_backing_index[first].entry;
+						return candidate.vaddr != source.vaddr &&
+						       candidate.backing_offset < source_end &&
+						       source.backing_offset < candidate.backing_offset + candidate.size;
+					}
+					const auto middle = first + (last - first) / 2;
+					return self(self, node * 2, first, middle, source) ||
+					       self(self, node * 2 + 1, middle, last, source);
+				};
+				for (const auto& indexed: m_backing_index) {
+					m_backing_alias_flags.emplace(
+					    indexed.entry.vaddr,
+					    has_other_alias(has_other_alias, 1, 0, m_backing_index_tree_base, indexed.entry));
+				}
 				m_backing_index_generation = snapshot_generation;
 			}
 			rebuild_lock.unlock();
@@ -604,6 +631,16 @@ public:
 			const auto source_end = std::min(end, source.vaddr + source.size);
 			const auto backing_start = source.backing_offset + current - source.vaddr;
 			const auto backing_end = backing_start + source_end - current;
+			const auto alias_flag = m_backing_alias_flags.find(source.vaddr);
+			if (alias_flag == m_backing_alias_flags.end()) {
+				ranges.clear();
+				return false;
+			}
+			if (!alias_flag->second) {
+				ranges.push_back({current, current, backing_start, backing_end - backing_start});
+				current = source_end;
+				continue;
+			}
 			auto append_aliases = [&](auto&& self, size_t node, size_t first,
 			                          size_t last) -> void {
 				if (first >= m_backing_index.size() ||
@@ -1344,6 +1381,7 @@ private:
 	mutable size_t m_backing_index_tree_base = 1;
 	mutable std::vector<BackingIndexEntry> m_backing_index;
 	mutable std::vector<uint64_t> m_backing_index_max_end;
+	mutable std::map<uint64_t, bool> m_backing_alias_flags;
 	mutable std::array<MapEntry, 4> m_map_hints {};
 	mutable size_t m_next_map_hint = 0;
 };
