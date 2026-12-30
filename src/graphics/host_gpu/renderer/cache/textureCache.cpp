@@ -5895,7 +5895,14 @@ uint64_t TextureCache::MaterializeOwnedBytes(GuestRange range, ImageId only, Ima
 		owner.ranges.ForEach([&](uint64_t begin, uint64_t end) { bytes += end - begin; });
 		// The cache buffer takes the ranges as a writable binding would: their CPU-dirty pages are
 		// uploaded first, then the tracker pages become GPU-owned.
-		auto& buffer = m_buffer_cache.PrepareImageBytes(owner.ranges, target);
+		BufferCache::BackingWriteSnapshot backing_snapshot;
+		auto* buffer = m_buffer_cache.PrepareImageBytes(owner.ranges, target, backing_snapshot);
+		if (buffer == nullptr) {
+			// A backing-map transaction was already in flight before the copy was recorded. Keep
+			// the image as owner; the caller can continue through its existing fallback path.
+			Profiler::CountFrameEvent(Profiler::FrameEvent::AliasBytesUnmaterialized);
+			continue;
+		}
 		// Scratch holding the tiled bytes at their offsets in `data`: the owned ranges first get
 		// the buffer's bytes (so bytes no texel covers, such as padding, keep their values), the
 		// image is tiled over them, and the owned ranges are copied back.
@@ -5903,7 +5910,7 @@ uint64_t TextureCache::MaterializeOwnedBytes(GuestRange range, ImageId only, Ima
 		std::vector<vk::BufferCopy> to_scratch;
 		std::vector<vk::BufferCopy> to_buffer;
 		owner.ranges.ForEach([&](uint64_t begin, uint64_t end) {
-			to_scratch.push_back({buffer.Offset(begin), scratch.offset + (begin - data.address),
+			to_scratch.push_back({buffer->Offset(begin), scratch.offset + (begin - data.address),
 			                      end - begin});
 			to_buffer.push_back({scratch.offset + (begin - data.address), buffer.Offset(begin),
 			                     end - begin});
@@ -5916,7 +5923,7 @@ uint64_t TextureCache::MaterializeOwnedBytes(GuestRange range, ImageId only, Ima
 			before[0].dstAccessMask       = vk::AccessFlagBits::eTransferRead;
 			before[0].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
 			before[0].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-			before[0].buffer              = buffer.Handle();
+			before[0].buffer              = buffer->Handle();
 			before[0].offset              = 0;
 			before[0].size                = VK_WHOLE_SIZE;
 			before[1]                     = before[0];
@@ -5972,7 +5979,7 @@ uint64_t TextureCache::MaterializeOwnedBytes(GuestRange range, ImageId only, Ima
 		}
 		const auto source_owner =
 		    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image, owner.id);
-		EXIT_IF(!m_buffer_cache.CommitImageBytes(buffer, owner.ranges, source_owner));
+		EXIT_IF(!m_buffer_cache.CommitImageBytes(*buffer, owner.ranges, source_owner, backing_snapshot));
 		// The buffer owns these bytes now; the image's native contents still equal them.
 		owner.ranges.ForEach([&](uint64_t begin, uint64_t end) {
 			(void)image.DisownBytes(begin, end - begin);
