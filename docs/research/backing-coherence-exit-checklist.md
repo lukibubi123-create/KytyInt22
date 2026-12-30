@@ -1,0 +1,104 @@
+# Backing-coherence exit checklist
+
+This is the current acceptance checklist for closing the experimental shared-backing
+coherence work before starting performance optimization. It supersedes older status
+snapshots in `alias-coherence.md` where those snapshots describe earlier implementations.
+Historical design notes remain useful, but they are not current completion evidence.
+
+## Current state
+
+The shared ownership registry, mapping-alias index, CPU-side handoff path, BDA
+reservation/settle path, and startup rollback switch are integrated. The registry has
+unit coverage for partial claim transitions, multi-owner handoff, and large disjoint
+claim sets. These changes have **not** yet been established as runtime-safe by a
+successful build plus end-to-end emulator tests.
+
+## Correctness blockers
+
+### 1. GPU-thread page faults during mapping contention — OPEN / BLOCKING
+
+- `HandleFault` does not wait on an odd mapping generation when running on the GPU
+  thread, because a mapping writer may be waiting for that same command lane.
+- The current path breaks out of central owner resolution and continues through the
+  VA-local fallback for mapped faults; an unmapped backing alias is rejected.
+- There is no general deferred-instruction replay mechanism in this path.
+- Required work: establish whether this interleaving is reachable with the current
+  mapping transaction and GPU-lane ordering. If reachable, add a real deferral/replay
+  protocol or redesign transaction admission so the writer cannot expose this state
+  to a faulting GPU command. Do not add a GPU-thread spin, yield loop, or blocking wait.
+- Acceptance: deterministic race test covering map/unmap writer admission, GPU fault,
+  command-lane progress, and correct bytes; no deadlock and no stale VA-local fallback.
+
+### 2. BDA writes through multiple aliases in one dispatch — OPEN / BLOCKING
+
+- Ambiguous candidates are prepared and protected before dispatch; the written-page
+  bitmap selects the actual Guest-VA producer at settle.
+- If one dispatch writes the same backing bytes through two different cached VA
+  representations, the second overlapping producer claim is rejected. The bitmap does
+  not provide store ordering, so choosing a winner would be unsafe.
+- Required work: either prove/encode a single-producer invariant for a dispatch, or
+  introduce a batch-wide producer/ordering model. Until then, the path must fail closed
+  before any ambiguous result can be silently accepted.
+- Acceptance: producer-level test for same-alias and cross-alias writes, partial pages,
+  and overlapping candidates; final backing bytes and owner metadata must agree.
+
+### 3. BDA store-log writes overlapping aliases — OPEN / BLOCKING
+
+- Store-log dwords that overlap a central owner, pending publication, mapping
+  transaction, or GPU-dirty alias are refused to avoid stale direct backing writes.
+- Those refused dwords are currently counted as dropped; they are not merged into the
+  cache-backed pending BDA producer.
+- Required work: preserve dword masks and ordering while routing conflicting stores
+  through a coherent producer, or prove that the store-log producer cannot target
+  cache-backed/aliased bytes and enforce that invariant.
+- Acceptance: tests for disjoint stores, partial dword masks, aliases, pending claims,
+  and exact byte results; no silent data loss.
+
+### 4. Mapping-snapshot contention in BDA preparation — OPEN / BLOCKING
+
+- BDA preparation currently treats an unavailable/unstable mapping snapshot as a
+  fail-closed fatal condition; it is not a resumable producer queue.
+- Required work: prove the GPU-thread call ordering makes this impossible, or add a
+  safe retry/abort contract that does not wait on the GPU thread for a mapping writer
+  that is waiting on the GPU lane.
+- Acceptance: deterministic mapping-change race test; no deadlock, stale snapshot,
+  orphaned reservation, or dispatch recorded without a valid ownership plan.
+
+### 5. Alias-index correctness and lifecycle — OPEN / VALIDATION
+
+- The lazy backing-offset segment tree and per-mapping alias flags need executable
+  tests for long intervals, nested/adjacent mappings, split/unmap/remap, failed unmap
+  rollback, and concurrent readers during generation changes.
+- Acceptance: compare indexed results against a simple exhaustive reference model
+  over randomized mapping sets and operation sequences.
+
+### 6. Ownership-registry invariants and lifecycle — OPEN / VALIDATION
+
+- Keep tests for disjoint fragments, exact partial publication, cancellation,
+  transfer, resource retirement, slot-generation reuse, and stale completion.
+- Add randomized/model-based operation sequences that assert: live entries are
+  globally disjoint, every fragment preserves its Guest-VA correspondence, and
+  failed transitions do not mutate generation or state.
+- The vector-backed write path remains linear (rebuild/sort and owner-wide scans).
+  This is a performance limitation, not a reason to weaken the correctness gate.
+
+## Validation gate
+
+- [ ] The U59 workflow completes successfully on `research/memory-residency`.
+- [ ] The emulator and `backing_ownership_tests` compile on the supported Windows toolchain.
+- [ ] All non-GPU CTest targets in the workflow pass.
+- [ ] Alias-index model tests pass.
+- [ ] BDA producer/store-log tests pass.
+- [ ] GPU-thread/mapping-contention race is either proven unreachable with a test or
+      handled by an explicit safe protocol.
+- [ ] End-to-end emulator run exercises CPU alias read/write, buffer/image GPU writes,
+      BDA writes, map/unmap/remap, and resource destruction/reuse.
+- [ ] A/B rollback run with `KYTY_BACKING_COHERENCE=0` confirms the diagnostic fallback
+      remains usable; it is not considered a correctness fallback for aliasing workloads.
+
+## Optimization gate
+
+Do not replace the registry vector, add lock-free mutation, or tune fault-path costs
+until all correctness blockers above are closed and the validation gate is green.
+After that, measure scaling and frame-level impact with reproducible workloads; do not
+treat synthetic microbenchmark timings as emulator performance claims.
