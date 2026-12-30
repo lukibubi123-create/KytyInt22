@@ -1268,8 +1268,12 @@ uint64_t GuestBackingMapGeneration() noexcept {
 }
 
 void NotifyGuestBackingMapChanged() noexcept {
-	// MappingTransaction calls this only after publishing an even generation. The renderer
-	// queues an asynchronous GPU-thread refresh; the mapping writer must never wait for that lane.
+	// MappingTransaction calls this only after publishing an even generation. Retire cached
+	// clean verdicts before readers can observe the new alias membership; the backing-map
+	// generation protects alias snapshots, but the renderer's clean-verdict table has its own
+	// coherence generation.
+	Coherence::Append(Coherence::Universe, Coherence::Source::MapMemory);
+	// Queue an asynchronous GPU-thread refresh; the mapping writer must never wait for that lane.
 	if (g_gpu_resources != nullptr) {
 		g_gpu_resources->QueueBackingAliasRefresh();
 	}
