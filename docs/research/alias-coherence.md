@@ -209,11 +209,19 @@ snapshot when a strict clean read falls back to GPU synchronization:
   other alias view returned by the backing query.
 - It completes side readbacks and waits for pending backing publications for
   each view without holding the mapping/cache/tracker locks.
-- It checks image ownership through every view. A GPU-modified image alias is
-  still a fail-closed result: the existing helper does not yet have a safe
-  generic image-to-backing readback operation.
+- It checks image and buffer ownership through every view. Buffer and image
+  owners appearing in the same snapshot are treated as ambiguous until their
+  cross-kind write order is represented centrally.
 - For buffer ownership, it can read back a unique dirty alias through that
   alias's existing VA-indexed BufferCache entry.
+- For image ownership, TextureCache now exposes a GPU-thread readback bridge:
+  it schedules the existing full-image download only when exactly one live,
+  non-depth image owner is found across all views, the image is safe and fully
+  downloadable, and the complete image VA range is covered by the snapshot.
+  The caller waits for the image's backing publication, then retires its GPU
+  ownership and invalidates clean-image proofs. Multiple image owners, partial
+  coverage, unsafe/nonresident images, and missing publication tokens remain
+  fail-closed. This deliberately does not choose between image aliases.
 - If the source VA and another alias are both dirty, or two distinct aliases
   claim overlapping dirty backing intervals, it refuses to choose a winner.
   It never resolves conflicting owners by iteration order.
