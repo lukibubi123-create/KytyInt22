@@ -1106,6 +1106,49 @@ void TestBackingOwnershipIntervals() {
 	                ownership.ReleaseResource(cancelled_owner),
 	      "unsubmitted backing reservation could not be cancelled and retired");
 
+	const Ownership::Owner transfer_source {Ownership::ResourceKind::Image, 49, 1};
+	const Ownership::Owner transfer_target {Ownership::ResourceKind::Buffer, 50, 1};
+	const std::array transfer_source_range {
+	    Ownership::ClaimRange {{0xa000, 0x100}, 0x540000}};
+	uint64_t transfer_source_claim = 0;
+	Check(test, ownership.Claim(transfer_source, transfer_source_range, 77,
+	                            transfer_source_claim),
+	      "GPU-to-GPU transfer source claim could not be established");
+	const std::array transfer_range {
+	    Ownership::ClaimRange {{0xa040, 0x20}, 0x540040}};
+	uint64_t transfer_target_claim = 0;
+	Check(test, ownership.TransferOwnership(transfer_source, transfer_target, transfer_range, 78,
+	                                        transfer_target_claim) &&
+	                transfer_target_claim != 0,
+	      "GPU-to-GPU ownership transfer failed");
+	Check(test, ownership.Query({0xa000, 0x100}, snapshot, generation) &&
+	                snapshot.size() == 3 &&
+	                snapshot[0].owner.SameResource(transfer_source) &&
+	                snapshot[0].range.offset == 0xa000 && snapshot[0].range.size == 0x40 &&
+	                snapshot[1].owner.SameResource(transfer_target) &&
+	                snapshot[1].range.offset == 0xa040 && snapshot[1].range.size == 0x20 &&
+	                snapshot[1].guest_address == 0x540040 &&
+	                snapshot[2].owner.SameResource(transfer_source) &&
+	                snapshot[2].range.offset == 0xa060 && snapshot[2].range.size == 0xa0,
+	      "partial GPU-to-GPU transfer did not preserve source fragments and destination mapping");
+	const std::array transfer_conflict {
+	    Ownership::ClaimRange {{0xa048, 0x8}, 0x540048}};
+	uint64_t rejected_transfer = 0;
+	Check(test, !ownership.TransferOwnership(transfer_source, transfer_target, transfer_conflict,
+	                                         79, rejected_transfer) &&
+	                rejected_transfer == 0,
+	      "transfer accepted a destination range already owned by another resource");
+	const std::array finish_transfer_source {
+	    Ownership::Interval {0xa000, 0x40}, Ownership::Interval {0xa060, 0xa0}};
+	Check(test, ownership.BeginPublication(transfer_source, transfer_source_claim, 80) &&
+	                ownership.CompletePublication(transfer_source, transfer_source_claim) &&
+	                ownership.BeginPublication(transfer_target, transfer_target_claim, 81) &&
+	                ownership.CompletePublication(transfer_target, transfer_target_claim) &&
+	                ownership.ReleaseResource(transfer_source) &&
+	                ownership.ReleaseResource(transfer_target),
+	      "transferred GPU owners could not be independently published and retired");
+	(void)finish_transfer_source;
+
 	uint64_t retired_claim = 0;
 	const auto before_retired_claim = ownership.Generation();
 	Check(test, !ownership.Claim(partial_owner, partial_owner_range, 64, retired_claim) &&
