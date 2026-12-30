@@ -83,8 +83,12 @@ automatically a coherent Guest alias.
   the allocation using the actual selected memory type. This is diagnostic-only; it
   does not alter placement or fallback behavior.
 - The existing report still aggregates the resource totals into device-local versus
-  non-device-local buckets. Per-memory-type/heap attribution at individual resource
-  creation remains a follow-up instrumentation task.
+  non-device-local buckets. The current implementation now additionally tracks live
+  ordinary VMA-backed images and buffers by their actual Vulkan memory type, broken
+  down by resource kind. The report can therefore distinguish, for example, Guest
+  buffers placed in a host-visible device-local type from images placed in a separate
+  device-local type. Sparse allocations remain in the aggregate image totals but are
+  not yet attributed to a memory type individually.
 
 ### Residency and pressure
 
