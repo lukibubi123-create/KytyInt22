@@ -694,7 +694,7 @@ intact when those checks are added.
 
 ### Runtime rollback switch
 
-The current implementation exposes `KYTY_BACKING_COHERENCE` (live switch, default
+The current implementation exposes `KYTY_BACKING_COHERENCE` (startup-only, default
 on). Setting it to `0` disables the shared-backing registry handoffs, alias watcher
 refresh, alias-aware read resolution, image-to-buffer ownership transfer, BDA batch
 claims and store-log registry conflict checks. The existing VA-local tracking and
@@ -703,4 +703,5 @@ fallback for aliasing workloads: with it disabled, cross-VA coherence is intenti
 not provided.
 
 The switch is separate from `KYTY_BDA_WRITES`, which controls the BDA write tracking
-mechanism itself. No emulator build or runtime A/B test has yet validated this switch.
+mechanism itself. It is startup-only because changing ownership mode while claims are live
+would strand them. No emulator build or runtime A/B test has yet validated this switch.
