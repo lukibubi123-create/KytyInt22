@@ -31,6 +31,17 @@ public:
 	~GuestGpu();
 	KYTY_CLASS_NO_COPY(GuestGpu);
 
+	// Holds command admission closed while Guest backing mappings are changed. Existing GPU
+	// work is drained before the caller starts its mapping transaction; service commands remain
+	// available so GPU-thread maintenance/readback work can still complete.
+	class MappingGuard {
+	public:
+		explicit MappingGuard(GuestGpu& gpu);
+		KYTY_CLASS_NO_COPY(MappingGuard);
+	private:
+		std::unique_lock<std::recursive_mutex> m_lock;
+	};
+
 	void               Shutdown();
 	[[nodiscard]] bool IsStopping();
 	void               SendCommand(Common::UniqueFunction<void>&& command);
@@ -145,6 +156,9 @@ private:
 	CommandProcessor& GetProcessor(uint32_t queue_id);
 
 	RenderContext&                                 m_renderer;
+	// Lock order: mapping admission -> submission -> queue. Service commands deliberately do
+	// not take this gate; they are needed to finish work while a mapping transaction is draining.
+	std::recursive_mutex                           m_mapping_admission_mutex;
 	Common::Mutex                                  m_submission_mutex;
 	Common::Mutex                                  m_queue_mutex;
 	std::mutex                                     m_shutdown_mutex;
