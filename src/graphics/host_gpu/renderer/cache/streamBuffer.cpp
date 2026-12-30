@@ -306,7 +306,7 @@ Buffer::Buffer(GraphicContext& graphics, CommandScheduler& scheduler, MemoryUsag
 		m_vram_memory_type = allocation_result.memoryType;
 		m_vram_device_local = (properties & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0;
 		VramStats::Note(kind, m_vram_device_local, static_cast<int64_t>(m_vram_bytes));
-		VramStats::NoteMemoryType(m_vram_memory_type, static_cast<int64_t>(m_vram_bytes));
+		VramStats::NoteMemoryType(kind, m_vram_memory_type, static_cast<int64_t>(m_vram_bytes));
 		VramStats::RegisterBuffer(this, {m_vram_bytes, cpu_address, static_cast<uint8_t>(usage),
 		                                 m_vram_device_local, host_cached});
 	}
@@ -316,7 +316,8 @@ Buffer::~Buffer() {
 	if (m_vram_bytes != 0) {
 		VramStats::Note(static_cast<VramStats::Kind>(m_vram_kind), m_vram_device_local,
 		                -static_cast<int64_t>(m_vram_bytes));
-		VramStats::NoteMemoryType(m_vram_memory_type, -static_cast<int64_t>(m_vram_bytes));
+		VramStats::NoteMemoryType(static_cast<VramStats::Kind>(m_vram_kind), m_vram_memory_type,
+		                          -static_cast<int64_t>(m_vram_bytes));
 		VramStats::UnregisterBuffer(this);
 	}
 	if (m_buffer != nullptr) {
