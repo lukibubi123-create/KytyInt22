@@ -6795,6 +6795,10 @@ void BufferCache::PrepareBdaWrites() {
 		}
 	}
 
+	if (!BackingCoherenceEnabled()) {
+		return;
+	}
+
 	// Reserve cache-backed BDA destinations not already covered by writable descriptors.
 	// Protect every alias while the batch is pending: CPU faults are serialized onto this GPU
 	// command lane and are serviced only after SettleBdaWrites activates/cancels the reservation.
