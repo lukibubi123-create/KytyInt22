@@ -7331,23 +7331,62 @@ uint32_t BufferCache::ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> s
 			uint64_t map_generation = 0;
 			(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
 			    start, bytes, &backing, &map_generation);
-			if (map_generation == 0) {
-				has_backing_owner = true; // Mapping transaction: fail closed for direct backing writes.
+			if (map_generation == 0 || (map_generation & 1u) != 0) {
+				has_backing_owner = true; // Mapping transaction: no direct write against an unstable map.
 			} else {
 				for (const auto& interval: backing) {
 					std::vector<BackingOwnership::Entry> owners;
 					uint64_t ownership_generation = 0;
 					if (!m_backing_ownership.Query({interval.offset, interval.size}, owners,
-					                               ownership_generation) ||
-					    !owners.empty()) {
+					                               ownership_generation)) {
 						has_backing_owner = true;
 						break;
 					}
+					has_backing_owner |= !owners.empty();
+				}
+				if (has_backing_owner) {
+					// Store-log writes are real guest writes, not disposable diagnostics. Publish
+					// every older cache owner first, then invalidate every VA view so the logged
+					// bytes become the common backing value seen by subsequent GPU users.
+					bool busy = false;
+					if (!ResolveBackingForRead(start, bytes, nullptr, &busy)) {
+						refused.Add(start, bytes);
+						return;
+					}
+					CompleteSideReadbacks(start, bytes);
+					if (const auto tick = PendingBackingPublicationTick(start, bytes)) {
+						m_scheduler.Wait(*tick);
+						m_scheduler.WaitPriorityOperations(*tick);
+					}
+					InvalidateMemory(start, bytes);
+					m_texture_cache.InvalidateMemory(start, bytes);
+					std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+					uint64_t alias_generation = 0;
+					(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+					    start, bytes, &aliases, &alias_generation);
+					if (alias_generation == 0 ||
+					    alias_generation != Libs::LibKernel::Memory::GuestBackingMapGeneration()) {
+						refused.Add(start, bytes);
+						return;
+					}
+				for (const auto& alias: aliases) {
+						if (alias.alias_vaddr == start) {
+							continue;
+						}
+					InvalidateMemory(alias.alias_vaddr, alias.size);
+					m_texture_cache.InvalidateMemory(alias.alias_vaddr, alias.size);
+				}
+				if (!MarkBackingAliasesCpuModified(start, bytes)) {
+					refused.Add(start, bytes);
+					return;
 				}
 			}
+			if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation) {
+				refused.Add(start, bytes);
+				return;
+			}
 		}
-		if (has_backing_owner || HasGpuDirtyBytes(start, bytes) ||
-		    HasPendingBackingPublication(start, bytes) ||
+		if (HasGpuDirtyBytes(start, bytes) || HasPendingBackingPublication(start, bytes) ||
 		    m_texture_cache.IsRegionGpuModified(start, bytes)) {
 			refused.Add(start, bytes);
 			return;
