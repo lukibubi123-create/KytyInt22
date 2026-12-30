@@ -242,6 +242,14 @@ static void TraceCpLabel(const char* kind, const void* dst, uint64_t value, uint
 	}
 }
 
+GuestGpu::MappingGuard::MappingGuard(GuestGpu& gpu): m_lock(gpu.m_mapping_admission_mutex) {
+	// A mapping initiated by the CP itself is already serialized with every other CP command.
+	// Waiting for idle from that thread would wait for the current command to finish itself.
+	if (!GuestGpu::IsGpuThread()) {
+		gpu.WaitForIdle();
+	}
+}
+
 GuestGpu::GuestGpu(RenderContext& renderer): m_renderer(renderer) {
 	EXIT_NOT_IMPLEMENTED(!Common::Thread::IsMainThread());
 	GraphicsInitJmpTables();
@@ -586,6 +594,7 @@ bool GuestGpu::CpVisibleLabelValue(uint64_t address, uint32_t size, void* value)
 
 void GuestGpu::Submit(std::span<const uint32_t> draw_commands,
                       std::span<const uint32_t> constant_commands) {
+	std::lock_guard admission_lock(m_mapping_admission_mutex);
 	if (draw_commands.empty()) {
 		return;
 	}
@@ -601,6 +610,7 @@ void GuestGpu::Submit(std::span<const uint32_t> draw_commands,
 }
 
 void GuestGpu::SubmitCompute(uint32_t queue, std::span<const uint32_t> commands) {
+	std::lock_guard admission_lock(m_mapping_admission_mutex);
 	EXIT_IF(commands.empty());
 	GpuMutexLock lock(m_submission_mutex);
 
@@ -615,6 +625,7 @@ void GuestGpu::SubmitCompute(uint32_t queue, std::span<const uint32_t> commands)
 }
 
 void GuestGpu::SubmitFlipPreparation(uint64_t request_id) {
+	std::lock_guard admission_lock(m_mapping_admission_mutex);
 	GpuMutexLock lock(m_submission_mutex);
 	Submission   submission;
 	submission.type            = SubmissionType::FlipPreparation;
@@ -644,6 +655,7 @@ static bool DoneBounded() {
 }
 
 void GuestGpu::Done() {
+	std::lock_guard admission_lock(m_mapping_admission_mutex);
 	if (!DoneBounded()) {
 		GpuMutexLock lock(m_submission_mutex);
 		if (!IsGpuThread()) {
