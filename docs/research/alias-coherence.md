@@ -744,15 +744,17 @@ It is rebuilt under the shared mapping lock and tagged with the committed mappin
 generation. Entries are sorted by backing offset and indexed by an augmented
 segment tree of maximum interval ends. An alias query prunes subtrees that cannot
 overlap and visits only candidate intervals, even when an early long mapping overlaps
-many later but expired intervals. The index is invalidated implicitly by the generation
-change; mapping transactions remain the source of truth.
+many later but expired intervals. Concurrent readers share the immutable index lock;
+only the first reader after a mapping change takes the rebuild lock. The index is
+invalidated implicitly by the generation change; mapping transactions remain the
+source of truth.
 
 The ownership registry still stores disjoint, offset-sorted fragments in its vector,
 but hot range queries and claim-conflict probes now use strict upper-bound searches
 instead of scanning all fragments. Handoff conflict discovery similarly probes only
 overlapping intervals, deduplicates exact owner-generation/claim-ID keys, and
 collects each complete claim once. Partial publication validation and splitting are
-also limited to intersecting fragments.
+also limited to intersecting fragments, including ownership-transfer validation and splitting.
 
 These are structural complexity improvements, not measured FPS claims. The mapping
 index is exercised by the existing alias-query test across map, unmap, and remap
