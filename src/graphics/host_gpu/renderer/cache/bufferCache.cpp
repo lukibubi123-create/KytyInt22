@@ -1317,7 +1317,7 @@ void BufferCache::TouchBuffer(const Buffer& buffer) {
 }
 
 bool BufferCache::RetireBackingOwner(const BackingOwnership::Owner& owner) {
-	for (uint32_t attempt = 0; attempt < 4096; ++attempt) {
+	for (;;) {
 		std::vector<BackingOwnership::Entry> snapshot;
 		uint64_t generation = 0;
 		if (!m_backing_ownership.QueryOwner(owner, snapshot, generation)) {
@@ -1337,11 +1337,16 @@ bool BufferCache::RetireBackingOwner(const BackingOwnership::Owner& owner) {
 		if (claim.empty() || !ResolveBackingOwner(owner, claim_id, tick, claim)) {
 			return false;
 		}
-		// Resolution changes the registry generation. Re-snapshot rather than trusting this
-		// potentially stale owner list; ReleaseResource closes the final producer race atomically.
-		(void)generation;
+		std::vector<BackingOwnership::Entry> remaining;
+		uint64_t next_generation = 0;
+		if (!m_backing_ownership.QueryOwner(owner, remaining, next_generation) ||
+		    next_generation == generation ||
+		    std::any_of(remaining.begin(), remaining.end(), [&](const auto& entry) {
+			    return entry.claim_id == claim_id;
+		    })) {
+			return false; // Do not spin forever if a resolver failed to retire its exact claim.
+		}
 	}
-	return false;
 }
 
 bool BufferCache::ResolveBackingForRead(uint64_t vaddr, uint64_t size, bool* resolved_owner) {
