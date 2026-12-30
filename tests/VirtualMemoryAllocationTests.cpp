@@ -87,6 +87,18 @@ namespace {
 
 using Libs::LibKernel::Memory::VirtualQueryInfo;
 
+uint64_t g_alias_query_during_map_vaddr = 0;
+bool g_alias_query_during_map_result = true;
+uint64_t g_alias_query_during_map_generation = UINT64_MAX;
+
+void QueryAliasesDuringBackingMap() {
+	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> ranges;
+	g_alias_query_during_map_generation = UINT64_MAX;
+	g_alias_query_during_map_result = Libs::LibKernel::Memory::QueryGuestBackingAliases(
+	    g_alias_query_during_map_vaddr, SceKernelPageSize, &ranges,
+	    &g_alias_query_during_map_generation);
+}
+
 // Prospero ABI?
 constexpr uint64_t SceKernelPageSize             = 0x4000;
 constexpr uint64_t SceKernelTotalPhysicalSize    = 13824ull * 1024ull * 1024ull;
@@ -759,11 +771,21 @@ void TestGuestBackingAliasQuery() {
 	                                                SceKernelProtCpuRw, SceKernelMapFixed,
 	                                                physical, SceKernelPageSize, "alias_source"),
 	        "KernelMapNamedDirectMemory(source)");
+#if KYTY_PLATFORM == KYTY_PLATFORM_LINUX
+	g_alias_query_during_map_vaddr = base + SceKernelPageSize;
+	g_alias_query_during_map_result = true;
+	g_alias_query_during_map_generation = UINT64_MAX;
+	Memory::TestBeforeNextBackingMap(QueryAliasesDuringBackingMap);
+#endif
 	CheckOk(test, Memory::KernelMapNamedDirectMemory(&alias, SceKernelPageSize * 2,
 	                                                SceKernelProtCpuRw, SceKernelMapFixed,
 	                                                physical + SceKernelPageSize, SceKernelPageSize,
 	                                                "alias_partial"),
 	        "KernelMapNamedDirectMemory(alias)");
+#if KYTY_PLATFORM == KYTY_PLATFORM_LINUX
+	Check(test, !g_alias_query_during_map_result && g_alias_query_during_map_generation == 0,
+	      "an alias query observed a partially published mapping transaction");
+#endif
 	std::vector<Memory::GuestBackingAliasRange> ranges;
 	uint64_t generation = 0;
 	Check(test, Memory::QueryGuestBackingAliases(base, SceKernelPageSize * 2, &ranges, &generation) &&
