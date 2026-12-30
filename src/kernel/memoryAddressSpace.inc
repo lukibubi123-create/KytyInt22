@@ -502,7 +502,7 @@ public:
 		generation = 0;
 		if (!IsAvailable() || size == 0 || UINT64_MAX - vaddr < size) return false;
 		std::shared_lock lock(m_mutex);
-		generation = s_backing_map_generation.load(std::memory_order_acquire);
+		generation = BackingMapGeneration();
 		const auto end = vaddr + size;
 		auto current = vaddr;
 		while (current < end) {
