@@ -752,9 +752,9 @@ private:
 		std::vector<PendingBdaAlias> aliases;
 	};
 	std::vector<PendingBdaClaim> m_pending_bda_claims;
-	// Ambiguous alias candidates are drained before dispatch and claimed against the actual
-	// written Guest VA after the bitmap identifies the producer.
-	std::vector<std::pair<BufferId, GuestRange>> m_pending_bda_unclaimed;
+	// Ambiguous alias candidates are drained and alias-protected before dispatch, then
+	// claimed against the actual written Guest VA after the bitmap identifies the producer.
+	// These entries have claim_id == 0 until their written intervals are promoted at settle.
 	// KYTY_BDA_PAGETABLE_SPARSE (GraphicContext::sparse_residency_buffer_enabled): the BDA page
 	// table is a sparse residency buffer. Its blocks get zeroed memory, bound before any entry in
 	// them is written (EnsureBdaTableResident, before ChangeRegister's write); an unbound block
