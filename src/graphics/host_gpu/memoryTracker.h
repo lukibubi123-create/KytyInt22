@@ -67,6 +67,9 @@ public:
 	[[nodiscard]] bool IsRangeGpuOwned(uint64_t vaddr, uint64_t size);
 	void               MarkRegionAsCpuModified(uint64_t vaddr, uint64_t size);
 	void               MarkRegionAsGpuModified(uint64_t vaddr, uint64_t size);
+	// The shared backing bytes have already been uploaded to the new GPU owner. Retire CPU-dirty
+	// tracking for every alias without copying the same bytes again, then mark those views GPU-dirty.
+	void               MarkRegionAsGpuModifiedAfterBackingUpload(uint64_t vaddr, uint64_t size);
 	void               UnmarkRegionAsGpuModified(uint64_t vaddr, uint64_t size);
 	void               UntrackMemory(uint64_t vaddr, uint64_t size);
 	// Side readbacks: mark the GPU-dirty pages of a range whose dirty bytes a side copy now
