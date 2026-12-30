@@ -4977,29 +4977,6 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 		return true;
 	}
 
-	const auto owner = BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image, id);
-	bool handed_off = false;
-	if (!m_backing_ownership.ClaimWithHandoff(
-	        owner, backing_ranges, m_scheduler.CurrentTick(), claim_id,
-	        [this, &handed_off](const BackingOwnership::Owner& previous, uint64_t previous_claim,
-	                            uint64_t tick, std::span<const BackingOwnership::Entry> entries) {
-		        handed_off = true;
-		        if (previous.kind == BackingOwnership::ResourceKind::Buffer) {
-			        return m_buffer_cache.ResolveBackingOwner(previous, previous_claim, tick, entries, true);
-		        }
-		        return ResolveImageBackingOwnerLocked(previous, previous_claim, tick, entries);
-	        }, 8, BackingOwnership::State::Reserved)) {
-		return false;
-	}
-	const auto cancel_reservation = [&] {
-		EXIT_IF(!m_backing_ownership.CancelClaim(owner, claim_id));
-		claim_id = 0;
-	};
-	if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation) {
-		cancel_reservation();
-		return true;
-	}
-
 	std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> alias_views;
 	bool alias_cpu_dirty = false;
 	for (const auto& range: backing_ranges) {
@@ -5008,7 +4985,6 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 		(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
 		    range.guest_address, range.range.size, &aliases, &generation);
 		if (generation == 0 || generation != map_generation || aliases.empty()) {
-			cancel_reservation();
 			return true;
 		}
 		for (const auto& alias: aliases) {
@@ -5024,6 +5000,110 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 			}
 		}
 	}
+	const auto owner = BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image, id);
+	bool handed_off = false;
+	if (!m_backing_ownership.ClaimWithHandoff(
+	        owner, backing_ranges, m_scheduler.CurrentTick(), claim_id,
+	        [this, &handed_off](const BackingOwnership::Owner& previous, uint64_t previous_claim,
+	                            uint64_t tick, std::span<const BackingOwnership::Entry> entries) {
+		        handed_off = true;
+		        if (previous.kind == BackingOwnership::ResourceKind::Buffer) {
+			        return m_buffer_cache.ResolveBackingOwner(previous, previous_claim, tick, entries,
+			                                                  true);
+		        }
+		        return ResolveImageBackingOwnerLocked(previous, previous_claim, tick, entries);
+	        }, 8, BackingOwnership::State::Reserved)) {
+		return false;
+	}
+	const auto cancel_reservation = [&] {
+		EXIT_IF(!m_backing_ownership.CancelClaim(owner, claim_id));
+		claim_id = 0;
+	};
+	const auto current_generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+	if (current_generation == 0) {
+		cancel_reservation();
+		if (handed_off) {
+			std::vector<GuestRange> invalidation_ranges;
+			for (const auto& alias: alias_views) {
+				invalidation_ranges.emplace_back(alias.alias_vaddr, alias.size);
+			}
+			InvalidateBackingAliasesLocked(invalidation_ranges);
+		}
+		return true;
+	}
+	if ((current_generation & 1u) == 0 && current_generation != map_generation) {
+		// A completed unrelated mapping transaction may advance the global generation while
+		// preserving these exact backing intervals. Revalidate and refresh the alias snapshot.
+		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> refreshed_aliases;
+		for (const auto& range: backing_ranges) {
+			std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+			uint64_t generation = 0;
+			(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+			    range.guest_address, range.range.size, &intervals, &generation);
+			uint64_t covered = 0;
+			if (generation != current_generation) {
+				cancel_reservation();
+				return true;
+			}
+			for (const auto& interval: intervals) {
+				if (interval.source_vaddr != range.guest_address + covered ||
+				    interval.offset != range.range.offset + covered) {
+					cancel_reservation();
+					return true;
+				}
+				covered += interval.size;
+			}
+			if (covered != range.range.size) {
+				cancel_reservation();
+				return true;
+			}
+			std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+			uint64_t alias_generation = 0;
+			(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+			    range.guest_address, range.range.size, &aliases, &alias_generation);
+			if (alias_generation != current_generation || aliases.empty()) {
+				cancel_reservation();
+				return true;
+			}
+			for (const auto& alias: aliases) {
+				const bool seen = std::any_of(refreshed_aliases.begin(), refreshed_aliases.end(),
+				                              [&](const auto& old) {
+					                              return old.alias_vaddr == alias.alias_vaddr &&
+					                                     old.backing_offset == alias.backing_offset &&
+					                                     old.size == alias.size;
+				                              });
+				if (!seen) {
+					refreshed_aliases.push_back(alias);
+				}
+			}
+		}
+		if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != current_generation) {
+			cancel_reservation();
+			return true;
+		}
+		alias_views = std::move(refreshed_aliases);
+	}
+	if (handed_off) {
+		std::vector<GuestRange> invalidation_ranges;
+		invalidation_ranges.reserve(alias_views.size());
+		for (const auto& alias: alias_views) {
+			invalidation_ranges.emplace_back(alias.alias_vaddr, alias.size);
+		}
+		// BufferCache skips its TextureCache callback while this lock is held. Mark every image
+		// alias CPU-dirty now; the locked helper does not unprotect pages.
+		InvalidateBackingAliasesLocked(invalidation_ranges);
+	}
+	if (handed_off || alias_cpu_dirty) {
+		// A prior buffer/image owner or a CPU write through another VA changed the backing after
+		// this image's first refresh. Re-read it before the image becomes the new GPU owner.
+		RefreshImage(id, RefreshIntent::Write);
+	}
+	for (const auto& alias: alias_views) {
+		m_buffer_cache.m_memory_tracker.MarkRegionAsGpuModified(alias.alias_vaddr, alias.size);
+	}
+	return true;
+}
+
 	if (handed_off) {
 		std::vector<GuestRange> invalidation_ranges;
 		invalidation_ranges.reserve(alias_views.size());
