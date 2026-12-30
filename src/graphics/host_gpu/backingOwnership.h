@@ -96,10 +96,14 @@ public:
 		if (IsRetiredLocked(owner)) {
 			return false;
 		}
-		for (const auto& current: m_entries) {
-			for (const auto& range: normalized) {
-				if (Overlaps(current.range, range.range) &&
-				    (!current.owner.SameResource(owner) || current.state != State::GpuOwned)) {
+		// SortAndMerge keeps live entries disjoint and ordered by backing offset. Probe
+		// only the entries intersecting each normalized range instead of rescanning the registry.
+		for (const auto& range: normalized) {
+			auto current = std::lower_bound(
+			    m_entries.begin(), m_entries.end(), range.range.offset,
+			    [](const Entry& entry, uint64_t offset) { return entry.range.End() <= offset; });
+			for (; current != m_entries.end() && current->range.offset < range.range.End(); ++current) {
+				if (!current->owner.SameResource(owner) || current->state != State::GpuOwned) {
 					// Even the same resource cannot start a newer overlapping write while an
 					// older publication is in flight: its worker could otherwise publish stale bytes.
 					return false;
@@ -564,14 +568,18 @@ public:
 			return false;
 		}
 		std::scoped_lock lock {m_mutex};
-		for (const auto& entry: m_entries) {
-			if (!Overlaps(entry.range, range)) {
-				continue;
-			}
-			auto clipped = entry;
-			const auto begin = std::max(entry.range.offset, range.offset);
-			const auto end   = std::min(entry.range.End(), range.End());
-			clipped.guest_address += begin - entry.range.offset;
+		// Entries are globally disjoint and sorted, so a point/range lookup is logarithmic
+		// plus the number of fragments actually returned.
+		auto entry = std::lower_bound(
+		    m_entries.begin(), m_entries.end(), range.offset,
+		    [](const Entry& candidate, uint64_t offset) {
+			    return candidate.range.End() <= offset;
+		    });
+		for (; entry != m_entries.end() && entry->range.offset < range.End(); ++entry) {
+			auto clipped = *entry;
+			const auto begin = std::max(entry->range.offset, range.offset);
+			const auto end   = std::min(entry->range.End(), range.End());
+			clipped.guest_address += begin - entry->range.offset;
 			clipped.range = {begin, end - begin};
 			result.push_back(clipped);
 		}
