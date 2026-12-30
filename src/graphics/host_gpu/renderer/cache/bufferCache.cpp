@@ -6721,9 +6721,21 @@ void BufferCache::PrepareBdaWrites() {
 			}
 		});
 	}
+	if (!overlaps.empty()) {
+		Profiler::CountFrameEvent(Profiler::FrameEvent::BdaAliasedImages, overlaps.size());
+		if (ImageWritebackOnGpuWriteEnabled()) {
+			for (const auto& [id, range]: overlaps) {
+				if (!IsBufferInvalid(id) &&
+				    m_slot_buffers[id].IsInBounds(range.address, range.size)) {
+					PreserveImagesForGpuWrite(id, range.address, range.size);
+				}
+			}
+		}
+	}
+
 	// Reserve cache-backed BDA destinations not already covered by writable descriptors.
-	// These reservations force previous buffer/image owners to publish first, but deliberately
-	// defer alias tracker protection until the written-page bitmap identifies actual writes.
+	// Protect every alias while the batch is pending: CPU faults are serialized onto this GPU
+	// command lane and are serviced only after SettleBdaWrites activates/cancels the reservation.
 	EXIT_IF(!m_pending_bda_claims.empty());
 	m_pending_bda_claims.clear();
 	for (const auto& [address, id]: m_buffers) {
@@ -6770,22 +6782,67 @@ void BufferCache::PrepareBdaWrites() {
 			EXIT_IF(!ClaimBackingWrite(id, std::span<const GuestRange>(&candidate, 1),
 			                           pending.claim_id, &pending.ranges, false));
 			if (pending.claim_id != 0 && !pending.ranges.empty()) {
+				bool aliases_valid = true;
+				uint64_t alias_map_generation = 0;
+				for (const auto& claim: pending.ranges) {
+					std::vector<Libs::LibKernel::Memory::GuestBackingInterval> current;
+					uint64_t generation = 0;
+					(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+					    claim.guest_address, claim.range.size, &current, &generation);
+					uint64_t covered = 0;
+					if (generation == 0 ||
+					    (alias_map_generation != 0 && generation != alias_map_generation)) {
+						aliases_valid = false;
+						break;
+					}
+					alias_map_generation = generation;
+					for (const auto& interval: current) {
+						if (interval.source_vaddr != claim.guest_address + covered ||
+						    interval.offset != claim.range.offset + covered) {
+							aliases_valid = false;
+							break;
+						}
+						covered += interval.size;
+					}
+					if (!aliases_valid || covered != claim.range.size) {
+						aliases_valid = false;
+						break;
+					}
+					std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+					uint64_t alias_generation = 0;
+					(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+					    claim.guest_address, claim.range.size, &aliases, &alias_generation);
+					if (alias_generation != generation || aliases.empty()) {
+						aliases_valid = false;
+						break;
+					}
+					for (const auto& alias: aliases) {
+						const bool seen = std::any_of(
+						    pending.aliases.begin(), pending.aliases.end(),
+						    [&](const PendingBdaAlias& old) {
+							    return old.range.address == alias.alias_vaddr &&
+							           old.range.size == alias.size &&
+							           old.backing_offset == alias.backing_offset;
+						    });
+						if (!seen) {
+							pending.aliases.push_back(
+							    {GuestRange {alias.alias_vaddr, alias.size}, alias.backing_offset});
+						}
+					}
+				}
+				if (!aliases_valid ||
+				    Libs::LibKernel::Memory::GuestBackingMapGeneration() != alias_map_generation) {
+					const auto owner =
+					    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, id);
+					EXIT_IF(!m_backing_ownership.CancelClaim(owner, pending.claim_id));
+					continue;
+				}
+				for (const auto& alias: pending.aliases) {
+					m_memory_tracker.MarkRegionAsGpuModified(alias.range.address, alias.range.size);
+				}
 				m_pending_bda_claims.push_back(std::move(pending));
 			}
 		});
-	}
-	if (overlaps.empty()) {
-		return;
-	}
-	Profiler::CountFrameEvent(Profiler::FrameEvent::BdaAliasedImages, overlaps.size());
-	if (!ImageWritebackOnGpuWriteEnabled()) {
-		// As for a writable binding with writebacks off: the image contents are not moved.
-		return;
-	}
-	for (const auto& [id, range]: overlaps) {
-		if (!IsBufferInvalid(id) && m_slot_buffers[id].IsInBounds(range.address, range.size)) {
-			PreserveImagesForGpuWrite(id, range.address, range.size);
-		}
 	}
 }
 
