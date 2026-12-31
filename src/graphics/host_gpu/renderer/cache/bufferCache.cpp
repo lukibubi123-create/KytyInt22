@@ -6951,11 +6951,10 @@ void BufferCache::PrepareBdaWrites() {
 				// shader's BDA page table. The post-dispatch page bitmap cannot order or merge
 				// stores made through those addresses. Refuse this dispatch BEFORE it executes;
 				// settling afterwards is too late to prevent divergent GPU copies.
-				EXIT("BDA shader 0x%016" PRIx64
-				     " has overlapping backing aliases in live cache buffers (candidate VA 0x%016"
-				     PRIx64 ", size 0x%" PRIx64 "); refusing dispatch before GPU execution. "
-				     "Shared BDA backing is not implemented yet\n",
-				     m_fault_manager.CurrentShaderHash(), candidate.address, candidate.size);
+				EXIT("BDA candidate VA 0x%016" PRIx64 " (size 0x%" PRIx64
+				     ") overlaps another live cache buffer through a backing alias; refusing "
+				     "dispatch before GPU execution. Shared BDA backing is not implemented yet\n",
+				     candidate.address, candidate.size);
 			}
 			PendingBdaClaim pending;
 			pending.id = id;
