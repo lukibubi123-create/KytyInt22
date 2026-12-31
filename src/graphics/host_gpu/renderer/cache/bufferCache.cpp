@@ -7157,6 +7157,55 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 	// candidates activate their existing claim; ambiguous candidates install a new claim only
 	// now that the bitmap identifies the actual Guest VA producer.
 	if (BackingCoherenceEnabled()) {
+		// Preflight the complete batch before changing the ownership registry. A dispatch can
+		// report writes through two Guest VAs that alias the same backing bytes. The page bitmap
+		// says which VAs were written, but not the order of stores between those VAs; activating
+		// one claim and then discovering the second used to leave a partially settled batch
+		// before the inevitable fail-stop. Do not invent a winner: the two GPU buffers may hold
+		// different values for the same physical bytes.
+		struct BdaActivatedBackingRange {
+			BufferId id;
+			uint64_t backing_offset = 0;
+			uint64_t size = 0;
+			uint64_t guest_address = 0;
+		};
+		std::vector<BdaActivatedBackingRange> activated_backing;
+		for (const auto& pending: m_pending_bda_claims) {
+			for (const auto& claim: pending.ranges) {
+				const auto guest_end = claim.guest_address + claim.range.size;
+				written.ForEach([&](uint64_t write_begin, uint64_t write_end) {
+					const auto begin = std::max(claim.guest_address, write_begin);
+					const auto end = std::min(guest_end, write_end);
+					if (begin < end) {
+						activated_backing.push_back(
+						    {pending.id, claim.range.offset + (begin - claim.guest_address),
+						     end - begin, begin});
+					}
+				});
+			}
+		}
+		for (size_t i = 0; i < activated_backing.size(); ++i) {
+			const auto& first = activated_backing[i];
+			for (size_t j = i + 1; j < activated_backing.size(); ++j) {
+				const auto& second = activated_backing[j];
+				if (first.id == second.id) {
+					continue;
+				}
+				const auto overlap_begin = std::max(first.backing_offset, second.backing_offset);
+				const auto overlap_end =
+				    std::min(first.backing_offset + first.size,
+				             second.backing_offset + second.size);
+				if (overlap_begin < overlap_end) {
+					EXIT("BDA alias write conflict in shader 0x%016" PRIx64
+					     ": buffers wrote backing 0x%016" PRIx64 "+0x%" PRIx64
+					     " through Guest VAs 0x%016" PRIx64 " and 0x%016" PRIx64
+					     "; dispatch store order is unavailable, refusing partial settle\n",
+					     shader_hash, overlap_begin, overlap_end - overlap_begin,
+					     first.guest_address + (overlap_begin - first.backing_offset),
+					     second.guest_address + (overlap_begin - second.backing_offset));
+				}
+			}
+		}
 		std::vector<GuestRange> active_alias_ranges;
 		for (const auto& pending: m_pending_bda_claims) {
 			const auto owner =
