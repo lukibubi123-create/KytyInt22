@@ -6947,44 +6947,15 @@ void BufferCache::PrepareBdaWrites() {
 				}
 			}
 			if (ambiguous_alias) {
-				// The written-page bitmap identifies the actual VA producer only after dispatch.
-				// Publish older owners now, upload that common backing into this candidate buffer,
-				// and protect all aliases. The exact producer claim is installed at settle.
-				EXIT_IF(!ResolveBackingForRead(candidate.address, candidate.size));
-				PendingBdaClaim pending;
-				pending.id = id;
-				for (const auto& interval: candidate_backing) {
-					pending.ranges.push_back({{interval.offset, interval.size}, interval.source_vaddr});
-					std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
-					uint64_t alias_generation = 0;
-					(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
-					    interval.source_vaddr, interval.size, &aliases, &alias_generation);
-					EXIT_IF(alias_generation != candidate_generation || aliases.empty());
-					for (const auto& alias: aliases) {
-						const bool seen = std::any_of(
-						    pending.aliases.begin(), pending.aliases.end(),
-						    [&](const PendingBdaAlias& old) {
-							    return old.range.address == alias.alias_vaddr &&
-							           old.range.size == alias.size &&
-							           old.backing_offset == alias.backing_offset;
-						    });
-						if (!seen) {
-							pending.aliases.push_back(
-							    {GuestRange {alias.alias_vaddr, alias.size}, alias.backing_offset});
-						}
-					}
-				}
-				for (const auto& claim: pending.ranges) {
-					m_memory_tracker.MarkRegionAsCpuModified(claim.guest_address, claim.range.size);
-					(void)SynchronizeBuffer(buffer, claim.guest_address, claim.range.size, true, false,
-					                        nullptr, "bda-ambiguous-alias-handoff");
-				}
-				for (const auto& alias: pending.aliases) {
-					m_memory_tracker.MarkRegionAsGpuModifiedAfterBackingUpload(
-					    alias.range.address, alias.range.size);
-				}
-				m_pending_bda_claims.push_back(std::move(pending));
-				return;
+				// Each Guest VA currently resolves to a different Vulkan buffer address in the
+				// shader's BDA page table. The post-dispatch page bitmap cannot order or merge
+				// stores made through those addresses. Refuse this dispatch BEFORE it executes;
+				// settling afterwards is too late to prevent divergent GPU copies.
+				EXIT("BDA shader 0x%016" PRIx64
+				     " has overlapping backing aliases in live cache buffers (candidate VA 0x%016"
+				     PRIx64 ", size 0x%" PRIx64 "); refusing dispatch before GPU execution. "
+				     "Shared BDA backing is not implemented yet\n",
+				     m_fault_manager.CurrentShaderHash(), candidate.address, candidate.size);
 			}
 			PendingBdaClaim pending;
 			pending.id = id;
