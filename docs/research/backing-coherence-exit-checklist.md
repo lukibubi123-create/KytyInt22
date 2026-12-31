@@ -184,14 +184,19 @@ validation remain separate acceptance requirements.
 - Ambiguous candidates are prepared and protected before dispatch; the written-page
   bitmap selects the actual Guest-VA producer at settle.
 - If one dispatch writes the same backing bytes through two different cached VA
-  representations, the second overlapping producer claim is rejected. The bitmap does
-  not provide store ordering, so choosing a winner would be unsafe.
+  representations, the bitmap does not provide store ordering, so choosing a winner
+  would be unsafe.
+- The settle path now preflights every activated candidate's backing intervals as one batch
+  before activating or cancelling any ownership claim. If distinct buffer owners wrote an
+  overlapping backing interval, it reports both Guest VAs and the exact backing overlap and
+  fail-stops before partially mutating the ownership registry. This improves failure
+  atomicity and diagnostics; it does not merge the two GPU buffers' contents.
 - Required work: either prove/encode a single-producer invariant for a dispatch, or
-  introduce a batch-wide producer/ordering model. Until then, the path must fail closed
-  before any ambiguous result can be silently accepted.
+  introduce a batch-wide producer/ordering model that preserves the actual GPU-visible result.
+  The preflight deliberately does not choose a canonical VA or infer order from page-list order.
 - Acceptance: producer-level test for same-alias and cross-alias writes, partial pages,
-  and overlapping candidates; final backing bytes and owner metadata must agree.
-
+  overlapping candidates, and the no-partial-registry-mutation guarantee; final backing bytes
+  and owner metadata must agree.
 ### 3. BDA store-log writes overlapping aliases — OPEN / BLOCKING
 
 - Stable central owners overlapping a store-log dword are now published through the
