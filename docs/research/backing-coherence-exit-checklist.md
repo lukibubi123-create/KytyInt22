@@ -179,24 +179,26 @@ validation remain separate acceptance requirements.
   rollback does not deadlock. An end-to-end emulator rerun must confirm the original
   owner-resolve-busy crash is gone. Implemented, not yet runtime-validated.
 
-### 2. BDA writes through multiple aliases in one dispatch — OPEN / BLOCKING
+### 2. BDA writes through multiple aliases in one dispatch — GUARDED / BLOCKING
 
-- Ambiguous candidates are prepared and protected before dispatch; the written-page
-  bitmap selects the actual Guest-VA producer at settle.
-- If one dispatch writes the same backing bytes through two different cached VA
-  representations, the bitmap does not provide store ordering, so choosing a winner
-  would be unsafe.
-- The settle path now preflights every activated candidate's backing intervals as one batch
-  before activating or cancelling any ownership claim. If distinct buffer owners wrote an
-  overlapping backing interval, it reports both Guest VAs and the exact backing overlap and
-  fail-stops before partially mutating the ownership registry. This improves failure
-  atomicity and diagnostics; it does not merge the two GPU buffers' contents.
-- Required work: either prove/encode a single-producer invariant for a dispatch, or
-  introduce a batch-wide producer/ordering model that preserves the actual GPU-visible result.
-  The preflight deliberately does not choose a canonical VA or infer order from page-list order.
-- Acceptance: producer-level test for same-alias and cross-alias writes, partial pages,
-  overlapping candidates, and the no-partial-registry-mutation guarantee; final backing bytes
-  and owner metadata must agree.
+- The BDA page table still maps each cached Guest VA to its own Vulkan buffer address.
+  Two aliases of the same backing bytes can therefore diverge during one dispatch.
+- The written-page bitmap reports touched Guest-VA pages, not individual stores or their
+  order. A post-dispatch merge cannot reconstruct the GPU-visible result.
+- BDA preparation now detects a candidate whose backing aliases overlap another live
+  cache buffer and fail-stops **before the dispatch is recorded/executed**. This replaces
+  the former post-dispatch-only conflict detection, which allowed divergent GPU writes
+  before stopping. The existing settle batch preflight remains a second defensive check
+  against partial ownership-registry mutation.
+- This is a fail-closed safety guard, **not a semantic fix**: workloads that hit the
+  condition stop rather than continue with potentially corrupted bytes. Shared GPU backing
+  for compatible alias pages (including safe lifetime, remap, and ownership handling) is
+  still required to support those workloads.
+- Acceptance for the full fix: producer-level tests for same-alias and cross-alias writes,
+  partial pages, overlapping candidates, map/unmap and buffer retirement; final backing
+  bytes and owner metadata must agree. Also test that the current guard stops before any
+  conflicting dispatch is submitted.
+
 ### 3. BDA store-log writes overlapping aliases — OPEN / BLOCKING
 
 - Stable central owners overlapping a store-log dword are now published through the
