@@ -369,11 +369,97 @@ void TestPartialActivationAndCancellation() {
 	      "whole-claim cancellation removed an active GPU-owned interval");
 }
 
+
+void TestDeterministicFragmentTransitionModel() {
+	BackingOwnership ownership;
+	constexpr uint64_t Base = 0x200000;
+	constexpr uint64_t Guest = 0x820000;
+	constexpr uint64_t Unit = 0x10;
+	constexpr uint32_t Count = 64;
+	const BackingOwnership::Owner owner {BackingOwnership::ResourceKind::Buffer, 901, 7};
+	const std::array claim_range {
+	    BackingOwnership::ClaimRange {{Base, Count * Unit}, Guest}};
+	uint64_t claim_id = 0;
+	Check(ownership.Claim(owner, claim_range, 100, claim_id, BackingOwnership::State::Reserved),
+	      "fragment model reservation failed");
+
+	std::array<uint32_t, Count> order {};
+	std::array<uint8_t, Count> model {}; // 0: reserved, 1: GPU-owned, 2: cancelled.
+	for (uint32_t i = 0; i < Count; ++i) {
+		order[i] = i;
+	}
+	uint32_t random = 0x91e10da5u;
+	for (uint32_t i = Count - 1; i > 0; --i) {
+		random = random * 1664525u + 1013904223u;
+		std::swap(order[i], order[random % (i + 1)]);
+	}
+
+	for (uint32_t step = 0; step < Count; ++step) {
+		const auto unit = order[step];
+		const BackingOwnership::Interval part {Base + unit * Unit, Unit};
+		if ((unit & 1u) == 0) {
+			Check(ownership.ActivateClaim(owner, claim_id,
+			                              std::span<const BackingOwnership::Interval>(&part, 1),
+			                              200 + step),
+			      "fragment model activation failed");
+			model[unit] = 1;
+		} else {
+			Check(ownership.CancelClaim(owner, claim_id,
+			                           std::span<const BackingOwnership::Interval>(&part, 1)),
+			      "fragment model cancellation failed");
+			model[unit] = 2;
+		}
+
+		std::vector<BackingOwnership::Entry> entries;
+		uint64_t generation = 0;
+		Check(ownership.Query({Base, Count * Unit}, entries, generation),
+		      "fragment model query failed");
+		uint64_t previous_end = Base;
+		for (const auto& entry: entries) {
+			Check(entry.range.Valid() && entry.range.offset >= previous_end,
+			      "fragment model found overlapping or unordered entries");
+			Check(entry.owner.SameResource(owner) && entry.claim_id == claim_id,
+			      "fragment model changed resource or claim identity");
+			Check(entry.guest_address == Guest + (entry.range.offset - Base),
+			      "fragment model lost Guest VA correspondence");
+			previous_end = entry.range.End();
+		}
+		for (uint32_t i = 0; i < Count; ++i) {
+			const auto address = Base + i * Unit;
+			const auto found = std::find_if(entries.begin(), entries.end(), [&](const auto& entry) {
+				return entry.range.offset <= address && address < entry.range.End();
+			});
+			if (model[i] == 2) {
+				Check(found == entries.end(), "cancelled fragment remained live in the registry");
+				continue;
+			}
+			Check(found != entries.end() && found->range.End() >= address + Unit,
+			      "live fragment disappeared or was partially represented");
+			Check(found->state == (model[i] == 0 ? BackingOwnership::State::Reserved
+			                                     : BackingOwnership::State::GpuOwned),
+			      "fragment model observed an incorrect ownership state");
+		}
+
+		const auto before_invalid = generation;
+		const bool repeated = (unit & 1u) == 0
+		                          ? ownership.ActivateClaim(
+		                                owner, claim_id,
+		                                std::span<const BackingOwnership::Interval>(&part, 1), 999)
+		                          : ownership.CancelClaim(
+		                                owner, claim_id,
+		                                std::span<const BackingOwnership::Interval>(&part, 1));
+		Check(!repeated, "fragment model accepted a duplicate transition");
+		Check(ownership.IsCurrent(before_invalid),
+		      "rejected fragment transition mutated the ownership generation");
+	}
+}
+
 } // namespace
 
 int main() {
 	try {
 		TestPartialActivationAndCancellation();
+		TestDeterministicFragmentTransitionModel();
 		TestOverlappingAliasProducerIsRejectedAtomically();
 		TestDeterministicDisjointClaimModel();
 		TestPublicationRollbackAndResourceGenerationReuse();
