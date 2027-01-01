@@ -959,3 +959,35 @@ existing stencil companion state transition also needs a dedicated ordering revi
 
 Validation status: source-level integration committed; compile and tests are pending
 the current Windows CI run. No runtime test has been performed.
+
+
+### Depth clear ownership integration (2027-01-01)
+
+Depth-only `ClearImage` requests now reserve the depth image's Guest backing range
+with `ClaimImageBackingWrite` before recording either the attachment or transfer
+clear. After the native clear is recorded, the existing `CommitGpuWrite` updates
+image state and `ActivateImageBackingWrite` activates the reservation. A failed
+reservation rejects the optimized clear before the GPU clear is recorded, preserving
+the caller's existing fallback.
+
+The claim is whole-image, matching the current whole-image `CommitGpuWrite`
+semantics. As with color, partial mip/layer clears first make the full image resident
+and initialize guest-owned contents, so untouched subresources are not discarded.
+This integration is deliberately restricted to an exact depth-aspect request.
+A combined depth+stencil request is not treated as a depth-only producer.
+
+Stencil remains unresolved and is not claimed by this patch. `AssociateStencil`
+creates or reparents a distinct image slot whose `info.data` is the stencil Guest
+range, while `depth_id` marks it as an associated record. The ordinary claim helper
+currently bypasses such records, and `ResolveImageBackingOwnerLocked` also rejects
+them. In addition, the full-subresource clear path currently calls
+`CommitGpuWrite` on the stencil record before the native depth/stencil clear is
+recorded; `ClearImageFromBuffer` performs another stencil-record commit after
+`ClearImage` returns. A correct stencil implementation must reserve that exact
+stencil backing range under a stable owner identity, resolve prior owners without
+requiring a standalone native image, and move activation after the actual clear.
+It must also account for an associated record being reparented or retired while
+claims are live. No blanket depth-allocation claim is valid for this separate plane.
+
+Validation status: source-level change committed; compile and tests remain subject
+to the current Windows CI run. GPU runtime coverage is not available in that workflow.
