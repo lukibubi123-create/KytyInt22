@@ -2138,10 +2138,6 @@ BufferCache::BufferCache(GraphicContext& graphics, CommandScheduler& scheduler,
 }
 
 BufferCache::~BufferCache() {
-	for (const auto& store: m_pending_bda_stores) {
-		ReleasePendingBdaStoreWatchers(store);
-	}
-	m_pending_bda_stores.clear();
 	if (g_defer_cache == this) {
 		g_defer_cache = nullptr;
 	}
@@ -7607,20 +7603,10 @@ void BufferCache::SettleBdaWrittenRange(uint64_t vaddr, uint64_t size, uint64_t 
 	}
 }
 
-void BufferCache::ReleasePendingBdaStoreWatchers(const PendingBdaStore& store) {
-	if (!store.has_backing) {
-		return;
-	}
-	for (const auto& alias: store.aliases) {
-		m_page_manager.UpdatePageAccessWatchers<false>(alias.alias_vaddr, alias.size);
-	}
-}
-
 void BufferCache::QueueBdaStoreLog(std::span<const FaultManager::BdaStore> stores) {
 	// Admission only: retain a stable backing identity and every distinct Guest VA view.
-	// All-access watchers make reads and writes fault until a future ordered drain releases them.
-	// SettleBdaWrites still fail-stops after admission until the complete drain/barrier protocol
-	// is connected.
+	// Watchers are deliberately not acquired until the fault handler can drain this FIFO;
+	// otherwise a CPU access could fault repeatedly without a path that consumes the record.
 	for (const auto& store: stores) {
 		const auto address = store.Address() & ~uint64_t {3};
 		const auto* backing = static_cast<const uint8_t*>(
@@ -7659,19 +7645,13 @@ void BufferCache::QueueBdaStoreLog(std::span<const FaultManager::BdaStore> store
 		const bool stable =
 		    one_backing_interval && !aliases.empty() &&
 		    Libs::LibKernel::Memory::GuestBackingMapGeneration() == map_generation;
-		PendingBdaStore pending {address, store.value, store.mask,
-		                         stable ? backing : nullptr,
-		                         stable ? intervals.front().offset : 0,
-		                         stable ? map_generation : 0,
-		                         stable,
-		                         stable ? std::move(aliases)
-		                                : std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> {}};
-		if (pending.has_backing) {
-			for (const auto& alias: pending.aliases) {
-				m_page_manager.UpdatePageAccessWatchers<true>(alias.alias_vaddr, alias.size);
-			}
-		}
-		m_pending_bda_stores.push_back(std::move(pending));
+		m_pending_bda_stores.push_back({address, store.value, store.mask,
+		                                stable ? backing : nullptr,
+		                                stable ? intervals.front().offset : 0,
+		                                stable ? map_generation : 0,
+		                                stable,
+		                                stable ? std::move(aliases)
+		                                       : std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> {}});
 	}
 }
 
