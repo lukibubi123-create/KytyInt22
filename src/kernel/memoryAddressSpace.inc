@@ -550,32 +550,50 @@ public:
 		std::shared_lock lock(m_mutex, std::try_to_lock);
 		if (!lock.owns_lock() || BackingMapGeneration() != snapshot_generation) return false;
 		const auto end = vaddr + size;
+		// Partition each source backing interval at every alias boundary. This is important even
+		// for the source's own view: when another view overlaps only its tail, the source must be
+		// returned as two clipped ranges rather than one range spanning both alias sets.
+		auto append_partitioned = [&](uint64_t source_begin, uint64_t backing_begin,
+		                              uint64_t backing_end, auto&& visit) {
+			std::vector<uint64_t> boundaries {backing_begin, backing_end};
+			visit([&](const MapEntry& mapping) {
+				const auto overlap_begin = std::max(backing_begin, mapping.backing_offset);
+				const auto overlap_end = std::min(backing_end, mapping.backing_offset + mapping.size);
+				if (overlap_begin < overlap_end) {
+					boundaries.push_back(overlap_begin);
+					boundaries.push_back(overlap_end);
+				}
+			});
+			std::sort(boundaries.begin(), boundaries.end());
+			boundaries.erase(std::unique(boundaries.begin(), boundaries.end()), boundaries.end());
+			for (size_t i = 1; i < boundaries.size(); ++i) {
+				const auto part_begin = boundaries[i - 1];
+				const auto part_end = boundaries[i];
+				if (part_begin == part_end) continue;
+				visit([&](const MapEntry& mapping) {
+					if (mapping.backing_offset <= part_begin &&
+					    mapping.backing_offset + mapping.size >= part_end) {
+						ranges.push_back({source_begin + (part_begin - backing_begin),
+						                  mapping.vaddr + (part_begin - mapping.backing_offset),
+						                  part_begin, part_end - part_begin});
+					}
+				});
+			}
+		};
 		// Rare fallback for contention on the derived interval index. The map itself is already
-		// protected by m_mutex shared, so a linear scan is a stable snapshot and does not wait on
-		// another reader that may itself be waiting for the GPU command lane. This path is
-		// intentionally O(number of mappings squared); it is only used while the index is being
-		// rebuilt or queried concurrently.
+		// protected by m_mutex shared, so a linear scan is a stable snapshot and does not wait for
+		// another reader that may itself be waiting for the GPU command lane.
 		auto query_linear = [&]() {
 			for (const auto& source_item: m_maps) {
 				const auto& source = source_item.second;
 				const auto source_begin = std::max(vaddr, source.vaddr);
 				const auto source_end = std::min(end, source.vaddr + source.size);
-				if (source_begin >= source_end) {
-					continue;
-				}
+				if (source_begin >= source_end) continue;
 				const auto backing_begin = source.backing_offset + (source_begin - source.vaddr);
 				const auto backing_end = backing_begin + (source_end - source_begin);
-				for (const auto& alias_item: m_maps) {
-					const auto& alias = alias_item.second;
-					const auto overlap_begin = std::max(backing_begin, alias.backing_offset);
-					const auto overlap_end =
-					    std::min(backing_end, alias.backing_offset + alias.size);
-					if (overlap_begin < overlap_end) {
-						ranges.push_back({source_begin + (overlap_begin - backing_begin),
-						                  alias.vaddr + (overlap_begin - alias.backing_offset),
-						                  overlap_begin, overlap_end - overlap_begin});
-					}
-				}
+				append_partitioned(source_begin, backing_begin, backing_end, [&](auto&& emit) {
+					for (const auto& alias_item: m_maps) emit(alias_item.second);
+				});
 			}
 			std::sort(ranges.begin(), ranges.end(), [](const auto& a, const auto& b) {
 				if (a.backing_offset != b.backing_offset) return a.backing_offset < b.backing_offset;
@@ -647,17 +665,13 @@ public:
 			const auto source_end = std::min(end, source.vaddr + source.size);
 			const auto backing_start = source.backing_offset + current - source.vaddr;
 			const auto backing_end = backing_start + source_end - current;
-			for (const auto& indexed: m_backing_index) {
-				const auto& mapping = indexed.entry;
-				if (mapping.backing_offset >= backing_end) break;
-				const auto overlap_start = std::max(backing_start, mapping.backing_offset);
-				const auto overlap_end = std::min(backing_end, mapping.backing_offset + mapping.size);
-				if (overlap_start < overlap_end) {
-					ranges.push_back({current + overlap_start - backing_start,
-					                  mapping.vaddr + overlap_start - mapping.backing_offset,
-					                  overlap_start, overlap_end - overlap_start});
+			append_partitioned(current, backing_start, backing_end, [&](auto&& emit) {
+				for (const auto& indexed: m_backing_index) {
+					const auto& mapping = indexed.entry;
+					if (mapping.backing_offset >= backing_end) break;
+					emit(mapping);
 				}
-			}
+			});
 			current = source_end;
 		}
 		std::sort(ranges.begin(), ranges.end(), [](const auto& a, const auto& b) {
