@@ -1355,38 +1355,60 @@ bool BufferCache::RefreshBdaAliasPageTable() {
 		}
 	}
 
+	struct CanonicalRun {
+		uint64_t backing = 0;
+		uint64_t address = 0;
+		uint64_t size = 0;
+		BufferId id {};
+	};
+	std::vector<CanonicalRun> runs;
+	for (const auto& [backing_page, page]: canonical_pages) {
+		if (!runs.empty() && runs.back().id == page.id &&
+		    runs.back().backing + runs.back().size == backing_page &&
+		    runs.back().address + runs.back().size == page.address) {
+			runs.back().size += CACHING_PAGESIZE;
+		} else {
+			runs.push_back({backing_page, page.address, CACHING_PAGESIZE, page.id});
+		}
+	}
+
 	std::map<uint64_t, uint64_t> next_aliases;
 	std::map<uint64_t, vk::DeviceAddress> next_addresses;
-	for (const auto& [backing_page, canonical]: canonical_pages) {
-		(void)backing_page;
-		if (IsBufferInvalid(canonical.id)) {
+	for (const auto& run: runs) {
+		if (IsBufferInvalid(run.id)) {
 			return false;
 		}
-		const auto& buffer = m_slot_buffers[canonical.id];
-		if (canonical.address < buffer.CpuAddress() ||
-		    canonical.address + CACHING_PAGESIZE > buffer.CpuAddress() + buffer.Size()) {
+		const auto& buffer = m_slot_buffers[run.id];
+		if (run.address < buffer.CpuAddress() ||
+		    run.address + run.size > buffer.CpuAddress() + buffer.Size()) {
 			return false;
 		}
 		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
 		uint64_t alias_generation = 0;
 		(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
-		    canonical.address, CACHING_PAGESIZE, &aliases, &alias_generation);
+		    run.address, run.size, &aliases, &alias_generation);
 		if (alias_generation != generation) {
 			return false;
 		}
-		const auto device_address = buffer.BufferDeviceAddress() +
-		                            (canonical.address - buffer.CpuAddress());
 		for (const auto& alias: aliases) {
-			if (alias.size != CACHING_PAGESIZE ||
-			    (alias.alias_vaddr % CACHING_PAGESIZE) != 0 ||
-			    (alias.backing_offset % CACHING_PAGESIZE) != 0) {
-				continue;
+			if ((alias.alias_vaddr % CACHING_PAGESIZE) != 0 ||
+			    (alias.backing_offset % CACHING_PAGESIZE) != 0 ||
+			    (alias.size % CACHING_PAGESIZE) != 0 ||
+			    alias.backing_offset < run.backing ||
+			    alias.backing_offset + alias.size > run.backing + run.size) {
+				continue; // Do not publish a partial or out-of-run alias.
 			}
-			const auto [it, inserted] = next_aliases.emplace(alias.alias_vaddr, canonical.address);
-			if (!inserted && it->second != canonical.address) {
-				return false;
+			for (uint64_t offset = 0; offset < alias.size; offset += CACHING_PAGESIZE) {
+				const auto alias_page = alias.alias_vaddr + offset;
+				const auto canonical_page =
+				    run.address + (alias.backing_offset - run.backing) + offset;
+				const auto [it, inserted] = next_aliases.emplace(alias_page, canonical_page);
+				if (!inserted && it->second != canonical_page) {
+					return false;
+				}
+				next_addresses[alias_page] =
+				    buffer.BufferDeviceAddress() + (canonical_page - buffer.CpuAddress());
 			}
-			next_addresses[alias.alias_vaddr] = device_address;
 		}
 	}
 
@@ -7011,6 +7033,15 @@ void BufferCache::PrepareBdaWrites() {
 		// replace that live claim with a Reserved BDA claim: its producer path will activate it.
 		RangeSet candidates;
 		candidates.Add(range.address, range.size);
+		for (auto page = Common::AlignDown(range.address, CACHING_PAGESIZE);
+		     page < range.address + range.size; page += CACHING_PAGESIZE) {
+			const auto canonical = m_bda_alias_to_canonical.find(page);
+			if (canonical != m_bda_alias_to_canonical.end() && canonical->second != page) {
+				const auto begin = std::max(page, range.address);
+				const auto end = std::min(page + CACHING_PAGESIZE, range.address + range.size);
+				candidates.Subtract(begin, end - begin);
+			}
+		}
 		const auto owner =
 		    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Buffer, id);
 		for (const auto& interval: backing) {
@@ -7042,86 +7073,35 @@ void BufferCache::PrepareBdaWrites() {
 			if (candidate_generation == 0 || (candidate_generation & 1u) != 0) {
 				EXIT("BDA write candidate mapping is busy; refusing an unclaimed producer write\n");
 			}
-			bool ambiguous_alias = false;
+			bool aliases_valid = true;
 			for (const auto& interval: candidate_backing) {
-				if ((interval.source_vaddr % CACHING_PAGESIZE) != 0 ||
-				    (interval.offset % CACHING_PAGESIZE) != 0 ||
-				    (interval.size % CACHING_PAGESIZE) != 0) {
-					ambiguous_alias = true;
-					break;
-				}
 				std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
 				uint64_t alias_generation = 0;
 				(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
 				    interval.source_vaddr, interval.size, &aliases, &alias_generation);
 				if (alias_generation != candidate_generation || aliases.empty()) {
-					ambiguous_alias = true;
+					aliases_valid = false;
 					break;
 				}
 				for (const auto& alias: aliases) {
-					if ((alias.alias_vaddr % CACHING_PAGESIZE) != 0 ||
-					    (alias.backing_offset % CACHING_PAGESIZE) != 0 ||
-					    (alias.size % CACHING_PAGESIZE) != 0) {
-						ambiguous_alias = true;
-						break;
-					}
 					const auto alias_end = alias.alias_vaddr + alias.size;
-					auto       it        = m_buffers.upper_bound(alias.alias_vaddr);
-					if (it != m_buffers.begin()) {
-						--it;
-					}
-					for (; it != m_buffers.end() && it->first < alias_end; ++it) {
-						if (it->second == id || IsBufferInvalid(it->second)) {
-							continue;
-						}
-						const auto& other = m_slot_buffers[it->second];
-						const auto other_begin = std::max(other.CpuAddress(), alias.alias_vaddr);
-						const auto other_end = std::min(other.CpuAddress() + other.Size(), alias_end);
-						if (other_begin >= other_end) {
-							continue;
-						}
-						// A VA overlap alone is not a backing alias: the other buffer may cover
-						// an unmapped hole or a different physical backing object. Compare the
-						// exact translated intervals before refusing the dispatch.
-						std::vector<Libs::LibKernel::Memory::GuestBackingInterval> other_backing;
-						uint64_t other_generation = 0;
-						(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
-						    other_begin, other_end - other_begin, &other_backing, &other_generation);
-						if (other_generation != candidate_generation) {
-							ambiguous_alias = true;
-							break;
-						}
-						for (const auto& other_interval: other_backing) {
-							const auto backing_begin = std::max(alias.backing_offset,
-							                                 other_interval.offset);
-							const auto backing_end = std::min(alias.backing_offset + alias.size,
-							                               other_interval.offset + other_interval.size);
-							if (backing_begin < backing_end) {
-								ambiguous_alias = true;
-								break;
-							}
-						}
-						if (ambiguous_alias) {
+					for (auto page = Common::AlignDown(alias.alias_vaddr, CACHING_PAGESIZE);
+					     page < alias_end; page += CACHING_PAGESIZE) {
+						if (!m_bda_alias_to_canonical.contains(page)) {
+							aliases_valid = false;
 							break;
 						}
 					}
-					if (ambiguous_alias) {
+					if (!aliases_valid) {
 						break;
 					}
 				}
-				if (ambiguous_alias) {
+				if (!aliases_valid) {
 					break;
 				}
 			}
-			if (ambiguous_alias) {
-				// Each Guest VA currently resolves to a different Vulkan buffer address in the
-				// shader's BDA page table. The post-dispatch page bitmap cannot order or merge
-				// stores made through those addresses. Refuse this dispatch BEFORE it executes;
-				// settling afterwards is too late to prevent divergent GPU copies.
-				EXIT("BDA candidate VA 0x%016" PRIx64 " (size 0x%" PRIx64
-				     ") overlaps another live cache buffer through a backing alias; refusing "
-				     "dispatch before GPU execution. Shared BDA backing is not implemented yet\n",
-				     candidate.address, candidate.size);
+			if (!aliases_valid) {
+				EXIT("BDA candidate has a partial, unstable, or unmapped backing alias page; refusing dispatch\n");
 			}
 			PendingBdaClaim pending;
 			pending.id = id;
