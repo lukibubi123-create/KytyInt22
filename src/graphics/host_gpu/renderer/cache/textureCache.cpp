@@ -4942,8 +4942,16 @@ void TextureCache::SyncAliasFromOwner(ImageId id) {
 bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteClaim& claim,
                                                     uint64_t& claim_id) {
 	claim_id = 0;
-	if (!GuestGpu::IsGpuThread() || image.depth_id || image.info.data.Empty()) {
-		return true; // Stencil associations and non-backed metadata retain their existing path.
+	if (!GuestGpu::IsGpuThread() || image.info.data.Empty()) {
+		return true; // Non-backed metadata retains its existing path.
+	}
+	if (image.depth_id) {
+		const auto* depth = m_slot_images.try_get(image.depth_id);
+		if (depth == nullptr || !depth->registered || !depth->info.HasStencil() ||
+		    depth->backing.image == nullptr || image.stencil_subresources.level_count == 0 ||
+		    image.stencil_subresources.layer_count == 0) {
+			return false;
+		}
 	}
 	std::vector<GuestRange> guest_ranges;
 	if (claim.ranges == nullptr) {
@@ -5118,8 +5126,17 @@ bool TextureCache::ResolveImageBackingOwnerLocked(
 	const ImageId image_id {static_cast<uint32_t>(owner.resource_id),
 	                        static_cast<uint32_t>(owner.resource_generation)};
 	auto* image = m_slot_images.try_get(image_id);
-	if (image == nullptr || !image->registered || image->depth_id) {
+	if (image == nullptr || !image->registered) {
 		return false;
+	}
+	const bool stencil_owner = image->depth_id.operator bool();
+	const auto depth_id = stencil_owner ? image->depth_id : ImageId {};
+	if (stencil_owner) {
+		const auto* depth = m_slot_images.try_get(depth_id);
+		if (depth == nullptr || !depth->registered || depth->backing.image == nullptr ||
+		    !depth->info.HasStencil()) {
+			return false;
+		}
 	}
 
 	// Snapshot aliases before any scheduler wait. A mapping transaction that starts afterwards
@@ -5191,10 +5208,14 @@ bool TextureCache::ResolveImageBackingOwnerLocked(
 	} rollback {m_backing_ownership, owner, claim_id, timeline_tick};
 
 	if (image->IsGpuModified()) {
-		if (!SafeToDownload(*image) || !DownloadImageMemory(image_id)) {
+		const auto range = image->info.data;
+		if (stencil_owner) {
+			if (!DownloadStencilMemory(image_id)) {
+				return false;
+			}
+		} else if (!SafeToDownload(*image) || !DownloadImageMemory(image_id)) {
 			return false;
 		}
-		const auto range = image->info.data;
 		const auto pending = m_buffer_cache.PendingBackingPublicationTick(range.address, range.size);
 		if (!pending) {
 			return false;
