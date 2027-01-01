@@ -4489,6 +4489,7 @@ bool TextureCache::RepeatGpuRangesLost(const RepeatLookup& record) {
 
 bool TextureCache::TryRepeatLookup(const ImageDesc& desc, bool exact_format,
                                    const RepeatLookup& record, bool apply) {
+	EnsurePendingBdaStoresDrained();
 	if (!record.valid || record.exact_format != exact_format) {
 		return false;
 	}
@@ -7317,6 +7318,7 @@ bool TextureCache::TouchMeta(uint64_t address, uint32_t slice, bool is_clear) {
 
 bool TextureCache::ScheduleUniqueBackingReadback(std::span<const GuestRange> ranges,
                                                  ImageId& id, GuestRange& image_range) {
+	EnsurePendingBdaStoresDrained();
 	id          = {};
 	image_range = {};
 	std::scoped_lock lock {m_lock};
@@ -7580,6 +7582,7 @@ uint64_t TextureCache::RetireUnusedImages(uint64_t frame, uint64_t min_age, size
 }
 
 void TextureCache::RunGarbageCollector() {
+	EnsurePendingBdaStoresDrained();
 	std::scoped_lock lock {m_lock};
 	RetireIdlePartialImages();
 	const uint64_t tick = m_gc_tick++;
