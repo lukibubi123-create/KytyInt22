@@ -7692,30 +7692,24 @@ uint32_t BufferCache::ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> s
 	if (!refused.Empty()) {
 		return static_cast<uint32_t>(stores.size());
 	}
-	uint32_t dropped = 0;
 	for (const auto& store: stores) {
 		const auto address = store.Address() & ~uint64_t {3};
 		uint32_t   word    = 0;
 		if (!Libs::LibKernel::Memory::TryReadBacking(address, &word, sizeof(word))) {
-			dropped++;
-			continue;
+			// This record came from an executed shader store. A missing backing view is not a
+			// cache miss that can be counted and ignored: the guest write would be lost.
+			return static_cast<uint32_t>(stores.size());
 		}
 		word = (word & ~store.mask) | (store.value & store.mask);
 		if (!Libs::LibKernel::Memory::TryWriteBacking(address, &word, sizeof(word))) {
-			dropped++;
-			continue;
+			// Do not continue with later records after a failed backing write. The settle caller
+			// turns this into a fail-stop rather than allowing later GPU work to observe stale data.
+			return static_cast<uint32_t>(stores.size());
 		}
 		HangTrace::NoteGpuWrite(address, sizeof(word));
 	}
 	// A memory write the command processor orders before later work (syncEpoch.h).
 	SyncEpoch::Advance();
-	if (!refused.Empty() && FirstBdaWriteNote(shader_hash, 4)) {
-		Log::WriteToConsoleAndLog(fmt::format(
-		    "KYTY_BDA_STORE_LOG: CS shader 0x{:016x} stored to bytes without a cache buffer that the "
-		    "GPU still owns; those stores are dropped.\n",
-		    shader_hash));
-	}
-	return dropped;
 }
 
 } // namespace Libs::Graphics
