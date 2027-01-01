@@ -4237,6 +4237,9 @@ std::pair<Buffer*, uint64_t> BufferCache::ObtainBuffer(uint64_t vaddr, uint64_t 
 	if (command.IsInvalid() || !GuestRange {vaddr, size}.Valid()) {
 		EXIT("BufferCache: buffer request requires a recording command buffer\n");
 	}
+	if (HasPendingBdaStores() && !IsDrainingPendingBdaStores()) {
+		EXIT_IF(!DrainPendingBdaStores());
+	}
 	if (!is_written && !is_texel_buffer && m_binding_memo != nullptr && size < BindingMemoMaxSize &&
 	    GuestGpu::IsGpuThread()) {
 		return ObtainReadBinding(vaddr, size, id);
