@@ -6501,6 +6501,75 @@ bool TextureCache::DownloadImageMemory(ImageId id) {
 	return true;
 }
 
+bool TextureCache::DownloadStencilMemory(ImageId id) {
+	KYTY_GPU_OP_SITE("texcache.download_stencil");
+	auto* stencil = m_slot_images.try_get(id);
+	if (stencil == nullptr || !stencil->registered || !stencil->depth_id ||
+	    !stencil->IsGpuModified()) {
+		return false;
+	}
+	const auto depth_id = stencil->depth_id;
+	auto* depth = m_slot_images.try_get(depth_id);
+	if (depth == nullptr || !depth->registered || depth->backing.image == nullptr ||
+	    !depth->SafeToDownload() || !depth->FullyResident()) {
+		return false;
+	}
+	const auto range = stencil->info.data;
+	if (!range.Valid() || m_buffer_cache.HasGpuDirtyBytes(range.address, range.size)) {
+		return false;
+	}
+	auto& download = m_buffer_cache.GetUtilityBuffer(MemoryUsage::Download);
+	auto [mapped, offset] = download.Map(range.size, 4);
+	std::unique_ptr<Buffer> oversized;
+	if (mapped == nullptr) {
+		oversized = std::make_unique<Buffer>(m_graphics, m_scheduler, MemoryUsage::Download, 0,
+		                                     AllFlags, range.size);
+		mapped = oversized->Mapped().data();
+		offset = 0;
+	} else {
+		download.Commit();
+	}
+	auto& destination = oversized != nullptr ? *oversized : static_cast<Buffer&>(download);
+	if (!LibKernel::Memory::TryReadBacking(range.address, mapped, range.size)) {
+		return false;
+	}
+	destination.Flush(offset, range.size);
+	DownloadStencil(*depth, *stencil, destination.Handle(), offset);
+	Common::DebugCounters::Add(Common::DebugCounters::Counter::TextureDownloadBytes, range.size);
+	vk::BufferMemoryBarrier barrier {};
+	barrier.srcAccessMask = vk::AccessFlagBits::eMemoryWrite | vk::AccessFlagBits::eTransferWrite |
+	                        vk::AccessFlagBits::eShaderWrite;
+	barrier.dstAccessMask = vk::AccessFlagBits::eHostRead;
+	barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	barrier.buffer = destination.Handle();
+	barrier.offset = offset;
+	barrier.size = range.size;
+	m_scheduler.EndRendering();
+	m_scheduler.Current().Handle().pipelineBarrier(vk::PipelineStageFlagBits::eAllCommands,
+	                                               vk::PipelineStageFlagBits::eHost, {}, 0, nullptr,
+	                                               1, &barrier, 0, nullptr);
+	const auto publication = m_buffer_cache.BeginBackingPublication(
+	    std::span<const GuestRange>(&range, 1), m_scheduler.CurrentTick());
+	const auto pending = m_writeback_guard ? BeginPendingWriteback(range) : nullptr;
+	if (oversized != nullptr) {
+		m_scheduler.DeferPriorityOperation(
+		    [this, owner = std::move(oversized), range, mapped, publication, pending]() mutable {
+			    owner->Invalidate(0, range.size);
+			    WriteBackImageBytes(range, mapped, pending);
+			    m_buffer_cache.EndBackingPublication(publication);
+			    owner.reset();
+		    });
+	} else {
+		m_scheduler.DeferPriorityOperation([this, &download, range, mapped, offset, publication, pending] {
+			download.Invalidate(offset, range.size);
+			WriteBackImageBytes(range, mapped, pending);
+			m_buffer_cache.EndBackingPublication(publication);
+		});
+	}
+	return true;
+}
+
 // KYTY_IMAGE_WRITEBACK_GUARD (default on; =0 writes every byte as before; chenxiao07/KytyPS5
 // 79d57528c). An image download is recorded, and its bytes reach guest memory only when the GPU
 // has finished, on the priority worker. Nothing held the CPU off the range meanwhile: a garbage
