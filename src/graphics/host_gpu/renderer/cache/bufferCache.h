@@ -657,7 +657,7 @@ private:
 	// it invalidated). Returns the number of records that could not be safely ordered. The caller
 	// must fail-stop on a nonzero result: silently dropping a shader store corrupts guest memory.
 	// A lossless deferred queue is deliberately not attempted until it can be ordered with guest reads.
-	uint32_t ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> stores, uint64_t shader_hash);
+	uint32_t ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> stores);
 	// Queues backing publication; callers wait before clearing dirty pages or reusing their data.
 	// `early`: the pages are released before the publication lands (KYTY_FALSE_SHARING_WRITES).
 	[[nodiscard]] bool DownloadBufferMemory(Buffer& buffer, uint64_t vaddr, uint64_t size,
