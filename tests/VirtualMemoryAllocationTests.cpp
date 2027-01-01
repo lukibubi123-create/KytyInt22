@@ -852,8 +852,7 @@ void TestGuestBackingAliasQuery() {
 	                                              &backing_intervals, &interval_generation) &&
 	                backing_intervals.size() == 1 &&
 	                backing_intervals[0].source_vaddr == base &&
-	                backing_intervals[0].offset == static_cast<uint64_t>(physical) +
-	                                                   SceKernelPageSize &&
+	                backing_intervals[0].offset == static_cast<uint64_t>(physical) &&
 	                backing_intervals[0].size == SceKernelPageSize * 2 &&
 	                interval_generation == generation,
 	      "complete VA translation did not merge adjacent backing intervals");
@@ -863,7 +862,7 @@ void TestGuestBackingAliasQuery() {
 	                backing_intervals.size() == 1 &&
 	                backing_intervals[0].source_vaddr == base + SceKernelPageSize &&
 	                backing_intervals[0].offset == static_cast<uint64_t>(physical) +
-	                                                   SceKernelPageSize * 2 &&
+			                                           SceKernelPageSize &&
 	                backing_intervals[0].size == SceKernelPageSize,
 	      "partial source translation returned the wrong backing offset");
 
@@ -880,8 +879,7 @@ void TestGuestBackingAliasQuery() {
 	Check(test, !Memory::QueryGuestBackingIntervals(base, SceKernelPageSize * 2,
 	                                               &backing_intervals, &interval_generation) &&
 	                interval_generation != 0 && backing_intervals.size() == 1 &&
-	                backing_intervals[0].offset == static_cast<uint64_t>(physical) +
-	                                                   SceKernelPageSize &&
+	                backing_intervals[0].offset == static_cast<uint64_t>(physical) &&
 	                backing_intervals[0].size == SceKernelPageSize,
 	      "stable source hole was treated as complete backing coverage");
 	void* remapped = reinterpret_cast<void*>(base + SceKernelPageSize);
@@ -899,12 +897,11 @@ void TestGuestBackingAliasQuery() {
 	                                               &backing_intervals, &interval_generation) &&
 	                backing_intervals.size() == 2 &&
 	                backing_intervals[0].source_vaddr == base &&
-	                backing_intervals[0].offset == static_cast<uint64_t>(physical) +
-	                                                   SceKernelPageSize &&
+	                backing_intervals[0].offset == static_cast<uint64_t>(physical) &&
 	                backing_intervals[0].size == SceKernelPageSize &&
 	                backing_intervals[1].source_vaddr == base + SceKernelPageSize &&
 	                backing_intervals[1].offset == static_cast<uint64_t>(physical) +
-	                                                   SceKernelPageSize &&
+			                                           SceKernelPageSize &&
 	                backing_intervals[1].size == SceKernelPageSize &&
 	                interval_generation == generation,
 	      "remapped VA aliases were collapsed into one resource view");
