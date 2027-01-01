@@ -656,7 +656,10 @@ private:
 	// the backing after the transition a guest write makes (CPU-dirty, fills forgotten, images over
 	// it invalidated). Returns the number of records that could not be safely ordered. The caller
 	// must fail-stop on a nonzero result: silently dropping a shader store corrupts guest memory.
-	// A lossless deferred queue is deliberately not attempted until it can be ordered with guest reads.
+	// Queue admission retains the original log record and a process-lifetime backing target
+	// when the dword is directly backed. The queue is not drained yet: guest access barriers,
+	// mapping admission, and producer ordering must be wired before a refused batch can resume.
+	void QueueBdaStoreLog(std::span<const FaultManager::BdaStore> stores);
 	uint32_t ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> stores);
 	// Queues backing publication; callers wait before clearing dirty pages or reusing their data.
 	// `early`: the pages are released before the publication lands (KYTY_FALSE_SHARING_WRITES).
@@ -757,6 +760,17 @@ private:
 		std::vector<PendingBdaAlias> aliases;
 	};
 	std::vector<PendingBdaClaim> m_pending_bda_claims;
+	struct PendingBdaStore {
+		uint64_t address = 0;
+		uint32_t value = 0;
+		uint32_t mask = 0;
+		// GuestBackingAlias is stable for the process lifetime, unlike the Guest VA. Null means
+		// the range was not one contiguous direct-memory backing interval at admission.
+		const uint8_t* backing = nullptr;
+	};
+	// GPU-thread-owned FIFO. Records keep their shader order and exact byte mask; only a future
+	// successful-prefix drain may pop from the front.
+	std::deque<PendingBdaStore> m_pending_bda_stores;
 	// Ambiguous alias candidates are drained and alias-protected before dispatch, then
 	// claimed against the actual written Guest VA after the bitmap identifies the producer.
 	// These entries have claim_id == 0 until their written intervals are promoted at settle.
