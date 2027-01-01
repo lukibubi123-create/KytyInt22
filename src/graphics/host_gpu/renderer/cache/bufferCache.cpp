@@ -6932,9 +6932,33 @@ void BufferCache::PrepareBdaWrites() {
 							continue;
 						}
 						const auto& other = m_slot_buffers[it->second];
-						if (other.CpuAddress() < alias_end &&
-						    other.CpuAddress() + other.Size() > alias.alias_vaddr) {
+						const auto other_begin = std::max(other.CpuAddress(), alias.alias_vaddr);
+						const auto other_end = std::min(other.CpuAddress() + other.Size(), alias_end);
+						if (other_begin >= other_end) {
+							continue;
+						}
+						// A VA overlap alone is not a backing alias: the other buffer may cover
+						// an unmapped hole or a different physical backing object. Compare the
+						// exact translated intervals before refusing the dispatch.
+						std::vector<Libs::LibKernel::Memory::GuestBackingInterval> other_backing;
+						uint64_t other_generation = 0;
+						(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+						    other_begin, other_end - other_begin, &other_backing, &other_generation);
+						if (other_generation != candidate_generation) {
 							ambiguous_alias = true;
+							break;
+						}
+						for (const auto& other_interval: other_backing) {
+							const auto backing_begin = std::max(alias.backing_offset,
+							                                 other_interval.offset);
+							const auto backing_end = std::min(alias.backing_offset + alias.size,
+							                               other_interval.offset + other_interval.size);
+							if (backing_begin < backing_end) {
+								ambiguous_alias = true;
+								break;
+							}
+						}
+						if (ambiguous_alias) {
 							break;
 						}
 					}
