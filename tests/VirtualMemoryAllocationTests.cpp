@@ -805,7 +805,8 @@ void TestGuestBackingAliasQuery() {
 	uint64_t dword_alias_generation = 0;
 	Check(test, Memory::QueryGuestBackingAliases(base + 0x100, sizeof(uint32_t),
 	                                            &dword_aliases, &dword_alias_generation) &&
-	                dword_alias_generation == original_backing_generation &&
+	                dword_alias_generation != 0 && (dword_alias_generation & 1u) == 0 &&
+	                dword_alias_generation == Memory::GuestBackingMapGeneration() &&
 	                dword_aliases.size() == 2,
 	      "dword alias query did not return both exact Guest views at one stable generation");
 	std::sort(dword_aliases.begin(), dword_aliases.end(), [](const auto& a, const auto& b) {
