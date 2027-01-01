@@ -5010,6 +5010,11 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 	if (!GuestGpu::IsGpuThread() || image.info.data.Empty()) {
 		return true; // Non-backed metadata retains its existing path.
 	}
+	if (m_buffer_cache.HasPendingBdaStores() &&
+	    !m_buffer_cache.IsDrainingPendingBdaStores() &&
+	    !m_buffer_cache.DrainPendingBdaStores()) {
+		return false; // A newer image producer must not overtake an older logged store.
+	}
 	if (image.depth_id) {
 		const auto* depth = m_slot_images.try_get(image.depth_id);
 		if (depth == nullptr || !depth->registered || !depth->info.HasStencil() ||
