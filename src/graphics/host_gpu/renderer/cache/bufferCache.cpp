@@ -6562,6 +6562,23 @@ void BufferCache::SynchronizeBdaBuffers(const RangeSet& mapped_ranges) {
 	// it), or a change of the registered buffers or GPU mappings, which moves the BDA structure
 	// epoch. Everything the command processor orders before later draws (packets writing memory,
 	// waits, cache invalidations, service commands) advances the epoch first.
+	// Alias Guest VAs share the canonical buffer page. CPU dirtied ranges must be
+	// translated before the BDA upload scan, just like the post-dispatch write bitmap.
+	if (BackingCoherenceEnabled()) {
+		EXIT_IF(!RefreshBdaAliasPageTable());
+	}
+	RangeSet canonical_ranges;
+	mapped_ranges.ForEach([&](uint64_t begin, uint64_t end) {
+		for (auto page = Common::AlignDown(begin, CACHING_PAGESIZE); page < end;
+		     page += CACHING_PAGESIZE) {
+			const auto first = std::max(begin, page);
+			const auto last = std::min(end, page + CACHING_PAGESIZE);
+			const auto found = m_bda_alias_to_canonical.find(page);
+			const auto canonical = found != m_bda_alias_to_canonical.end() ? found->second : page;
+			canonical_ranges.Add(canonical + (first - page), last - first);
+		}
+	});
+	const auto& sync_ranges = canonical_ranges;
 	const auto sync_epoch = SyncEpoch::Current();
 	const auto submission = SyncEpoch::CurrentSubmission();
 	const auto structure  = m_bda_structure_epoch.load(std::memory_order_acquire);
@@ -6571,7 +6588,7 @@ void BufferCache::SynchronizeBdaBuffers(const RangeSet& mapped_ranges) {
 		Profiler::CountFrameEvent(Profiler::FrameEvent::BdaSyncEpochSkips);
 		m_bda_epoch_totals.skips++;
 		if (m_bda_epoch_verify != 0) {
-			VerifyBdaEpochSkip(mapped_ranges);
+			VerifyBdaEpochSkip(sync_ranges);
 		}
 		return;
 	}
@@ -6596,7 +6613,7 @@ void BufferCache::SynchronizeBdaBuffers(const RangeSet& mapped_ranges) {
 	const auto uploaded_before = m_bda_pass_upload_bytes;
 	m_bda_count_uploads        = same_submission;
 	const auto pass_start      = BufferLookupStats::Now();
-	SynchronizeBdaBuffersNow(mapped_ranges);
+	SynchronizeBdaBuffersNow(sync_ranges);
 	if (pass_start != 0) {
 		BufferLookupStats::AddPart(static_cast<BufferLookupStats::Part>(m_bda_pass_kind),
 		                           BufferLookupStats::Now() - pass_start);
