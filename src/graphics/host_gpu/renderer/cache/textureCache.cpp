@@ -5637,7 +5637,7 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 	// native clear is recorded; its readback publishes that plane from the parent's stencil aspect.
 	uint64_t backing_claim = 0;
 	if ((range.aspectMask == vk::ImageAspectFlagBits::eColor ||
-	     range.aspectMask == vk::ImageAspectFlagBits::eDepth) &&
+	     (range.aspectMask & vk::ImageAspectFlagBits::eDepth)) &&
 	    !ClaimImageBackingWrite(id, image, WriteClaim {}, backing_claim)) {
 		return false;
 	}
