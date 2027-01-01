@@ -21366,10 +21366,12 @@ public:
   void CheckBdaWritesSettle() {
     constexpr const char *name = "BdaWritesSettle";
     constexpr uintptr_t base = 0x0000000207400000ull;
+    constexpr uintptr_t alias_base = base + 0x400000;
     constexpr uint64_t allocation_size = 0x200000;
     constexpr uint64_t allocation_alignment = 0x10000;
     constexpr uint64_t table = base;               // bound through the user-data V#
     constexpr uint64_t header = base + 0x40000;    // has a cache buffer: written
+    constexpr uint64_t alias_header = alias_base + 0x40000; // same backing bytes through another VA
     constexpr uint64_t neighbour = header + 0x4000; // the next 16 KiB page: not written
     constexpr uint64_t unbacked = base + 0x100000; // no cache buffer: the store log's write
     Require(name, "switches",
@@ -21397,6 +21399,14 @@ public:
     code.push_back(EncodeMubuf1(1, 2, 2));
     code.push_back(EncodeMubuf0(0x32, 4));          // buffer_atomic_add v3, v2, s[8:11] offen:4
     code.push_back(EncodeMubuf1(3, 2, 2));
+    AppendVMovU32(&code, 30, 40);
+    AppendBufferLoadDword(&code, 0, 30);            // v0 = table[10] (selector of the alias V#)
+    code.push_back(EncodeVop1(0x02, 22, Vgpr(0)));  // v_readfirstlane_b32 s22, v0
+    code.push_back(EncodeSmem0(0x0a, 16, 0));       // s_buffer_load_dwordx4 s[16:19], s[0:3], s22
+    code.push_back(EncodeSmem1(0, 22));
+    AppendVMovU32(&code, 3, 7);
+    code.push_back(EncodeMubuf0(0x32, 4));          // buffer_atomic_add through the alias
+    code.push_back(EncodeMubuf1(3, 2, 2));
     code.push_back(EncodeMubuf0(0x1c));             // buffer_store_dword v1, v2, s[12:15] offen
     code.push_back(EncodeMubuf1(1, 3, 2));
     AppendEnd(&code);
@@ -21417,6 +21427,13 @@ public:
                                                            allocation_alignment) == 0 &&
                 mapped == reinterpret_cast<void *>(base),
             "BDA-write direct mapping failed");
+    void *alias_mapped = reinterpret_cast<void *>(alias_base);
+    Require(name, "direct alias mapping",
+            Libs::LibKernel::Memory::KernelMapDirectMemory(
+                &alias_mapped, allocation_size, 0x3, 0x10, direct_offset,
+                allocation_alignment) == 0 &&
+                alias_mapped == reinterpret_cast<void *>(alias_base),
+            "BDA-write direct-memory alias mapping failed");
     std::memset(mapped, 0, allocation_size);
     const auto v_sharp = [](uint64_t address, uint32_t records) {
       return std::array<u32, 4>{static_cast<u32>(address), static_cast<u32>(address >> 32u),
@@ -21425,10 +21442,13 @@ public:
     auto *table_words = reinterpret_cast<u32 *>(table);
     const auto header_vsharp = v_sharp(header, 16);
     const auto unbacked_vsharp = v_sharp(unbacked, 16);
+    const auto alias_vsharp = v_sharp(alias_header, 16);
     std::copy(header_vsharp.begin(), header_vsharp.end(), table_words);
     std::copy(unbacked_vsharp.begin(), unbacked_vsharp.end(), table_words + 4);
-    table_words[8] = 0;  // selectors: byte offsets of the two V#s in the table
+    std::copy(alias_vsharp.begin(), alias_vsharp.end(), table_words + 8);
+    table_words[8] = 0;  // selectors: byte offsets of the V#s in the table
     table_words[9] = 16;
+    table_words[10] = 32;
     reinterpret_cast<u32 *>(neighbour)[0] = 0x0badf00du;
 
     {
@@ -21444,8 +21464,11 @@ public:
         scheduler.Begin(registers, user_config, shaders);
         auto &cache = context.GetBufferCache();
         context.MapMemory(base, allocation_size);
-        // Psr's other kernels bind the header through static V#s first: it has a cache buffer.
+        context.MapMemory(alias_base, allocation_size);
+        // Both views have cache buffers; the BDA page table must route the alias to the
+        // canonical buffer so writes through either VA share one physical GPU destination.
         (void)cache.FindBuffer(header, BufferCache::CACHING_PAGESIZE);
+        (void)cache.FindBuffer(alias_header, BufferCache::CACHING_PAGESIZE);
         shaders.SetCsShader({.data_addr = reinterpret_cast<uint64_t>(code.data()),
                              .num_thread_x = 1, .num_thread_y = 1, .num_thread_z = 1,
                              .wave_size = 64, .user_sgpr = 4, .tgid_x_en = true});
@@ -21460,8 +21483,9 @@ public:
                 "the page the dispatch wrote through BDA is not GPU-owned after the dispatch");
         Require(name, "other pages clean",
                 !cache.IsRegionGpuModified(neighbour, 4) &&
-                    !cache.IsRegionGpuModified(unbacked, 4),
-                "a page the dispatch did not write became GPU-owned");
+                    !cache.IsRegionGpuModified(unbacked, 4) &&
+                    cache.IsRegionGpuModified(alias_header, 4),
+                "a page the dispatch did not write became GPU-owned, or the written alias was not protected");
       });
       // Guest-thread reads: the protected page faults and is read back from the GPU.
       const auto header_word = *reinterpret_cast<volatile u32 *>(header);
@@ -21469,8 +21493,9 @@ public:
       const auto neighbour_word = *reinterpret_cast<volatile u32 *>(neighbour);
       const auto unbacked_word = *reinterpret_cast<volatile u32 *>(unbacked);
       Require(name, "CPU read after the dispatch",
-              header_word == 0xc0ffee42u && header_sum == 5u,
-              "a guest read after the dispatch did not see the BDA store and atomic: " +
+              header_word == 0xc0ffee42u && header_sum == 12u &&
+                  *reinterpret_cast<volatile u32 *>(alias_header) == header_word,
+              "a guest read after writes through both backing aliases did not see the ordered BDA stores: " +
                   Hex(header_word) + " " + Hex(header_sum));
       const auto unbacked_expected =
           ShaderRecompiler::GetCodegenOptions().bda_store_log ? 0xc0ffee42u : 0u;
@@ -21481,12 +21506,16 @@ public:
       context.GetGpu().SendCommandSync([&] {
         auto &scheduler = context.GetCommandScheduler();
         RenderExecutorTestAccess::ResetBindings(context.GetRenderExecutor());
+        context.UnmapMemory(alias_base, allocation_size);
         context.UnmapMemory(base, allocation_size);
         scheduler.Finish();
       });
       LibKernel::Memory::InstallGpuResources(nullptr);
       context.ShutdownGpu();
     }
+    Require(name, "unmap direct alias",
+            Libs::LibKernel::Memory::KernelMunmap(alias_base, allocation_size) == 0,
+            "BDA-write alias mapping release failed");
     Require(name, "unmap direct backing",
             Libs::LibKernel::Memory::KernelMunmap(base, allocation_size) == 0,
             "BDA-write mapping release failed");
