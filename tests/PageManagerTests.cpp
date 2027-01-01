@@ -228,6 +228,30 @@ void TestAllAccessWatchers() {
   Check(VirtualFree(memory, 0, MEM_RELEASE) != 0, "VirtualFree failed");
 }
 
+void TestAllAccessWatchersAcrossAliases() {
+  PageManager manager;
+  const auto page_size = manager.GetPageSize();
+  auto *memory = Allocate(page_size * 2);
+  const auto address = reinterpret_cast<uint64_t>(memory);
+  auto *first_alias = memory;
+  auto *second_alias = memory + page_size;
+
+  // Distinct Guest views can be on different pages. Each record owns one reference per
+  // alias, so draining one record must not expose another record's still-pending view.
+  manager.UpdatePageAccessWatchers<true>(address, 4);
+  manager.UpdatePageAccessWatchers<true>(address + page_size, 4);
+  Check(Protection(first_alias) == PAGE_NOACCESS &&
+            Protection(second_alias) == PAGE_NOACCESS,
+        "all-access watchers did not protect both backing aliases");
+  manager.UpdatePageAccessWatchers<false>(address, 4);
+  Check(IsWritable(first_alias) && Protection(second_alias) == PAGE_NOACCESS,
+        "releasing the first alias watcher exposed the second alias");
+  manager.UpdatePageAccessWatchers<false>(address + page_size, 4);
+  Check(IsWritable(second_alias),
+        "releasing the final alias watcher did not restore access");
+  Check(VirtualFree(memory, 0, MEM_RELEASE) != 0, "VirtualFree failed");
+}
+
 void TestSharedWatcherCounts() {
   PageManager manager;
   const auto page_size = manager.GetPageSize();
@@ -1125,6 +1149,7 @@ int main(int argc, char **argv) {
   }
   TestWatchAndUnwatch();
   TestAllAccessWatchers();
+  TestAllAccessWatchersAcrossAliases();
   TestSharedWatcherCounts();
   TestCrossRegionRange();
   TestBatchedWatcherRanges();
