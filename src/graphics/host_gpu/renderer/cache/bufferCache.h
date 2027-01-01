@@ -782,6 +782,7 @@ private:
 		// Exact, deduplicated Guest VA views of this dword at admission. Mapping barriers
 		// must drain the record before these views can be replaced.
 		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+		bool watchers_acquired = false;
 	};
 	// GPU-thread-owned FIFO. Records keep their shader order, exact byte mask, stable backing
 	// identity, and alias watcher references; only DrainPendingBdaStores pops its successful prefix.
