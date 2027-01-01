@@ -5622,6 +5622,7 @@ void ReportRejectedClear(const char* site, ImageId id, const Image& image, Clear
 bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format format,
                               const vk::ImageSubresourceRange& range, const vk::ClearValue& clear,
                               const char* site) {
+	EnsurePendingBdaStoresDrained();
 	KYTY_GPU_OP_SITE("texcache.clear");
 	if (command.IsInvalid()) {
 		EXIT("TextureCache: invalid command buffer for an image clear (%s)\n",
