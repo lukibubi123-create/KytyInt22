@@ -277,9 +277,12 @@ validation remain separate acceptance requirements.
 
 - Keep tests for disjoint fragments, exact partial publication, cancellation,
   transfer, resource retirement, slot-generation reuse, and stale completion.
-- Add randomized/model-based operation sequences that assert: live entries are
-  globally disjoint, every fragment preserves its Guest-VA correspondence, and
-  failed transitions do not mutate generation or state.
+- A fixed-seed fragment-transition model now interleaves partial activation and
+  cancellation across 64 disjoint slices. After every operation it checks global
+  ordering/disjointness, exact Guest-VA correspondence, live state/claim identity,
+  cancellation removal, and that rejected duplicate transitions do not advance
+  the registry generation. Broader randomized sequences that include publication,
+  transfer, retirement, and stale completion remain open.
 - The vector-backed write path remains linear (rebuild/sort and owner-wide scans).
   This is a performance limitation, not a reason to weaken the correctness gate.
 
