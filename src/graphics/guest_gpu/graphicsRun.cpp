@@ -160,6 +160,9 @@ static uint64_t IndexElementSize(uint32_t index_type_and_size) {
 
 void ReadGuestForCp(uint64_t vaddr, uint64_t size, void* dst) {
 	EXIT_IF(vaddr == 0 || dst == nullptr);
+	// CP reads can succeed through the clean-backing fast path without faulting. Drain the
+	// deferred BDA FIFO first so command packets/descriptors never observe stale Guest bytes.
+	EXIT_IF(!LibKernel::Memory::DrainPendingBdaStores());
 	if (LibKernel::Memory::TryReadGpuCleanBacking(vaddr, dst, size)) {
 		return;
 	}
