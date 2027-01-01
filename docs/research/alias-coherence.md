@@ -991,3 +991,31 @@ claims are live. No blanket depth-allocation claim is valid for this separate pl
 
 Validation status: source-level change committed; compile and tests remain subject
 to the current Windows CI run. GPU runtime coverage is not available in that workflow.
+
+
+### Stencil clear commit ordering (2027-01-01)
+
+The stencil association's GPU-written state is no longer committed before a
+depth/stencil clear command. `ClearImage` now keeps the associated stencil slot
+identity through command recording and calls `CommitGpuWrite` for that slot only
+after the attachment clear or transfer clear has been recorded. The partial
+subresource path still refreshes the stencil slot before the clear, and the full
+subresource path still tracks it before the clear; neither path marks it GPU-written
+until the command exists.
+
+This corrects the producer ordering, but it does **not** yet establish independent
+stencil backing ownership. `ClaimImageBackingWrite` intentionally bypasses records
+with `depth_id`, while `DownloadImageMemory` rejects those records and reads back
+only the parent depth image's `info.data` range. The stencil record's `info.data`
+is a separate Guest range. Therefore a stencil claim cannot safely reuse the
+parent image's current publication path: it needs a readback/publication operation
+that extracts the stencil aspect from the parent's native image and writes exactly
+the associated record's Guest range, with mapping-generation and pending-writeback
+protection. Reparenting/retirement of the association must also be coordinated with
+any live claim. Until that exists, stencil remains on its legacy ownership path;
+no independent claim is advertised as implemented.
+
+Validation: source-level ordering fix committed. The Windows CI run for the prior
+depth-clear commit had configured successfully and entered Build; its final result
+was not yet available when this follow-up push was made. The new push starts a
+fresh CI run. GPU runtime coverage remains outside the current Windows workflow.
