@@ -7324,8 +7324,8 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 			const bool deferable = !m_pending_bda_stores.empty() &&
 			    std::all_of(m_pending_bda_stores.begin(), m_pending_bda_stores.end(),
 			                [](const PendingBdaStore& pending) {
-				                return pending.has_backing && pending.backing != nullptr &&
-				                       pending.map_generation != 0 &&
+				                return pending.has_backing && pending.watchers_acquired &&
+				                       pending.backing != nullptr && pending.map_generation != 0 &&
 				                       (pending.map_generation & 1u) == 0 &&
 				                       !pending.aliases.empty();
 			                });
@@ -7629,7 +7629,7 @@ void BufferCache::SettleBdaWrittenRange(uint64_t vaddr, uint64_t size, uint64_t 
 }
 
 void BufferCache::ReleasePendingBdaStoreWatchers(const PendingBdaStore& store) {
-	if (!store.has_backing) {
+	if (!store.has_backing || !store.watchers_acquired) {
 		return;
 	}
 	for (const auto& alias: store.aliases) {
@@ -7695,6 +7695,7 @@ void BufferCache::QueueBdaStoreLog(std::span<const FaultManager::BdaStore> store
 			for (const auto& alias: pending.aliases) {
 				m_page_manager.UpdatePageAccessWatchers<true>(alias.alias_vaddr, alias.size);
 			}
+			pending.watchers_acquired = true;
 		}
 		m_pending_bda_stores.push_back(std::move(pending));
 		m_has_pending_bda_stores.store(true, std::memory_order_release);
@@ -7705,8 +7706,9 @@ bool BufferCache::DrainPendingBdaStores() {
 	EXIT_IF(!GuestGpu::IsGpuThread());
 	while (!m_pending_bda_stores.empty()) {
 		const auto& pending = m_pending_bda_stores.front();
-		if (!pending.has_backing || pending.backing == nullptr || pending.aliases.empty() ||
-		    pending.map_generation == 0 || (pending.map_generation & 1u) != 0) {
+		if (!pending.has_backing || !pending.watchers_acquired || pending.backing == nullptr ||
+		    pending.aliases.empty() || pending.map_generation == 0 ||
+		    (pending.map_generation & 1u) != 0) {
 			return false;
 		}
 
