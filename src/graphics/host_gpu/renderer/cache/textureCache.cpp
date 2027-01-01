@@ -5644,6 +5644,11 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 	uint64_t stencil_claim = 0;
 	if (stencil_id &&
 	    !ClaimImageBackingWrite(stencil_id, m_slot_images[stencil_id], WriteClaim {}, stencil_claim)) {
+		if (backing_claim != 0) {
+			EXIT_IF(!m_backing_ownership.CancelClaim(
+			    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image, id),
+			    backing_claim));
+		}
 		return false;
 	}
 	command.EndRendering();
