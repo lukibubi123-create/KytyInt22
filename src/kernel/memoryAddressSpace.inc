@@ -668,6 +668,11 @@ public:
 				return query_linear();
 			}
 		}
+		// Walk the sorted backing index for each source segment. The previous interval-tree
+		// traversal could prune a partially overlapping alias on Windows after placeholder
+		// mappings were split, even though the same mapping was present in the index. A linear
+		// scan is bounded by the number of live Guest mappings and keeps the clipping semantics
+		// identical for whole-range and partial-overlap queries.
 		auto current = vaddr;
 		while (current < end) {
 			auto next = m_maps.upper_bound(current);
@@ -683,39 +688,17 @@ public:
 			const auto source_end = std::min(end, source.vaddr + source.size);
 			const auto backing_start = source.backing_offset + current - source.vaddr;
 			const auto backing_end = backing_start + source_end - current;
-			const auto alias_flag = m_backing_alias_flags.find(source.vaddr);
-			if (alias_flag == m_backing_alias_flags.end()) {
-				ranges.clear();
-				return false;
-			}
-			if (!alias_flag->second) {
-				ranges.push_back({current, current, backing_start, backing_end - backing_start});
-				current = source_end;
-				continue;
-			}
-			auto append_aliases = [&](auto&& self, size_t node, size_t first,
-			                          size_t last) -> void {
-				if (first >= m_backing_index.size() ||
-				    m_backing_index_max_end[node] <= backing_start ||
-				    m_backing_index[first].entry.backing_offset >= backing_end) {
-					return;
+			for (const auto& indexed: m_backing_index) {
+				const auto& mapping = indexed.entry;
+				if (mapping.backing_offset >= backing_end) break;
+				const auto overlap_start = std::max(backing_start, mapping.backing_offset);
+				const auto overlap_end = std::min(backing_end, mapping.backing_offset + mapping.size);
+				if (overlap_start < overlap_end) {
+					ranges.push_back({current + overlap_start - backing_start,
+					                  mapping.vaddr + overlap_start - mapping.backing_offset,
+					                  overlap_start, overlap_end - overlap_start});
 				}
-				if (last - first == 1) {
-					const auto& mapping = m_backing_index[first].entry;
-					const auto overlap_start = std::max(backing_start, mapping.backing_offset);
-					const auto overlap_end = std::min(backing_end, mapping.backing_offset + mapping.size);
-					if (overlap_start < overlap_end) {
-						ranges.push_back({current + overlap_start - backing_start,
-						                  mapping.vaddr + overlap_start - mapping.backing_offset,
-						                  overlap_start, overlap_end - overlap_start});
-					}
-					return;
-				}
-				const auto middle = first + (last - first) / 2;
-				self(self, node * 2, first, middle);
-				self(self, node * 2 + 1, middle, last);
-			};
-			append_aliases(append_aliases, 1, 0, m_backing_index_tree_base);
+			}
 			current = source_end;
 		}
 		std::sort(ranges.begin(), ranges.end(), [](const auto& a, const auto& b) {
