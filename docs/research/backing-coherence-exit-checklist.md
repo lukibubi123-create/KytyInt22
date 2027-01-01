@@ -73,10 +73,10 @@ here describes source integration; it does not imply a successful build or runti
 - The BDA store-log path checks the shared registry as well as VA-local dirty/publication
   state. Stable previous owners are published before a logged write is applied; aliases
   are invalidated/marked CPU-modified afterward.
-- The store-log path is intentionally fail-closed for unresolved owners, mapping
-  transactions, pending publications, and GPU-dirty aliases. Its remaining data-loss
-  limitation is explicitly listed below: refused records are currently dropped rather
-  than retained for retry, and pending BDA producers are not merged with the log.
+- The store-log path is fail-closed for unresolved owners, mapping transactions, pending
+  publications, and GPU-dirty aliases. Refused records with a fully captured backing identity
+  and complete alias set are now retained in an ordered retry FIFO; records without that
+  identity still fail-stop. Retry ordering and race coverage remain validation blockers.
 - `KYTY_BACKING_COHERENCE` is a startup-only diagnostic rollback switch. It cannot be
   changed while claims are live; disabling it restores VA-local tracking, not correct
   cross-alias coherence.
@@ -128,12 +128,10 @@ here describes source integration; it does not imply a successful build or runti
 - The latest mapping-admission fix gates command-stream submissions and drains admitted
   GPU work before `MapBacking`/`UnmapBacking` take address-space locks or publish an odd
   mapping generation. The guard spans commit/rollback and remapped-view resynchronization.
-- Important boundary for the BDA retry work: `MappingGuard` currently drains admitted
-  command-stream work, but it does not yet know about host-side deferred BDA stores. Before
-  retrying stores are enabled, the guard must synchronously drain that queue on the GPU lane
-  after `WaitForIdle()` and before the map transaction starts (and directly on the GPU lane
-  for a CP-initiated mapping). Otherwise a captured stable pointer avoids redirection but a
-  remap can still overtake the deferred write in Guest-visible order.
+- `MappingGuard` now drains the pending BDA FIFO synchronously on the GPU lane after
+  `WaitForIdle()` and before the map transaction starts; CP-initiated mappings drain directly
+  on the GPU lane. A failed drain aborts the mapping rather than allowing a remap to overtake
+  an unapplied store.
 
 ### Validation status
 
@@ -263,29 +261,35 @@ validation remain separate acceptance requirements.
 - The host virtual-memory fixture now checks the exact one-dword backing translation used
   to qualify that identity: source VA, backing offset, byte size, and an unchanged even
   mapping generation. This validates the metadata prerequisite, not queue draining or retry.
-- This FIFO is currently admission-only: no drain routine or guest/mapping barrier consumes it
-  yet, and SettleBdaWrites still fail-stops on a nonzero refused count. It is not safe to resume
-  execution with queued records. The next implementation step is the prefix drain, followed by
-  owner/publication revalidation and the Guest read/write and MappingGuard integration.
-- Pending BDA records now retain the exact, deduplicated alias-view ranges observed for
-  their source dword, together with the stable backing offset and map generation. Admission
-  accepts that identity only when the source dword is one fully backed interval, every alias
-  reports the same source/offset/size, and the map generation remains unchanged. The virtual-
-  memory regression test checks both Guest views of one dword and their exact offsets. This is
-  still capture-only: the aliases are not watched and the queue is not drained yet.
-- The page tracker now exposes an explicit all-access range-watcher API
-  (UpdatePageAccessWatchers<track>), distinct from its write-only convenience API.
-  It installs/removes the existing access-watcher count and therefore requests
-  PAGE_NOACCESS, allowing a future queue barrier to fault on Guest reads as well as writes.
-  PageManagerTests covers overlapping all-access references, coexistence with a write-only
-  watcher, CountWatchedPages, and restoration of the correct protection after each release.
-  This is a prerequisite only: no BDA queue entries acquire these watchers yet, and no
-  fault handler drains the queue.
-- Still blocking: queue admission must not bypass owner resolution, pending GPU publications, or
-  overlapping BDA producer claims. Guest reads and writes through every alias must drain relevant
-  queued records before observing or overwriting their bytes. MappingGuard must drain the complete
-  queue synchronously on the GPU lane before a map/unmap transaction. New dispatches must drain
-  older queued stores first to preserve dispatch order.
+- Pending BDA records retain the exact, deduplicated alias-view ranges observed for their
+  source dword, the stable backing pointer/offset, and the admission map generation. Admission
+  accepts that identity only when the dword is one fully backed interval, every alias reports
+  the same source/offset/size, and the generation remains stable. The virtual-memory regression
+  fixture checks both Guest views and their exact offsets.
+- `DrainPendingBdaStores` is GPU-thread-only. It revalidates the current backing pointer,
+  backing offset, complete alias set, and stable map generation before each record; it applies
+  records one at a time through the existing owner/publication preflight and removes only the
+  successfully applied FIFO prefix. A refused front record and its suffix remain queued.
+  Re-entry into queue admission is suppressed while the drain calls the shared apply path.
+- Each stable queue record acquires an all-access watcher on every deduplicated alias before
+  publishing the pending flag. This forces both Guest reads and writes to fault. The watcher
+  references are released only after that record is applied; overlapping records therefore
+  retain independent reference counts. Destruction with unapplied records is fail-stop.
+- Guest fault handling checks the atomic pending flag and synchronously drains on the GPU lane
+  before owner resolution or the VA-local fallback, including for aliases not GPU-mapped.
+  `MappingGuard` drains after `WaitForIdle()` and before a map/unmap transaction; CP-initiated
+  mapping drains directly. `PrepareBdaWrites` drains before a newer BDA dispatch, and
+  `SynchronizeGpuBackingForRead` drains before GPU-side backing reads. Shutdown also drains
+  before stopping the GPU lane.
+- Settle may defer only when every queued record has a stable backing identity and a nonempty
+  complete alias set protected by all-access watchers. Unbacked, split, ambiguous, or unstable
+  records still fail-stop. Store-log overflow remains fatal because the shader has already
+  executed stores that were never retained.
+- Still blocking: validate that every GPU producer/consumer path that can touch the same backing
+  bytes observes the queue barrier, and prove ordering against overlapping BDA producer claims
+  and pending publications. Add deterministic tests for successful-prefix retry, refusal at the
+  front, masked byte/short stores and neighbouring bytes, overlapping records, alias Guest
+  reads/writes, mapping transactions, concurrent faults, and producer overlap.
 - Store-log overflow remains a separate unrecoverable condition until the shader log has a
   lossless spill/capacity protocol; a retry queue cannot reconstruct records the shader never
   retained.
