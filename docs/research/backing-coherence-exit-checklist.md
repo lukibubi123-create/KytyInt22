@@ -143,10 +143,9 @@ validation remain separate acceptance requirements.
   correctness once the conflicting lock holder makes progress.
 - Validation still required: Windows U59 build/CTest and a deterministic test that holds the
   mapping/index lock while the refresh command runs, then verifies that a later retry installs
-  the new buffer and image alias watchers. The latest workflow is
-  [53201735973](https://github.com/lukibubi123-create/KytyInt22/actions/runs/53201735973)
-  on the documentation-updated branch head; it is still running, so this change is
-  not yet build- or runtime-verified.
+  the new buffer and image alias watchers. The workflow that started for the
+  preceding source head was cancelled by subsequent documentation commits before
+  checkout/build, so this change is not yet build- or runtime-verified.
 
 ## Correctness blockers
 
@@ -320,8 +319,9 @@ integration test, but its Vulkan execution remains open. The BDA store-log retry
 queue is still a correctness blocker. Mapping-admission and alias-watcher retry
 hardening are implemented but still need deterministic concurrency tests.
 
-The latest Windows workflow for branch head `9ef84b4` is
-[53201735973](https://github.com/lukibubi123-create/KytyInt22/actions/runs/53201735973)
-and is in progress. This documentation does not claim that build, CTest, or GPU
-runtime validation has passed. Keep the validation gate open until the workflow
-completes and the Vulkan-only tests are run on a supported device.
+The most recent source-bearing Windows workflow was cancelled by the subsequent
+documentation-only pushes before checkout/build. There is no completed Windows
+build/CTest result for the current branch head. This documentation does not claim
+that build, CTest, or GPU runtime validation has passed. Keep the validation gate
+open until a workflow completes and the Vulkan-only tests are run on a supported
+device.
