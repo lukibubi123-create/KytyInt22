@@ -1231,6 +1231,7 @@ void BufferCache::ChangeRegister(BufferId id) {
 		                            size_pages * sizeof(vk::DeviceAddress), 0);
 		buffer.is_deleted = true;
 	}
+	m_bda_alias_generation = 0; // Registration changes the canonical candidate set even if mappings did not move.
 	if (!RefreshBdaAliasPageTable()) {
 		m_bda_alias_generation = 0;
 	}
