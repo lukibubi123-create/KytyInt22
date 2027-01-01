@@ -7611,7 +7611,20 @@ void BufferCache::QueueBdaStoreLog(std::span<const FaultManager::BdaStore> store
 		const auto address = store.Address() & ~uint64_t {3};
 		const auto* backing = static_cast<const uint8_t*>(
 		    Libs::LibKernel::Memory::GuestBackingAlias(address, sizeof(uint32_t)));
-		m_pending_bda_stores.push_back({address, store.value, store.mask, backing});
+		std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+		uint64_t map_generation = 0;
+		const bool fully_backed =
+		    Libs::LibKernel::Memory::QueryGuestBackingIntervals(address, sizeof(uint32_t),
+		                                                         &intervals, &map_generation);
+		const bool one_backing_interval =
+		    fully_backed && map_generation != 0 && (map_generation & 1u) == 0 &&
+		    intervals.size() == 1 && intervals.front().source_vaddr == address &&
+		    intervals.front().size == sizeof(uint32_t) && backing != nullptr &&
+		    Libs::LibKernel::Memory::GuestBackingMapGeneration() == map_generation;
+		m_pending_bda_stores.push_back({address, store.value, store.mask,
+		                                one_backing_interval ? backing : nullptr,
+		                                one_backing_interval ? intervals.front().offset : 0,
+		                                one_backing_interval});
 	}
 }
 
