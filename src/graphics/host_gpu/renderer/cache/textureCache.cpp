@@ -5738,6 +5738,42 @@ void TextureCache::DownloadDepth(Image& image, vk::Buffer destination, uint64_t 
 	             destination_offset, info.data.size, tiles);
 }
 
+void TextureCache::DownloadStencil(Image& image, Image& stencil, vk::Buffer destination,
+                                      uint64_t destination_offset) {
+	// The stencil plane has an independent Guest layout but is stored in the depth image's
+	// native stencil aspect. Mirror UploadImage's stencil detile parameters exactly.
+	auto info = image.info;
+	info.data = stencil.info.data;
+	info.resources = {stencil.stencil_subresources.level_count,
+	                  stencil.stencil_subresources.layer_count};
+	info.guest_format = Prospero::BufferFormat::k8UInt;
+	info.bytes_per_block = 1;
+	if (info.IsTiled()) {
+		info.pitch = TileGetDepthPitch(info.extent.width, 1, 0);
+	}
+	const auto layers = info.resources.layers;
+	if (layers == 0 || info.data.size % layers != 0 ||
+	    Prospero::NumBytesPerElement(info.guest_format) != info.bytes_per_block ||
+	    image.backing.samples != 1 || info.samples != 1) {
+		EXIT("TextureCache: invalid stencil readback layout\n");
+	}
+	const auto slice_size = info.data.size / layers;
+	auto copies = BuildDepthCopies(info, slice_size, vk::ImageAspectFlagBits::eStencil);
+	for (auto& copy: copies) {
+		copy.imageSubresource.baseArrayLayer += stencil.stencil_subresources.base_layer;
+	}
+	if (!info.IsTiled()) {
+		for (auto& copy: copies) {
+			copy.bufferOffset += destination_offset;
+		}
+		image.Download(copies, destination, destination_offset, info.data.size);
+		return;
+	}
+	const auto tiles = BuildDepthTiles(info);
+	m_tiler.TileImage(image, copies, destination, destination_offset, info.data.size,
+	                  info.data.size, tiles);
+}
+
 void TextureCache::DownloadImage(Image& image, Buffer& destination, uint64_t destination_offset,
                                      uint64_t destination_size, ImageDownload transfer) {
 	DownloadImageTo(image, destination.Handle(), destination_offset,
