@@ -6619,7 +6619,8 @@ bool TextureCache::DownloadStencilMemory(ImageId id) {
 	auto* depth = m_slot_images.try_get(depth_id);
 	if (depth == nullptr || !depth->registered || depth->backing.image == nullptr ||
 	    depth->info.metadata.stencil_compressed || depth->info.samples != 1 ||
-	    depth->backing.samples != 1 || !depth->SafeToDownload() || !depth->FullyResident()) {
+	    depth->backing.samples != 1 || depth->IsBufferModified() || depth->IsCpuDirty() ||
+	    !depth->FullyResident()) {
 		return false;
 	}
 	const auto range = stencil->info.data;
