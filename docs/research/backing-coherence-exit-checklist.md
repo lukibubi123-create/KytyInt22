@@ -260,6 +260,9 @@ validation remain separate acceptance requirements.
   is one direct-memory interval—the process-lifetime GuestBackingAlias pointer plus its original
   backing offset. Holes, non-direct mappings, split intervals, or a changing map generation are
   marked as lacking a captured backing identity and must be resolved again by a future drain.
+- The host virtual-memory fixture now checks the exact one-dword backing translation used
+  to qualify that identity: source VA, backing offset, byte size, and an unchanged even
+  mapping generation. This validates the metadata prerequisite, not queue draining or retry.
 - This FIFO is currently admission-only: no drain routine or guest/mapping barrier consumes it
   yet, and SettleBdaWrites still fail-stops on a nonzero refused count. It is not safe to resume
   execution with queued records. The next implementation step is the prefix drain, followed by
