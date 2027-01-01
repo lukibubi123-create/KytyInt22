@@ -1019,3 +1019,36 @@ Validation: source-level ordering fix committed. The Windows CI run for the prio
 depth-clear commit had configured successfully and entered Build; its final result
 was not yet available when this follow-up push was made. The new push starts a
 fresh CI run. GPU runtime coverage remains outside the current Windows workflow.
+
+
+### Independent stencil backing ownership and readback (2027-01-01)
+
+Stencil plane ownership now uses the associated stencil slot as its resource identity
+and claims exactly that slot's separate `info.data` Guest range. Depth and stencil
+are independent claims; a combined depth/stencil clear reserves both ranges before
+recording the clear and activates both only after the native command is recorded.
+The `MarkGpuWritten` producer also reserves and activates the stencil plane
+separately. The redundant post-`ClearImage` stencil commit in
+`ClearImageFromBuffer` was removed because the common clear path now owns that
+transition.
+
+The readback path mirrors the established stencil upload layout: it reads the native
+Vulkan stencil aspect from the parent depth/stencil image, applies the same
+one-byte-per-texel Guest layout, depth pitch, subresource layer offset, and depth
+tiling metadata, then publishes only the associated stencil Guest range. It uses
+the same backing-publication tick and pending-writeback guard as ordinary image
+readback, so CPU writes racing the deferred write-back are preserved. Unsupported
+compressed or multisampled stencil layouts remain on the pre-existing fallback and
+do not create a backing claim.
+
+A stencil owner handoff now resolves through its associated depth image while the
+association is live. Before an association is reparented, all of its outstanding
+claims are published through the old parent; deleting an association already runs
+the common owner-retirement path, which now understands stencil records. This keeps
+the claim's resource identity stable without retiring a slot that may be reused.
+
+Validation status: source integration is committed in the working branch. The
+available Windows CI run was cancelled by subsequent pushes before reaching
+checkout/build, and the newest commit currently has no associated workflow run.
+No successful compile or GPU runtime test is claimed. In particular, the Vulkan
+stencil-aspect readback and tiled Guest byte layout still require runtime validation.
