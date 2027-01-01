@@ -422,6 +422,11 @@ bool RenderContext::SynchronizeGpuBackingForRead(uint64_t vaddr, uint64_t size) 
 	    !IsMapped(vaddr, size)) {
 		return false;
 	}
+	// GPU-side consumers must observe older deferred BDA stores too; host page watchers alone
+	// cannot serialize a resource upload or backing read that never touches the Guest VA.
+	if (m_buffer_cache.HasPendingBdaStores() && !m_buffer_cache.DrainPendingBdaStores()) {
+		return false;
+	}
 
 	using Libs::LibKernel::Memory::GuestBackingAliasRange;
 	// The VA cache indexes are intentionally retained. Resolve the other Guest views first,
