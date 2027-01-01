@@ -747,6 +747,34 @@ test are now in `BackingOwnershipTests.cpp`. The ambiguous BDA alias behavior st
 lacks a producer-level end-to-end test. No build, CTest run, or emulator runtime
 validation has been performed for these changes.
 
+### BDA alias preflight: exact backing-overlap check (2027-01-01)
+
+The fail-closed BDA preflight now distinguishes a virtual-address overlap from
+an actual shared-backing overlap. For each alias view of a candidate interval it
+intersects the view with every other live cache buffer, translates that exact
+intersection with `QueryGuestBackingIntervals`, and compares the resulting
+backing-offset intervals against the alias's backing interval.
+
+This avoids rejecting a candidate merely because another buffer's Guest-VA
+reservation covers the same virtual range while resolving to a different
+backing object (or to a stable unmapped hole). It does **not** make shared BDA
+backing safe: when two live cache buffers resolve overlapping bytes to the same
+backing offsets, preparation still fails before dispatch. A zero or mismatched
+mapping generation also remains fail-closed; an unstable snapshot must never be
+treated as proof that no alias exists.
+
+The distinction matters because the BDA page table still contains each buffer's
+own Vulkan device address, and `SettleBdaWrittenRange` still resolves the
+written bitmap by Guest VA. Removing the guard without changing both paths
+would allow two divergent GPU copies and would settle only whichever VA the
+bitmap reports. The next implementation step is therefore not to relax this
+check: it is to establish a canonical page-to-device-address mapping and
+translate written-page ranges to that same canonical producer before pending
+ownership activation and settle.
+
+Validation status: source-level change only. No build, unit-test, or emulator
+runtime result is claimed for this refinement.
+
 ### Interval lookup optimization
 
 The runtime now keeps a lazy backing-offset index beside the Guest-VA mapping table.
