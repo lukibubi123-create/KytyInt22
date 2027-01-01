@@ -7304,7 +7304,7 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 	}
 	if (!writes.stores.empty()) {
 		Profiler::CountFrameEvent(Profiler::FrameEvent::BdaLoggedStores, writes.stores.size());
-		const auto refused_store_writes = ApplyBdaStoreLog(writes.stores, shader_hash);
+		const auto refused_store_writes = ApplyBdaStoreLog(writes.stores);
 		if (refused_store_writes != 0) {
 			// A refused record is a real guest write, not a disposable cache miss. The old
 			// implementation counted it as dropped and continued with stale backing bytes.
@@ -7603,8 +7603,7 @@ void BufferCache::SettleBdaWrittenRange(uint64_t vaddr, uint64_t size, uint64_t 
 	}
 }
 
-uint32_t BufferCache::ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> stores,
-                                       uint64_t shader_hash) {
+uint32_t BufferCache::ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> stores) {
 	// The guest-write transition once per dword run, before any byte lands.
 	RangeSet dwords;
 	for (const auto& store: stores) {
