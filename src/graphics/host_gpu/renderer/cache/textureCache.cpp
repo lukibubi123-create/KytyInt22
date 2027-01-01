@@ -1337,7 +1337,7 @@ bool TextureCache::UpdateImageBackingAliases(Image& image) {
 			                          return a.address == b.address && a.size == b.size;
 		                                  });
 	if (unchanged) {
-		return;
+		return true;
 	}
 	for (const auto& old: image.backing_alias_views) {
 		m_page_manager.UpdatePageWatchers<false>(old.address, old.size);
@@ -1347,6 +1347,7 @@ bool TextureCache::UpdateImageBackingAliases(Image& image) {
 	}
 	image.backing_alias_views = std::move(next);
 	image.backing_alias_generation = generation;
+	return true;
 }
 
 bool TextureCache::RefreshBackingAliases() {
