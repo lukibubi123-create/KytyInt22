@@ -935,3 +935,27 @@ depth/stencil reservation contract.
   different layer from multiple Guest virtual mappings of the same host backing
   object. The emulator's ownership registry must model the latter explicitly; Vulkan's
   resource-alias rules do not provide that coherence automatically.
+### First implementation slice: color ClearImage producer
+
+Implemented in textureCache.cpp: color-only ClearImage calls now reserve the image's
+full Guest backing ownership through ClaimImageBackingWrite before recording either
+the attachment clear or transfer clear. After the clear command is recorded and
+CommitGpuWrite updates the image cache state, ActivateImageBackingWrite activates
+the reservation. A failed claim rejects the optimized clear before the clear command
+is recorded, allowing the caller's existing fallback to execute.
+
+The claim intentionally covers the image's complete backing range, matching the
+existing whole-image CommitGpuWrite semantics. For partial subresource clears,
+ClearImage already requires full residency and initializes guest-owned contents
+before the clear; this preserves untouched mip/layer contents before transferring
+whole-image ownership.
+
+This first slice is deliberately limited to color aspect clears. Depth/stencil is
+not silently treated as color: the associated stencil record has a distinct guest
+backing interval and ClaimImageBackingWrite intentionally bypasses records with
+depth_id. Depth-only and combined depth/stencil clears remain open until the depth
+and stencil backing claims can be represented and activated independently. The
+existing stencil companion state transition also needs a dedicated ordering review.
+
+Validation status: source-level integration committed; compile and tests are pending
+the current Windows CI run. No runtime test has been performed.
