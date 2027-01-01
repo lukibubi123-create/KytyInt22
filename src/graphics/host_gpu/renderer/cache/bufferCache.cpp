@@ -7603,6 +7603,18 @@ void BufferCache::SettleBdaWrittenRange(uint64_t vaddr, uint64_t size, uint64_t 
 	}
 }
 
+void BufferCache::QueueBdaStoreLog(std::span<const FaultManager::BdaStore> stores) {
+	// This is admission only. A later change will drain the FIFO after the owner/publication
+	// preflight and from the guest-read/write and mapping barriers. Until those barriers exist,
+	// SettleBdaWrites still fail-stops after admission; it must not resume with this queue pending.
+	for (const auto& store: stores) {
+		const auto address = store.Address() & ~uint64_t {3};
+		const auto* backing = static_cast<const uint8_t*>(
+		    Libs::LibKernel::Memory::GuestBackingAlias(address, sizeof(uint32_t)));
+		m_pending_bda_stores.push_back({address, store.value, store.mask, backing});
+	}
+}
+
 uint32_t BufferCache::ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> stores) {
 	// The guest-write transition once per dword run, before any byte lands.
 	RangeSet dwords;
@@ -7689,21 +7701,24 @@ uint32_t BufferCache::ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> s
 	// would leave a partially committed dispatch before SettleBdaWrites fail-stops. Keep the
 	// original log intact as one ordered unit until a retry queue can own it.
 	if (!refused.Empty()) {
+		// No record in this batch has been applied: retain the complete original sequence.
+		QueueBdaStoreLog(stores);
 		return static_cast<uint32_t>(stores.size());
 	}
-	for (const auto& store: stores) {
-		const auto address = store.Address() & ~uint64_t {3};
-		uint32_t   word    = 0;
+	for (size_t i = 0; i < stores.size(); ++i) {
+		const auto& store = stores[i];
+		const auto  address = store.Address() & ~uint64_t {3};
+		uint32_t    word    = 0;
 		if (!Libs::LibKernel::Memory::TryReadBacking(address, &word, sizeof(word))) {
-			// This record came from an executed shader store. A missing backing view is not a
-			// cache miss that can be counted and ignored: the guest write would be lost.
-			return static_cast<uint32_t>(stores.size());
+			// Earlier records form an applied prefix. Retain only this record and its suffix.
+			QueueBdaStoreLog(stores.subspan(i));
+			return static_cast<uint32_t>(stores.size() - i);
 		}
 		word = (word & ~store.mask) | (store.value & store.mask);
 		if (!Libs::LibKernel::Memory::TryWriteBacking(address, &word, sizeof(word))) {
-			// Do not continue with later records after a failed backing write. The settle caller
-			// turns this into a fail-stop rather than allowing later GPU work to observe stale data.
-			return static_cast<uint32_t>(stores.size());
+			// Do not allow later records to pass this failed record.
+			QueueBdaStoreLog(stores.subspan(i));
+			return static_cast<uint32_t>(stores.size() - i);
 		}
 		HangTrace::NoteGpuWrite(address, sizeof(word));
 	}
