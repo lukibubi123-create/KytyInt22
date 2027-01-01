@@ -13,6 +13,7 @@
 #include "graphics/host_gpu/renderer/cache/multiLevelPageTable.h"
 #include "graphics/host_gpu/renderer/cache/streamBuffer.h"
 #include "graphics/host_gpu/writeTickMap.h"
+#include "kernel/memory.h"
 
 #include <array>
 #include <atomic>
