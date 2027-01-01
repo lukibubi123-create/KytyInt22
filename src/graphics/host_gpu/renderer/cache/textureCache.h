@@ -245,6 +245,7 @@ public:
 	[[nodiscard]] static bool AliasBytesEnabled();
 
 private:
+	void EnsurePendingBdaStoresDrained();
 	enum class TransferDirection { Upload, Download };
 	// Why an image is refreshed: a read of its contents (sampling, copies, presentation) or a
 	// binding that writes it (render, depth and storage targets). With KYTY_ALIAS_BYTES a read
