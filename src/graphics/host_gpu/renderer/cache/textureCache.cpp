@@ -5637,7 +5637,7 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 	// native clear is recorded; its readback publishes that plane from the parent's stencil aspect.
 	uint64_t backing_claim = 0;
 	if ((range.aspectMask == vk::ImageAspectFlagBits::eColor ||
-	     (range.aspectMask & vk::ImageAspectFlagBits::eDepth)) &&
+	     (range.aspectMask & vk::ImageAspectFlagBits::eDepth) || stencil_id) &&
 	    !ClaimImageBackingWrite(id, image, WriteClaim {}, backing_claim)) {
 		return false;
 	}
@@ -5684,7 +5684,9 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 		image.NoteContentWrite();
 		CommitGpuWrite(image);
 		if (stencil_id) {
-			CommitGpuWrite(m_slot_images[stencil_id]);
+			auto& stencil = m_slot_images[stencil_id];
+			stencil.NoteContentWrite();
+			CommitGpuWrite(stencil);
 			ActivateImageBackingWrite(stencil_id, stencil_claim);
 		}
 		ActivateImageBackingWrite(id, backing_claim);
@@ -5707,7 +5709,9 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 	image.NoteContentWrite();
 	CommitGpuWrite(image);
 	if (stencil_id) {
-		CommitGpuWrite(m_slot_images[stencil_id]);
+		auto& stencil = m_slot_images[stencil_id];
+		stencil.NoteContentWrite();
+		CommitGpuWrite(stencil);
 		ActivateImageBackingWrite(stencil_id, stencil_claim);
 	}
 	ActivateImageBackingWrite(id, backing_claim);
