@@ -200,6 +200,10 @@ VideoOut::VideoOutDriver& RenderContext::GetVideoOut() const {
 	return *m_video_out;
 }
 
+bool RenderContext::DrainPendingBdaStores() {
+	return GuestGpu::IsGpuThread() && m_buffer_cache.DrainPendingBdaStores();
+}
+
 bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) noexcept {
 	// Pending BDA stores precede every Guest access, including reads through aliases that are
 	// not GPU-mapped. Drain on the command lane before owner resolution or the VA-local path.
