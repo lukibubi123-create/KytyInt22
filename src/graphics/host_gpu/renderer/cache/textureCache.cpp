@@ -1216,10 +1216,25 @@ void TextureCache::FreeImage(ImageId id, HangTrace::ImageFreeReason reason) {
 		// switch, a garbage collection): move them into the buffer first. An unmap discards them.
 		(void)MaterializeOwnedBytes(image.info.data, id, {}, "free");
 	}
-	if (image.IsGpuModified()) {
-		CleanVerdict::Invalidate(image.live.address, image.live.size,
-		                         Coherence::Source::ImageGpuClear);
-		image.ClearGpuModified();
+	if (reason == HangTrace::ImageFreeReason::Unmap) {
+		// The Guest mapping is being discarded: retire the claim after clearing its GPU state so
+		// the resolver drops it without attempting to publish into an unmapped range.
+		if (image.IsGpuModified()) {
+			CleanVerdict::Invalidate(image.live.address, image.live.size,
+			                         Coherence::Source::ImageGpuClear);
+			image.ClearGpuModified();
+		}
+	} else {
+		// Retire while the GPU-written state is still present. DeleteImage also retires the slot,
+		// but doing it here first is essential: clearing IsGpuModified before owner resolution
+		// would make the resolver mistake stale Guest backing for a completed readback.
+		EXIT_IF(!RetireImageBackingOwnerLocked(
+		    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image, id)));
+		if (image.IsGpuModified()) {
+			CleanVerdict::Invalidate(image.live.address, image.live.size,
+			                         Coherence::Source::ImageGpuClear);
+			image.ClearGpuModified();
+		}
 	}
 	DeleteImage(id);
 }
