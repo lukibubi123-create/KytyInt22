@@ -804,3 +804,77 @@ than presented as solved by the current lookup changes.
 These are structural complexity improvements, not measured FPS claims. The mapping
 index is exercised by the existing alias-query test across map, unmap, and remap
 generation changes. No runtime benchmark or build has yet validated the change.
+## Research follow-up: remaining texture producers (2027-01-01)
+
+The BDA canonical-page implementation has progressed beyond the earlier limitations
+recorded above. The current branch now builds a generation-tagged canonical Guest-VA
+page map for full-page backing aliases, writes alias BDA table entries in batches,
+and translates candidate, written-bitmap, mapped-range, and CPU dirty-log pages
+through the canonical map. Multiple complete registered buffer views are supported
+when they resolve to the same backing pages. Partial, unaligned, conflicting, or
+unstable mappings remain fail-closed. This supersedes the older statements above
+that page-table canonicalization and multi-buffer alias handling were still
+unimplemented; the original design rationale and unresolved multi-producer/store-log
+limitations remain relevant.
+
+### Source audit: texture write entry points
+
+The current TextureCache audit identifies these producer families:
+
+- **Explicit render/storage writes:** MarkGpuWritten calls ClaimImageBackingWrite
+  before the caller records the write, then commits and activates the claim. This
+  is the established pattern to preserve.
+- **Generic image clears:** ClearImage performs native transfer clears or attachment
+  clears and ends in CommitGpuWrite. The current function does not visibly reserve/
+  activate a backing-ownership claim around the clear itself. Its callers include
+  DCC/CMASK materialization and other helper paths, so the claim must be placed at
+  the common clear boundary rather than patched caller by caller.
+- **Image copies:** CopyImage performs direct, reinterpret, conversion, or via-buffer
+  copies. When the source is GPU-modified it transfers image ownership with
+  TakeOverOwnedBytes; this path needs a call-site audit to prove that destination
+  reservations happen before the copy and every source transition is represented.
+  CopyImageMip is a separate partial-subresource path and must be checked independently.
+- **Depth reinterpretation:** the multisample depth-overlap path calls CommitGpuWrite
+  after ReinterpretColorAsMsDepth, with a partial-range WriteClaim where applicable.
+  This audit has not yet established that the claim was reserved before the blit.
+- **Stencil associations:** the stencil plane is represented by an associated image
+  record sharing the native depth image. CommitGpuWrite on that record deliberately
+  bypasses ordinary image claims (depth_id is set). The association therefore needs
+  an explicit ownership model for its backing range; treating the whole depth image
+  as the stencil producer would be incorrect.
+- **Uploads and materialization:** UploadImage is primarily a guest-to-GPU transfer
+  and must not be mistaken for a GPU-to-backing producer. GPU-side DCC/CMASK
+  materialization can modify image data and/or metadata through ClearImage,
+  FillBuffer, and direct WriteBacking calls. Resource-data writes require image
+  ownership; metadata writes require the buffer/metadata producer path.
+
+### First implementation target
+
+Start at ClearImage, because it is a shared boundary for several GPU image writers
+and currently commits GPU-modified state without an obvious adjacent backing-claim
+activation. Before changing it, verify the full call graph and subresource semantics:
+
+1. Determine whether each clear writes the full guest backing range or only a subset.
+   A whole-image claim is valid only when untouched subresources are already current
+   in the destination image (or have first been initialized).
+2. Keep depth and stencil ownership separate where their guest backing ranges differ,
+   even though they share a native Vulkan image.
+3. Ensure claim reservation/handoff happens before the clear is recorded and
+   activation happens only after the clear command is successfully recorded.
+4. Keep callbacks outside cache locks according to the existing resolver contract;
+   do not introduce a BufferCache/TextureCache lock inversion.
+5. Add focused tests for full and partial clears, DCC/CMASK callers, stencil
+   associations, and failed/rejected clear shapes.
+
+Do not add a blanket claim to ClearImage until these conditions are proven.
+The immediate research task is to trace every caller, determine which image slot
+owns the guest bytes for each aspect, and map each call to the existing
+ClaimImageBackingWrite / CommitGpuWrite / ActivateImageBackingWrite protocol.
+
+### Build gate
+
+The latest Windows CI run successfully completed CMake configuration and entered
+the Build step. Compilation and tests have not yet been confirmed. No local or
+runtime test result is claimed here. The first user-testable artifact remains a
+successful emulator build; producer integration tests and runtime alias tests
+follow that build gate.
