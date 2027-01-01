@@ -324,6 +324,7 @@ private:
 
 	// Device memory is not zero-initialized, and a zero entry is what shaders read as unmapped.
 	void EnsureBdaPageTableInitialized();
+	[[nodiscard]] bool RefreshBdaAliasPageTable();
 
 	bool IsBufferInvalid(BufferId id) const {
 		const auto* buffer = m_slot_buffers.try_get(id);
@@ -805,6 +806,9 @@ private:
 		std::vector<GuestRange> views;
 	};
 	std::map<uint64_t, BackingAliasTracking>           m_backing_alias_tracking;
+	// Full-page Guest VA aliases mapped to the deterministic canonical Guest VA page.
+	std::map<uint64_t, uint64_t>                      m_bda_alias_to_canonical;
+	uint64_t                                          m_bda_alias_generation = 0;
 	// Hot pages: exact copy of the last contents uploaded for each hot page (GPU thread only).
 	// While a page is hot its buffer bytes equal this copy: every other write of them either
 	// returns the page to normal tracking first (written uploads, SettleHotPages for image
