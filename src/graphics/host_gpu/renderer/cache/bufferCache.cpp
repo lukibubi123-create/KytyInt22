@@ -7655,6 +7655,7 @@ void BufferCache::QueueBdaStoreLog(std::span<const FaultManager::BdaStore> store
 		                                stable,
 		                                stable ? std::move(aliases)
 		                                       : std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> {}});
+		m_has_pending_bda_stores.store(true, std::memory_order_release);
 	}
 }
 
@@ -7727,6 +7728,7 @@ bool BufferCache::DrainPendingBdaStores() {
 			return false;
 		}
 		m_pending_bda_stores.pop_front();
+		m_has_pending_bda_stores.store(!m_pending_bda_stores.empty(), std::memory_order_release);
 	}
 	return true;
 }
