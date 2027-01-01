@@ -4978,7 +4978,8 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 	if (image.depth_id) {
 		const auto* depth = m_slot_images.try_get(image.depth_id);
 		if (depth == nullptr || !depth->registered || !depth->info.HasStencil() ||
-		    depth->backing.image == nullptr || image.stencil_subresources.level_count == 0 ||
+		    depth->backing.image == nullptr || image.stencil_subresources.base_level != 0 ||
+		    image.stencil_subresources.level_count != 1 ||
 		    image.stencil_subresources.layer_count == 0) {
 			return false;
 		}
@@ -5820,7 +5821,9 @@ void TextureCache::DownloadStencil(Image& image, Image& stencil, vk::Buffer dest
 		info.pitch = TileGetDepthPitch(info.extent.width, 1, 0);
 	}
 	const auto layers = info.resources.layers;
-	if (layers == 0 || info.data.size % layers != 0 ||
+	if (stencil.stencil_subresources.base_level != 0 ||
+	    stencil.stencil_subresources.level_count != 1 || layers == 0 ||
+	    info.data.size % layers != 0 ||
 	    Prospero::NumBytesPerElement(info.guest_format) != info.bytes_per_block ||
 	    image.backing.samples != 1 || info.samples != 1) {
 		EXIT("TextureCache: invalid stencil readback layout\n");
