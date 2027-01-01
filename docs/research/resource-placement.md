@@ -243,3 +243,29 @@ change all allocation flags. First add the placement metadata/policy at the
 allocation boundary and instrument actual outcomes while preserving current
 behavior. This gives us a verifiable baseline and lets subsequent policy changes
 be made per resource class without destabilizing the existing renderer.
+
+
+## Current branch boundary (2027-01-01)
+
+The alias-coherence and ownership work has progressed beyond the initial inventory
+described above. The branch now has a Guest backing alias query, generation-checked
+mapping transactions, a shared backing-byte ownership registry, CPU-side handoff,
+buffer/image producer integration, BDA alias canonicalization and settle logic, and
+independent color/depth/stencil ownership paths. These mechanisms preserve Guest VA
+resource identity while connecting overlapping views through backing offsets; they
+do not select Vulkan heap placement.
+
+The central placement policy proposed in this document is still **not implemented**:
+Vulkan Buffer/Image allocation continues to use the existing allocator policies and
+fallbacks described in the source inventory. There is no claim that resources are
+centrally classified by access pattern, that actual heap choice is recorded as a
+placement intent, or that residency/eviction is coordinated by a unified resource
+manager. The backing ownership registry is a coherence mechanism, not that manager.
+
+For current backing-coherence implementation details and validation blockers, see
+[alias-coherence.md](alias-coherence.md) and
+[backing-coherence-exit-checklist.md](backing-coherence-exit-checklist.md).
+The next resource-placement work should therefore begin with typed placement
+metadata and bounded allocation telemetry while preserving current allocation
+behavior; changing memory flags before that inventory exists would conflate
+placement policy with the separate ownership problem.
