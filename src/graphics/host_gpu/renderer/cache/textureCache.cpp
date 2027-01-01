@@ -1124,7 +1124,7 @@ void TextureCache::UnregisterImage(ImageId id) {
 	NoteImageStateChange();
 }
 
-void TextureCache::DeleteImage(ImageId id) {
+void TextureCache::DeleteImage(ImageId id, HangTrace::ImageFreeReason reason) {
 	auto* image = m_slot_images.try_get(id);
 	if (image == nullptr || !image->registered) {
 		return;
@@ -1150,7 +1150,9 @@ void TextureCache::DeleteImage(ImageId id) {
 		for (const auto association: std::exchange(image->stencil_ids, {})) {
 			const auto* associated = m_slot_images.try_get(association);
 			if (associated != nullptr && associated->depth_id == id) {
-				FreeImage(association, HangTrace::ImageFreeReason::DepthAssociation);
+				FreeImage(association, reason == HangTrace::ImageFreeReason::Unmap
+			                              ? HangTrace::ImageFreeReason::Unmap
+			                              : HangTrace::ImageFreeReason::DepthAssociation);
 			}
 		}
 	}
@@ -1236,7 +1238,7 @@ void TextureCache::FreeImage(ImageId id, HangTrace::ImageFreeReason reason) {
 			image.ClearGpuModified();
 		}
 	}
-	DeleteImage(id);
+	DeleteImage(id, reason);
 }
 
 void TextureCache::TouchImage(Image& image) {
