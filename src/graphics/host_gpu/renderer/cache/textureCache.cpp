@@ -5580,6 +5580,14 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 			CommitGpuWrite(m_slot_images[stencil_id]);
 		}
 	}
+	// Color clears are a GPU backing producer just like render-target writes. Reserve
+	// ownership before recording either clear command; depth/stencil remains separate
+	// until its companion backing range can be claimed independently.
+	uint64_t backing_claim = 0;
+	if (range.aspectMask == vk::ImageAspectFlagBits::eColor &&
+	    !ClaimImageBackingWrite(id, image, WriteClaim {}, backing_claim)) {
+		return false;
+	}
 	command.EndRendering();
 	// Recorder-aware (no drain): the transitions go through the batcher (Identity() targets).
 	const auto sink = command.HelperSink();
@@ -5612,6 +5620,7 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 		sink.endRendering();
 		image.NoteContentWrite();
 		CommitGpuWrite(image);
+		ActivateImageBackingWrite(id, backing_claim);
 		return true;
 	}
 	image.Transit(vk::ImageLayout::eTransferDstOptimal, vk::AccessFlagBits2::eTransferWrite, {},
@@ -5630,6 +5639,7 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 	}
 	image.NoteContentWrite();
 	CommitGpuWrite(image);
+	ActivateImageBackingWrite(id, backing_claim);
 	return true;
 }
 
