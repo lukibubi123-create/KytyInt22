@@ -7604,6 +7604,9 @@ void BufferCache::SettleBdaWrittenRange(uint64_t vaddr, uint64_t size, uint64_t 
 }
 
 void BufferCache::QueueBdaStoreLog(std::span<const FaultManager::BdaStore> stores) {
+	if (m_draining_bda_stores) {
+		return; // ApplyBdaStoreLog must leave the original front record in place on refusal.
+	}
 	// Admission only: retain a stable backing identity and every distinct Guest VA view.
 	// Watchers are deliberately not acquired until the fault handler can drain this FIFO;
 	// otherwise a CPU access could fault repeatedly without a path that consumes the record.
@@ -7653,6 +7656,79 @@ void BufferCache::QueueBdaStoreLog(std::span<const FaultManager::BdaStore> store
 		                                stable ? std::move(aliases)
 		                                       : std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> {}});
 	}
+}
+
+bool BufferCache::DrainPendingBdaStores() {
+	EXIT_IF(!GuestGpu::IsGpuThread());
+	while (!m_pending_bda_stores.empty()) {
+		const auto& pending = m_pending_bda_stores.front();
+		if (!pending.has_backing || pending.backing == nullptr || pending.aliases.empty() ||
+		    pending.map_generation == 0 || (pending.map_generation & 1u) != 0) {
+			return false;
+		}
+
+		// A mapping generation may advance for an unrelated Guest range. Validate the exact
+		// backing target and complete alias set instead of requiring a globally unchanged epoch.
+		std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+		uint64_t map_generation = 0;
+		const auto address = pending.address;
+		const bool fully_backed =
+		    Libs::LibKernel::Memory::QueryGuestBackingIntervals(address, sizeof(uint32_t),
+		                                                         &intervals, &map_generation);
+		const bool aliases_found =
+		    Libs::LibKernel::Memory::QueryGuestBackingAliases(address, sizeof(uint32_t),
+		                                                       &aliases, nullptr);
+		if (!fully_backed || !aliases_found || map_generation == 0 || (map_generation & 1u) != 0 ||
+		    intervals.size() != 1 || intervals.front().source_vaddr != address ||
+		    intervals.front().size != sizeof(uint32_t) ||
+		    intervals.front().offset != pending.backing_offset ||
+		    Libs::LibKernel::Memory::GuestBackingAlias(address, sizeof(uint32_t)) != pending.backing) {
+			return false;
+		}
+
+		std::sort(aliases.begin(), aliases.end(), [](const auto& a, const auto& b) {
+			if (a.alias_vaddr != b.alias_vaddr) return a.alias_vaddr < b.alias_vaddr;
+			if (a.backing_offset != b.backing_offset) return a.backing_offset < b.backing_offset;
+			return a.size < b.size;
+		});
+		aliases.erase(std::unique(aliases.begin(), aliases.end(), [](const auto& a, const auto& b) {
+			return a.alias_vaddr == b.alias_vaddr && a.backing_offset == b.backing_offset &&
+			       a.size == b.size;
+		}), aliases.end());
+		if (aliases.size() != pending.aliases.size()) {
+			return false;
+		}
+		for (size_t i = 0; i < aliases.size(); ++i) {
+			const auto& current = aliases[i];
+			const auto& saved = pending.aliases[i];
+			if (current.source_vaddr != address || current.alias_vaddr != saved.alias_vaddr ||
+			    current.backing_offset != saved.backing_offset || current.size != saved.size ||
+			    current.size != sizeof(uint32_t) || current.backing_offset != pending.backing_offset) {
+				return false;
+			}
+		}
+		if (Libs::LibKernel::Memory::GuestBackingMapGeneration() != map_generation) {
+			return false;
+		}
+
+		// Reuse the full owner/publication preflight and write path, one record at a time.
+		// This makes the removable prefix explicit: a refusal leaves this exact front record
+		// and every later record untouched.
+		FaultManager::BdaStore store;
+		store.address_low = static_cast<uint32_t>(pending.address);
+		store.address_high = static_cast<uint32_t>(pending.address >> 32u);
+		store.value = pending.value;
+		store.mask = pending.mask;
+		m_draining_bda_stores = true;
+		const auto refused = ApplyBdaStoreLog(std::span<const FaultManager::BdaStore>(&store, 1));
+		m_draining_bda_stores = false;
+		if (refused != 0) {
+			return false;
+		}
+		m_pending_bda_stores.pop_front();
+	}
+	return true;
 }
 
 uint32_t BufferCache::ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> stores) {
