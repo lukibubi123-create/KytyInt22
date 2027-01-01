@@ -778,7 +778,6 @@ private:
 	// GPU-thread-owned FIFO. Records keep their shader order and exact byte mask; only a future
 	// successful-prefix drain may pop from the front.
 	std::deque<PendingBdaStore> m_pending_bda_stores;
-	void ReleasePendingBdaStoreWatchers(const PendingBdaStore& store);
 	// Ambiguous alias candidates are drained and alias-protected before dispatch, then
 	// claimed against the actual written Guest VA after the bitmap identifies the producer.
 	// These entries have claim_id == 0 until their written intervals are promoted at settle.
