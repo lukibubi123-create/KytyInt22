@@ -785,6 +785,22 @@ void TestGuestBackingAliasQuery() {
 	    Memory::GuestBackingAlias(base + 0x100, sizeof(uint32_t)));
 	Check(test, original_backing_alias != nullptr,
 	      "could not capture a stable backing alias for a mapped dword");
+	std::vector<Memory::GuestBackingInterval> original_backing_intervals;
+	uint64_t original_backing_generation = 0;
+	Check(test, Memory::QueryGuestBackingIntervals(base + 0x100, sizeof(uint32_t),
+	                                              &original_backing_intervals,
+	                                              &original_backing_generation),
+	      "could not translate the mapped dword to backing space");
+	Check(test, original_backing_generation != 0 &&
+	                (original_backing_generation & 1u) == 0 &&
+	                original_backing_generation == Memory::GuestBackingMapGeneration(),
+	      "backing interval query did not return a stable map generation");
+	Check(test, original_backing_intervals.size() == 1 &&
+	                original_backing_intervals.front().source_vaddr == base + 0x100 &&
+	                original_backing_intervals.front().offset ==
+	                    static_cast<uint64_t>(physical) + SceKernelPageSize + 0x100 &&
+	                original_backing_intervals.front().size == sizeof(uint32_t),
+	      "backing interval did not retain the exact original backing offset");
 	uint32_t observed_backing_value = 0;
 	std::memcpy(&observed_backing_value, original_backing_alias, sizeof(observed_backing_value));
 	Check(test, observed_backing_value == original_backing_value,
