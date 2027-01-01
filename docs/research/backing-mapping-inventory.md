@@ -200,5 +200,25 @@ generation before returning a snapshot.
 then changes the predicate to dirty, maps a second Guest view onto the same
 backing bytes, and verifies the next lookup re-runs the predicate instead of
 reusing the old clean result. Direct map and unmap also assert generation
-advancement. The test is added but has not been executed in this environment.
+advancement. The Windows CTest workflow now builds this fixture as part of the
+virtual-memory allocation tests; execution status must be taken from the latest
+branch workflow rather than this historical source-audit note.
 
+
+
+## Current implementation snapshot (2027-01-01)
+
+The original inventory recommendation above has been implemented and expanded.
+`QueryAliases` now returns clipped backing intervals for every source mapping
+segment, partitions the source view at alias boundaries, and preserves distinct
+Guest VAs. The derived lookup is a generation-tagged sorted vector rather than an
+interval tree. Mapping/index contention on the GPU path is non-blocking; derived
+index contention falls back to scanning the stable shared-locked mapping table,
+while an unstable mapping snapshot still fails closed.
+
+The current implementation and its acceptance status are maintained in
+[alias-coherence.md](alias-coherence.md) and
+[backing-coherence-exit-checklist.md](backing-coherence-exit-checklist.md).
+This inventory remains the explanation of why the GuestBackingStore registry,
+rather than PhysicalMemory's direct-allocation registry, is the authoritative
+source for alias identity.
