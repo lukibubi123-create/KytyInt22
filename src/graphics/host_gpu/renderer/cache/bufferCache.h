@@ -316,6 +316,8 @@ public:
 	// processor continues) and takes every page it wrote into GPU ownership exactly as a writable
 	// binding over the page would, so no later reader sees the page as clean. GPU thread.
 	void SettleBdaWrites(uint64_t shader_hash);
+	// GPU-thread only: apply the pending BDA FIFO in order, removing only its successful prefix.
+	[[nodiscard]] bool DrainPendingBdaStores();
 
 private:
 	friend struct BufferCacheTestAccess;
@@ -778,6 +780,7 @@ private:
 	// GPU-thread-owned FIFO. Records keep their shader order and exact byte mask; only a future
 	// successful-prefix drain may pop from the front.
 	std::deque<PendingBdaStore> m_pending_bda_stores;
+	bool m_draining_bda_stores = false;
 	// Ambiguous alias candidates are drained and alias-protected before dispatch, then
 	// claimed against the actual written Guest VA after the bitmap identifies the producer.
 	// These entries have claim_id == 0 until their written intervals are promoted at settle.
