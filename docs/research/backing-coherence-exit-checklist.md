@@ -256,8 +256,10 @@ validation remain separate acceptance requirements.
 - Queue implementation has started in BufferCache. Refused preflight batches capture their
   complete original sequence; a runtime backing read/write failure captures only the unapplied
   suffix, because earlier records already form a committed prefix. Each record retains the dword
-  address, value, byte mask, and a process-lifetime GuestBackingAlias pointer when the dword is
-  directly backed (otherwise the pointer is null and must be resolved again by a future drain).
+  address, value, byte mask, and—only when a stable mapping snapshot proves the complete dword
+  is one direct-memory interval—the process-lifetime GuestBackingAlias pointer plus its original
+  backing offset. Holes, non-direct mappings, split intervals, or a changing map generation are
+  marked as lacking a captured backing identity and must be resolved again by a future drain.
 - This FIFO is currently admission-only: no drain routine or guest/mapping barrier consumes it
   yet, and SettleBdaWrites still fail-stops on a nonzero refused count. It is not safe to resume
   execution with queued records. The next implementation step is the prefix drain, followed by
