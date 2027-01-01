@@ -1465,7 +1465,10 @@ bool BufferCache::RefreshBdaAliasPageTable() {
 	write_pages(stale_addresses);
 	write_pages(next_addresses);
 
-	if (next_aliases != m_bda_alias_to_canonical) {
+	// A backing-map generation can change while the alias-to-VA relation stays the same.
+	// The buffer contents still need a fresh synchronization pass in that case.
+	if (generation != m_bda_alias_generation ||
+	    next_aliases != m_bda_alias_to_canonical) {
 		InvalidateBdaSynchronization();
 	}
 	m_bda_alias_to_canonical = std::move(next_aliases);
