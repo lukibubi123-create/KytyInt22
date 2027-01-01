@@ -1194,11 +1194,17 @@ void BufferCache::ChangeRegister(BufferId id) {
 		}
 	}
 	const auto size_pages = pages.last_exclusive - pages.first;
+	bool refresh_aliases = false;
 	if constexpr (insert) {
 		const auto [it, inserted] = m_buffers.emplace(buffer.CpuAddress(), id);
 		(void)it;
 		EXIT_IF(!inserted);
-		UpdateBufferBackingAliases(buffer);
+		if (BackingCoherenceEnabled()) {
+			const bool refreshed = UpdateBufferBackingAliases(buffer);
+			const auto tracking = m_backing_alias_tracking.find(buffer.CpuAddress());
+			refresh_aliases = !refreshed || tracking == m_backing_alias_tracking.end() ||
+			                  !tracking->second.views.empty();
+		}
 		m_total_used_memory += buffer.Size();
 		buffer.lru_id   = m_lru_cache.Insert(id, m_gc_tick);
 		buffer.lru_tick = m_gc_tick;
@@ -1214,6 +1220,8 @@ void BufferCache::ChangeRegister(BufferId id) {
 		const auto found = m_buffers.find(buffer.CpuAddress());
 		EXIT_IF(found == m_buffers.end() || found->second != id);
 		const auto aliases = m_backing_alias_tracking.find(buffer.CpuAddress());
+		refresh_aliases = BackingCoherenceEnabled() &&
+		                  (aliases == m_backing_alias_tracking.end() || !aliases->second.views.empty());
 		if (aliases != m_backing_alias_tracking.end()) {
 			for (const auto& range: aliases->second.views) {
 				m_page_manager.UpdatePageWatchers<false>(range.address, range.size);
@@ -1232,9 +1240,11 @@ void BufferCache::ChangeRegister(BufferId id) {
 		                            size_pages * sizeof(vk::DeviceAddress), 0);
 		buffer.is_deleted = true;
 	}
-	m_bda_alias_generation = 0; // Registration changes the canonical candidate set even if mappings did not move.
-	if (!RefreshBdaAliasPageTable()) {
+	if (refresh_aliases) {
 		m_bda_alias_generation = 0;
+		if (!RefreshBdaAliasPageTable()) {
+			m_bda_alias_generation = 0;
+		}
 	}
 }
 
@@ -1407,6 +1417,9 @@ bool BufferCache::RefreshBdaAliasPageTable() {
 			for (uint64_t offset = 0; offset < alias_size; offset += CACHING_PAGESIZE) {
 				const auto alias_page = alias_begin + offset;
 				const auto canonical_page = run.address + (backing_begin - run.backing) + offset;
+				if (alias_page == canonical_page) {
+					continue; // The source VA already has its normal buffer mapping.
+				}
 				const auto [it, inserted] = next_aliases.emplace(alias_page, canonical_page);
 				if (!inserted && it->second != canonical_page) {
 					return false;
@@ -7151,7 +7164,10 @@ void BufferCache::PrepareBdaWrites() {
 					const auto alias_end = alias_begin + (backing_end - backing_begin);
 					for (auto page = Common::AlignDown(alias_begin, CACHING_PAGESIZE);
 					     page < alias_end; page += CACHING_PAGESIZE) {
-						if (!m_bda_alias_to_canonical.contains(page)) {
+						const bool is_source_view =
+						    page >= interval.source_vaddr &&
+						    page < interval.source_vaddr + interval.size;
+						if (!is_source_view && !m_bda_alias_to_canonical.contains(page)) {
 							aliases_valid = false;
 							break;
 						}
