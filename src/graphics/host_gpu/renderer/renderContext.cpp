@@ -191,6 +191,22 @@ VideoOut::VideoOutDriver& RenderContext::GetVideoOut() const {
 }
 
 bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) noexcept {
+	// Pending BDA stores precede every Guest access, including reads through aliases that are
+	// not GPU-mapped. Drain on the command lane before owner resolution or the VA-local path.
+	if (m_buffer_cache.HasPendingBdaStores()) {
+		bool drained = false;
+		if (GuestGpu::IsGpuThread()) {
+			drained = m_buffer_cache.DrainPendingBdaStores();
+		} else if (m_gpu != nullptr && !m_gpu->IsStopping()) {
+			m_gpu->SendCommandSync([&] { drained = m_buffer_cache.DrainPendingBdaStores(); });
+		}
+		if (!drained) {
+			std::fprintf(stderr,
+			             "[guest-fault-reject] reason=pending-bda-drain-failed access=%u va=0x%016llx\n",
+			             static_cast<unsigned>(access), static_cast<unsigned long long>(fault_vaddr));
+			return false;
+		}
+	}
 	// The host reports the faulting byte, not the instruction's access width. Both caches
 	// resolve its page; guessing a width can cross the end of a valid guest mapping.
 	constexpr uint64_t fault_size = 1;
