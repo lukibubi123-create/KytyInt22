@@ -7495,6 +7495,12 @@ bool TextureCache::KeptIdlePool(const Image& image) const {
 // back at once: free clean images unused for two frames or more, oldest first, now. Skipped (0) when
 // the cache lock is held, by this thread (the allocation happens inside the cache) or another one.
 uint64_t TextureCache::RelieveMemoryPressure(uint64_t bytes) {
+	if (m_buffer_cache.HasPendingBdaStores()) {
+		if (!GuestGpu::IsGpuThread()) {
+			return 0; // Do not retire/publish image owners ahead of the pending FIFO.
+		}
+		EnsurePendingBdaStoresDrained();
+	}
 	if (!m_lock.try_lock()) {
 		return 0;
 	}
