@@ -85,6 +85,13 @@ here describes source integration; it does not imply a successful build or runti
 
 - Guest backing aliases are queried by backing intervals, clipped to exact overlap and
   translated back to each Guest VA. The query handles source holes and split mappings.
+- `GuestBackingAlias(vaddr, size)` exposes the process-lifetime backing view for a
+  single mapped interval. Its pointer remains tied to the original physical backing bytes
+  after the Guest VA is unmapped or remapped; a deferred BDA store can therefore retain a
+  stable destination instead of resolving its old VA again. `TestGuestBackingAliasQuery`
+  now checks that replacing a Guest VA with a different physical page does not redirect
+  an already captured backing pointer. This protects destination identity, not ordering:
+  the queue must still drain before mapping admission is released and before Guest accesses.
 - Mapping writers publish odd/even transaction generations around OS view changes,
   including nested remaps and rollback. Alias readers validate the generation before,
   during, and after the snapshot and fail fast rather than treating contention as no aliases.
@@ -113,6 +120,12 @@ here describes source integration; it does not imply a successful build or runti
 - The latest mapping-admission fix gates command-stream submissions and drains admitted
   GPU work before `MapBacking`/`UnmapBacking` take address-space locks or publish an odd
   mapping generation. The guard spans commit/rollback and remapped-view resynchronization.
+- Important boundary for the BDA retry work: `MappingGuard` currently drains admitted
+  command-stream work, but it does not yet know about host-side deferred BDA stores. Before
+  retrying stores are enabled, the guard must synchronously drain that queue on the GPU lane
+  after `WaitForIdle()` and before the map transaction starts (and directly on the GPU lane
+  for a CP-initiated mapping). Otherwise a captured stable pointer avoids redirection but a
+  remap can still overtake the deferred write in Guest-visible order.
 
 ### Validation status
 
@@ -264,9 +277,10 @@ validation remain separate acceptance requirements.
   stable shared-locked mapping table. It never waits for the index mutex on the GPU
   path. A mapping-table lock conflict or odd/changed mapping generation still fails
   closed and requires retry; it is not interpreted as an empty alias set.
-- The Windows fixture `TestGuestBackingAliasQuery` covers whole-range and partial
-  translation, overlap partitioning, source holes, split mappings, unmap/remap, and
-  mapping-generation changes. Its expected offsets were corrected to match the
+- The `TestGuestBackingAliasQuery` fixture covers whole-range and partial translation,
+  overlap partitioning, source holes, split mappings, unmap/remap, mapping-generation changes,
+  and the lifetime of a captured backing pointer across replacement of its Guest VA. Its
+  expected offsets were corrected to match the
   fixture's actual mapping arguments (`physical` for the first source byte and
   `physical + page` for the second page).
 - Remaining acceptance: run the fixture in the supported Windows CTest matrix and
