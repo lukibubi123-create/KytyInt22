@@ -97,6 +97,9 @@ here describes source integration; it does not imply a successful build or runti
   batch is left unapplied and the existing settle path fail-stops. This avoids publishing an
   accepted subset while another subset is already known to be unsafe. It is not a retry queue,
   and failures during the subsequent backing read/write phase are not made transactional.
+- A logged store whose backing read or write fails during publication now also fail-stops. Such a
+  record represents an executed shader store, not a disposable cache miss; continuing would
+  silently lose it. The ordered retry queue and transactional publication are still outstanding.
 - Mapping writers publish odd/even transaction generations around OS view changes,
   including nested remaps and rollback. Alias readers validate the generation before,
   during, and after the snapshot and fail fast rather than treating contention as no aliases.
