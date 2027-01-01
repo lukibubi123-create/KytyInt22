@@ -917,3 +917,21 @@ current pre-clear timing is suspicious and should be reconciled with the actual
 recorded aspect and scheduler ordering. The next code change should be narrowly
 scoped to color-only clears first, unless the call-site audit proves a shared
 depth/stencil reservation contract.
+### External reference check
+
+- Khronos Vulkan Guide, Buffer Device Address: https://docs.vulkan.org/guide/latest/buffer_device_address.html
+  describes BDA as shader-visible device virtual addresses and the requirements for
+  creating addressable buffers. Vulkan 1.3 makes the core feature available, but this
+  does not define the emulator's Guest-VA-to-backing alias policy.
+- Khronos Vulkan Guide, BDA alignment:
+  https://docs.vulkan.org/guide/latest/buffer_device_address_alignment.html
+  states that SPIR-V PhysicalStorageBuffer accesses carry an Aligned operand; the
+  declared alignment is a promise that the runtime pointer must satisfy. The guest
+  alias canonicalization must therefore preserve the actual byte offset and may not
+  invent a more strongly aligned address.
+- Vulkan specification, Memory Aliasing:
+  https://docs.vulkan.org/spec/latest/chapters/resources.html#memory-aliasing
+  concerns overlapping VkDeviceMemory ranges bound to Vulkan resources. That is a
+  different layer from multiple Guest virtual mappings of the same host backing
+  object. The emulator's ownership registry must model the latter explicitly; Vulkan's
+  resource-alias rules do not provide that coherence automatically.
