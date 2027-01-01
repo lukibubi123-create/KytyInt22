@@ -5571,18 +5571,19 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 			EXIT("TextureCache: image clear retained guest ownership\n");
 		}
 	}
+	ImageId stencil_id {};
 	if (image.info.HasStencil() && (range.aspectMask & vk::ImageAspectFlagBits::eStencil)) {
-		const auto stencil_id = AssociateStencil(id, image.info.stencil);
+		stencil_id = AssociateStencil(id, image.info.stencil);
 		if (!full_subresources) {
 			RefreshImage(stencil_id);
 		} else {
 			TrackImage(stencil_id);
-			CommitGpuWrite(m_slot_images[stencil_id]);
 		}
 	}
 	// Color and depth clears are GPU backing producers just like render-target writes.
 	// Reserve the selected plane's guest backing range before recording either clear command.
-	// Stencil remains separate: its associated record has a distinct guest range and owner.
+	// Stencil's separate Guest range is tracked only after the native clear is recorded; its
+	// independent backing claim awaits a readback path that can publish that plane.
 	uint64_t backing_claim = 0;
 	if ((range.aspectMask == vk::ImageAspectFlagBits::eColor ||
 	     range.aspectMask == vk::ImageAspectFlagBits::eDepth) &&
@@ -5621,6 +5622,9 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 		sink.endRendering();
 		image.NoteContentWrite();
 		CommitGpuWrite(image);
+		if (stencil_id) {
+			CommitGpuWrite(m_slot_images[stencil_id]);
+		}
 		ActivateImageBackingWrite(id, backing_claim);
 		return true;
 	}
@@ -5640,6 +5644,9 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 	}
 	image.NoteContentWrite();
 	CommitGpuWrite(image);
+	if (stencil_id) {
+		CommitGpuWrite(m_slot_images[stencil_id]);
+	}
 	ActivateImageBackingWrite(id, backing_claim);
 	return true;
 }
