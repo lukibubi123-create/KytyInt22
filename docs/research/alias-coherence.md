@@ -1056,8 +1056,55 @@ stencil-aspect readback and tiled Guest byte layout still require runtime valida
 
 ### Guest backing alias query regression follow-up (2027-01-01)
 
-The Windows virtual-memory allocation matrix exposed a regression in the backing-offset interval-tree query: the whole-range query over a two-page source with a one-page partial alias did not return the expected three clipped views. The same fixture failed in all five allocation variants, while the other allocation checks completed. The issue is in the alias enumeration result, not in stencil transfer or ownership code.
+The Windows virtual-memory allocation matrix exposed a regression in the backing-offset alias query: a whole-range query over a two-page source with a one-page partial alias did not return the expected three clipped views. The implementation was corrected in two stages: first, the source view itself is partitioned at every alias boundary; second, the derived tree/flag metadata was removed and the query now scans a generation-tagged, backing-offset-sorted mapping snapshot. If the index mutex is contended, the query falls back to a scan of the already shared-locked mapping table rather than blocking the GPU thread. Mapping-generation checks remain fail-closed.
 
-Replaced the tree-pruned enumeration with a scan over the generation-tagged, backing-offset-sorted mapping snapshot. Each source VA segment is clipped against every potentially overlapping backing mapping, stopping once mapping starts reach the segment end. This keeps the source/alias offset arithmetic explicit and preserves distinct Guest VAs, including partial overlaps and source ranges spanning mappings or holes. The derived tree and alias-flag state were removed so there is no stale or inconsistent pruning metadata to consult.
+The regression fixture's mapping arguments were also audited. The source maps backing [physical, physical + 2P), while the alias maps [physical + P, physical + 3P). Consequently the complete source translation is one merged interval beginning at physical, and the second source page begins at physical + P. The test's previous expectations were shifted by one page; those assertions now match the mapping arguments. This is a test correction, distinct from the alias-partitioning implementation fix.
 
-The fix is committed as `4b5409a` (query correction) and `fd4b235` (index simplification). The Windows CTest matrix must be rerun on this head before considering the regression closed; the prior failed run was against `e390000`.
+The latest branch head is f04b78f. Its Windows workflow run is still in progress; no successful build or CTest result is claimed yet. The regression should be considered resolved only after that run passes the virtual-memory allocation matrix.
+
+
+### Current implementation and validation snapshot (2027-01-01)
+
+This section supersedes earlier implementation snapshots in this file where they
+describe the alias index as a tree, omit stencil ownership, or describe the query
+regression as still awaiting the offset-test correction. The acceptance checklist in
+[backing-coherence-exit-checklist.md](backing-coherence-exit-checklist.md) is the
+authoritative current status ledger.
+
+- **Alias query:** `GuestBackingStore::QueryAliases` partitions every source backing
+  interval at all overlapping mapping boundaries, emits clipped source/alias pairs,
+  and sorts the result deterministically. The current derived index is a sorted vector
+  of mapping entries, not an interval tree. The query validates the even mapping
+  generation before and after the snapshot, uses non-blocking mapping/index locks on
+  the GPU path, and falls back to a linear scan of the stable shared-locked mapping
+  table if only the derived-index mutex is contended.
+- **Mapping transactions:** the outer map/unmap operation gates command-stream
+  admission, drains already-admitted GPU work, and retains the gate through commit,
+  rollback, remapped-view resynchronization, and even-generation publication. Service
+  commands needed to finish the drain remain admissible. A GPU-thread-initiated
+  mapping skips waiting for itself. The deterministic admission-vs-map race test and
+  end-to-end rerun are still validation requirements.
+- **BDA alias writes:** fully mapped, page-aligned aliases are canonicalized in the
+  BDA page table so different Guest VAs address the same GPU bytes. The write bitmap
+  is translated through the alias-to-canonical map before ownership settlement;
+  claims are made for the actual written backing pages and alias views remain
+  protected. The integration test `CheckBdaWritesSettle` covers a store and ordered
+  atomics through two aliases in one dispatch, but still requires execution on a
+  supported Vulkan device.
+- **BDA store log:** stable previous owners are published before applying logged
+  stores, and all mapped views are invalidated/marked CPU-modified afterward.
+  Unresolved owners, mapping contention, pending publications, and overflow fail
+  closed. A lossless ordered retry queue is not implemented; refused records can
+  still stop execution rather than being replayed.
+- **Image ownership:** color, depth, and stencil clear/write ownership are now
+  tracked independently. Stencil uses its associated slot as the stable owner and
+  claims its separate Guest range. Stencil readback extracts the native Vulkan
+  stencil aspect from the parent depth/stencil image and publishes only the
+  associated stencil range, with the same pending-writeback protection used by
+  ordinary image readback. Unsupported compressed/multisampled layouts retain the
+  existing fallback and do not claim independent ownership.
+- **Validation boundary:** source integration and focused tests exist, but Windows
+  build/CTest and Vulkan runtime execution are separate gates. In particular, the
+  current workflow does not execute GPU runtime tests. Do not describe the stencil
+  transfer layout or BDA multi-alias dispatch as runtime-validated until tested on
+  a supported Vulkan device.
