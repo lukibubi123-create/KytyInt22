@@ -225,6 +225,14 @@ struct BufferCacheTestAccess {
     return cache.SynchronizeBufferFromImage(buffer, address, size);
   }
 
+  static void QueueBdaStores(BufferCache &cache,
+                             std::span<const FaultManager::BdaStore> stores) {
+    cache.QueueBdaStoreLog(stores);
+  }
+  static size_t PendingBdaStoreCount(const BufferCache &cache) {
+    return cache.m_pending_bda_stores.size();
+  }
+
   static BufferId PageOwner(const BufferCache &cache, uint64_t address) {
     const auto *owner = cache.m_page_table.Find(
         address >> BufferCache::PageTable::kPageBits);
@@ -21450,6 +21458,7 @@ public:
     table_words[9] = 16;
     table_words[10] = 32;
     reinterpret_cast<u32 *>(neighbour)[0] = 0x0badf00du;
+    reinterpret_cast<u32 *>(header)[3] = 0x13579bdfu; // adjacent dword must survive masked retries
 
     {
       const auto context_owner = MakeRenderContext();
@@ -21503,6 +21512,35 @@ public:
               neighbour_word == 0x0badf00du && unbacked_word == unbacked_expected,
               "a page the dispatch did not write changed, or the logged store is missing: " +
                   Hex(neighbour_word) + " " + Hex(unbacked_word));
+      // Force the real deferred path with two ordered, masked records on one dword. The
+      // all-access watchers cover both Guest aliases; the first alias read must drain the FIFO,
+      // preserve the adjacent bytes, and release exactly the references each record acquired.
+      std::array<FaultManager::BdaStore, 2> deferred{};
+      for (auto &store : deferred) {
+        store.address_low = static_cast<u32>(header + 8);
+        store.address_high = static_cast<u32>((header + 8) >> 32u);
+      }
+      deferred[0].value = 0x000000aau;
+      deferred[0].mask = 0x000000ffu;
+      deferred[1].value = 0x0000bb00u;
+      deferred[1].mask = 0x0000ff00u;
+      context.GetGpu().SendCommandSync([&] {
+        BufferCacheTestAccess::QueueBdaStores(cache, deferred);
+        Require(name, "deferred FIFO admission",
+                BufferCacheTestAccess::PendingBdaStoreCount(cache) == 2,
+                "the two ordered store records were not retained");
+      });
+      const auto retried_word = *reinterpret_cast<volatile u32 *>(alias_header + 8);
+      const auto adjacent_word = *reinterpret_cast<volatile u32 *>(alias_header + 12);
+      Require(name, "alias-fault FIFO drain",
+              retried_word == 0x0000bbaau && adjacent_word == 0x13579bdfu,
+              "masked FIFO retry lost order or changed neighbouring bytes: " +
+                  Hex(retried_word) + " " + Hex(adjacent_word));
+      context.GetGpu().SendCommandSync([&] {
+        Require(name, "deferred FIFO drained",
+                BufferCacheTestAccess::PendingBdaStoreCount(cache) == 0,
+                "the alias read returned while deferred records remained queued");
+      });
       context.GetGpu().SendCommandSync([&] {
         auto &scheduler = context.GetCommandScheduler();
         RenderExecutorTestAccess::ResetBindings(context.GetRenderExecutor());
