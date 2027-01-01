@@ -21496,22 +21496,6 @@ public:
                     cache.IsRegionGpuModified(alias_header, 4),
                 "a page the dispatch did not write became GPU-owned, or the written alias was not protected");
       });
-      // Guest-thread reads: the protected page faults and is read back from the GPU.
-      const auto header_word = *reinterpret_cast<volatile u32 *>(header);
-      const auto header_sum = *reinterpret_cast<volatile u32 *>(header + 4);
-      const auto neighbour_word = *reinterpret_cast<volatile u32 *>(neighbour);
-      const auto unbacked_word = *reinterpret_cast<volatile u32 *>(unbacked);
-      Require(name, "CPU read after the dispatch",
-              header_word == 0xc0ffee42u && header_sum == 12u &&
-                  *reinterpret_cast<volatile u32 *>(alias_header) == header_word,
-              "a guest read after writes through both backing aliases did not see the ordered BDA stores: " +
-                  Hex(header_word) + " " + Hex(header_sum));
-      const auto unbacked_expected =
-          ShaderRecompiler::GetCodegenOptions().bda_store_log ? 0xc0ffee42u : 0u;
-      Require(name, "unwritten and logged pages",
-              neighbour_word == 0x0badf00du && unbacked_word == unbacked_expected,
-              "a page the dispatch did not write changed, or the logged store is missing: " +
-                  Hex(neighbour_word) + " " + Hex(unbacked_word));
       // Force the real deferred path with two ordered, masked records on one dword. The
       // all-access watchers cover both Guest aliases; the first alias read must drain the FIFO,
       // preserve the adjacent bytes, and release exactly the references each record acquired.
@@ -21541,6 +21525,22 @@ public:
                 BufferCacheTestAccess::PendingBdaStoreCount(cache) == 0,
                 "the alias read returned while deferred records remained queued");
       });
+      // Guest-thread reads: the protected page faults and is read back from the GPU.
+      const auto header_word = *reinterpret_cast<volatile u32 *>(header);
+      const auto header_sum = *reinterpret_cast<volatile u32 *>(header + 4);
+      const auto neighbour_word = *reinterpret_cast<volatile u32 *>(neighbour);
+      const auto unbacked_word = *reinterpret_cast<volatile u32 *>(unbacked);
+      Require(name, "CPU read after the dispatch",
+              header_word == 0xc0ffee42u && header_sum == 12u &&
+                  *reinterpret_cast<volatile u32 *>(alias_header) == header_word,
+              "a guest read after writes through both backing aliases did not see the ordered BDA stores: " +
+                  Hex(header_word) + " " + Hex(header_sum));
+      const auto unbacked_expected =
+          ShaderRecompiler::GetCodegenOptions().bda_store_log ? 0xc0ffee42u : 0u;
+      Require(name, "unwritten and logged pages",
+              neighbour_word == 0x0badf00du && unbacked_word == unbacked_expected,
+              "a page the dispatch did not write changed, or the logged store is missing: " +
+                  Hex(neighbour_word) + " " + Hex(unbacked_word));
       context.GetGpu().SendCommandSync([&] {
         auto &scheduler = context.GetCommandScheduler();
         RenderExecutorTestAccess::ResetBindings(context.GetRenderExecutor());
