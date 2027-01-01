@@ -471,6 +471,8 @@ private:
 	                     ImageDownload transfer);
 	void DownloadDepth(Image& image, vk::Buffer destination, uint64_t destination_offset,
 	                   uint64_t destination_capacity);
+	void DownloadStencil(Image& image, Image& stencil, vk::Buffer destination,
+	                     uint64_t destination_offset);
 	void CommitGpuWrite(Image& image);
 	void CommitGpuWrite(Image& image, const WriteClaim& claim);
 	// Reserve backing ownership for the exact bytes a texture producer can write. Called
@@ -507,6 +509,7 @@ private:
 	void               InvalidateBackingAliasesLocked(std::span<const GuestRange> ranges);
 	void               InvalidateBackingOwnerAliasLocked(uint64_t address, uint64_t size);
 	[[nodiscard]] bool DownloadImageMemory(ImageId id);
+	[[nodiscard]] bool DownloadStencilMemory(ImageId id);
 	// KYTY_IMAGE_WRITEBACK_GUARD: a recorded image download not yet written into guest memory. It
 	// watches the pages it has not given up (`watched`); a CPU write to them before the write-back
 	// releases them and marks them CPU-written, and the write-back leaves those to the CPU.
