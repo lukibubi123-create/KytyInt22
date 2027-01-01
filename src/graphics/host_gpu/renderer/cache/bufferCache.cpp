@@ -1416,16 +1416,32 @@ bool BufferCache::RefreshBdaAliasPageTable() {
 		}
 	}
 
-	auto write_page = [&](uint64_t address, vk::DeviceAddress device_address) {
-		PageTable::PageRange pages {};
-		EXIT_IF(!PageTable::TryGetPageRange(address, CACHING_PAGESIZE, pages));
-		EXIT_IF(pages.last_exclusive - pages.first != 1);
-		EnsureBdaTableResident(pages.first, 1);
-		WriteDataBuffer(m_bda_pagetable_buffer, pages.first * sizeof(vk::DeviceAddress),
-		                &device_address, sizeof(device_address));
+	auto write_pages = [&](const std::map<uint64_t, vk::DeviceAddress>& entries) {
+		auto it = entries.begin();
+		while (it != entries.end()) {
+			const auto first_address = it->first;
+			std::vector<vk::DeviceAddress> addresses;
+			addresses.push_back(it->second);
+			auto next = std::next(it);
+			while (next != entries.end() &&
+			       next->first == first_address + addresses.size() * CACHING_PAGESIZE &&
+			       next->second == addresses.back() + CACHING_PAGESIZE) {
+				addresses.push_back(next->second);
+				++next;
+			}
+			PageTable::PageRange pages {};
+			EXIT_IF(!PageTable::TryGetPageRange(first_address,
+			                                    addresses.size() * CACHING_PAGESIZE, pages));
+			EXIT_IF(pages.last_exclusive - pages.first != addresses.size());
+			EnsureBdaTableResident(pages.first, addresses.size());
+			WriteDataBuffer(m_bda_pagetable_buffer, pages.first * sizeof(vk::DeviceAddress),
+			                addresses.data(), addresses.size() * sizeof(vk::DeviceAddress));
+			it = next;
+		}
 	};
 
 	// Remove stale aliases first, restoring a normal registered buffer mapping if one owns the VA.
+	std::map<uint64_t, vk::DeviceAddress> stale_addresses;
 	for (const auto& [alias_page, old_canonical]: m_bda_alias_to_canonical) {
 		(void)old_canonical;
 		if (next_aliases.contains(alias_page)) {
@@ -1443,11 +1459,10 @@ bool BufferCache::RefreshBdaAliasPageTable() {
 				}
 			}
 		}
-		write_page(alias_page, address);
+		stale_addresses.emplace(alias_page, address);
 	}
-	for (const auto& [alias_page, address]: next_addresses) {
-		write_page(alias_page, address);
-	}
+	write_pages(stale_addresses);
+	write_pages(next_addresses);
 
 	if (next_aliases != m_bda_alias_to_canonical) {
 		InvalidateBdaSynchronization();
