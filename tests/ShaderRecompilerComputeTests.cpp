@@ -21406,7 +21406,7 @@ public:
     code.push_back(EncodeSmem1(0, 22));
     AppendVMovU32(&code, 3, 7);
     code.push_back(EncodeMubuf0(0x32, 4));          // buffer_atomic_add through the alias
-    code.push_back(EncodeMubuf1(3, 2, 2));
+    code.push_back(EncodeMubuf1(3, 2, 4));
     code.push_back(EncodeMubuf0(0x1c));             // buffer_store_dword v1, v2, s[12:15] offen
     code.push_back(EncodeMubuf1(1, 3, 2));
     AppendEnd(&code);
