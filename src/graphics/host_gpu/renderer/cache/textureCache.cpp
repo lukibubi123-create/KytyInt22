@@ -4825,13 +4825,31 @@ vk::ImageView TextureCache::FindDepthTarget(ImageId id, const ImageDesc& desc) {
 			NoteSurfaceMetaChange();
 		}
 	}
+	ImageId stencil_id {};
+	if (desc.info.HasStencil()) {
+		stencil_id = AssociateStencil(id, desc.info.stencil);
+		RefreshImage(stencil_id, RefreshIntent::Write);
+		TrackImage(stencil_id);
+	}
 	RefreshImage(id, RefreshIntent::Write);
 	uint64_t backing_claim = 0;
 	EXIT_IF(!ClaimImageBackingWrite(id, image, WriteClaim {}, backing_claim));
+	uint64_t stencil_claim = 0;
+	if (stencil_id &&
+	    !ClaimImageBackingWrite(stencil_id, m_slot_images[stencil_id], WriteClaim {}, stencil_claim)) {
+		if (backing_claim != 0) {
+			EXIT_IF(!m_backing_ownership.CancelClaim(
+			    BackingOwnership::Owner::FromSlot(BackingOwnership::ResourceKind::Image, id),
+			    backing_claim));
+		}
+		EXIT("TextureCache: cannot reserve depth target stencil backing\n");
+	}
 	CommitGpuWrite(image);
 	ActivateImageBackingWrite(id, backing_claim);
-	if (desc.info.HasStencil()) {
-		RefreshImage(AssociateStencil(id, desc.info.stencil), RefreshIntent::Write);
+	if (stencil_id) {
+		auto& stencil = m_slot_images[stencil_id];
+		CommitGpuWrite(stencil);
+		ActivateImageBackingWrite(stencil_id, stencil_claim);
 	}
 	return image.FindView(desc.view_info);
 }
