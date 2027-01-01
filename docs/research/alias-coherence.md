@@ -1052,3 +1052,12 @@ available Windows CI run was cancelled by subsequent pushes before reaching
 checkout/build, and the newest commit currently has no associated workflow run.
 No successful compile or GPU runtime test is claimed. In particular, the Vulkan
 stencil-aspect readback and tiled Guest byte layout still require runtime validation.
+
+
+### Guest backing alias query regression follow-up (2027-01-01)
+
+The Windows virtual-memory allocation matrix exposed a regression in the backing-offset interval-tree query: the whole-range query over a two-page source with a one-page partial alias did not return the expected three clipped views. The same fixture failed in all five allocation variants, while the other allocation checks completed. The issue is in the alias enumeration result, not in stencil transfer or ownership code.
+
+Replaced the tree-pruned enumeration with a scan over the generation-tagged, backing-offset-sorted mapping snapshot. Each source VA segment is clipped against every potentially overlapping backing mapping, stopping once mapping starts reach the segment end. This keeps the source/alias offset arithmetic explicit and preserves distinct Guest VAs, including partial overlaps and source ranges spanning mappings or holes. The derived tree and alias-flag state were removed so there is no stale or inconsistent pruning metadata to consult.
+
+The fix is committed as `4b5409a` (query correction) and `fd4b235` (index simplification). The Windows CTest matrix must be rerun on this head before considering the regression closed; the prior failed run was against `e390000`.
