@@ -783,8 +783,8 @@ private:
 		// must drain the record before these views can be replaced.
 		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
 	};
-	// GPU-thread-owned FIFO. Records keep their shader order and exact byte mask; only a future
-	// successful-prefix drain may pop from the front.
+	// GPU-thread-owned FIFO. Records keep their shader order, exact byte mask, stable backing
+	// identity, and alias watcher references; only DrainPendingBdaStores pops its successful prefix.
 	std::deque<PendingBdaStore> m_pending_bda_stores;
 	void ReleasePendingBdaStoreWatchers(const PendingBdaStore& store);
 	bool m_draining_bda_stores = false;
