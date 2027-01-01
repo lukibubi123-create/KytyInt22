@@ -4363,6 +4363,9 @@ bool BufferCache::ClaimBackingWrite(
 	if (!GuestGpu::IsGpuThread() || IsBufferInvalid(id) || ranges.empty()) {
 		return false;
 	}
+	if (HasPendingBdaStores() && !IsDrainingPendingBdaStores() && !DrainPendingBdaStores()) {
+		return false; // A newer GPU producer must not overtake an older logged store.
+	}
 	std::vector<BackingOwnership::ClaimRange> claims;
 	uint64_t map_generation = 0;
 	for (const auto& range: ranges) {
