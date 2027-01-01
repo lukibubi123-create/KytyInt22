@@ -6718,6 +6718,23 @@ void BufferCache::SynchronizeBdaBuffersNow(const RangeSet& mapped_ranges) {
 			m_bda_log_totals.overflows++;
 			Profiler::CountFrameEvent(Profiler::FrameEvent::BdaSyncLogOverflows);
 		}
+		// The tracker records the Guest VA that faulted. Resolve aliases before intersecting
+		// the dirty log with the canonical mapped ranges below.
+		if (!m_bda_alias_to_canonical.empty()) {
+			RangeSet canonical_dirtied;
+			m_bda_dirtied.ForEach([&](uint64_t begin, uint64_t end) {
+				for (auto page = Common::AlignDown(begin, CACHING_PAGESIZE); page < end;
+				     page += CACHING_PAGESIZE) {
+					const auto first = std::max(begin, page);
+					const auto last = std::min(end, page + CACHING_PAGESIZE);
+					const auto found = m_bda_alias_to_canonical.find(page);
+					const auto canonical =
+					    found != m_bda_alias_to_canonical.end() ? found->second : page;
+					canonical_dirtied.Add(canonical + (first - page), last - first);
+				}
+			});
+			m_bda_dirtied = std::move(canonical_dirtied);
+		}
 	}
 	const auto cpu_epoch = !m_bda_incremental_sync ? 0
 	                       : m_bda_dirty_log       ? fault_epoch
