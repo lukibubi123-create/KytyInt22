@@ -5632,10 +5632,11 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 			TrackImage(stencil_id);
 		}
 	}
-	// Color and depth clears are GPU backing producers just like render-target writes.
-	// Reserve the selected plane's guest backing range before recording either clear command.
-	// Stencil's separate Guest range is reserved independently and activated only after the
-	// native clear is recorded; its readback publishes that plane from the parent's stencil aspect.
+	// Color and depth clears are GPU backing producers just like render-target writes. A stencil
+	// clear also changes the parent image's depth-plane state, so reserve that parent range as
+	// well as the stencil record's separate Guest range before recording either clear command.
+	// Both reservations are activated only after the native clear is recorded; stencil readback
+	// publishes its range from the parent's native stencil aspect.
 	uint64_t backing_claim = 0;
 	if ((range.aspectMask == vk::ImageAspectFlagBits::eColor ||
 	     (range.aspectMask & vk::ImageAspectFlagBits::eDepth) || stencil_id) &&
