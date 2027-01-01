@@ -179,25 +179,34 @@ validation remain separate acceptance requirements.
   rollback does not deadlock. An end-to-end emulator rerun must confirm the original
   owner-resolve-busy crash is gone. Implemented, not yet runtime-validated.
 
-### 2. BDA writes through multiple aliases in one dispatch — GUARDED / BLOCKING
+### 2. BDA writes through multiple aliases in one dispatch — IMPLEMENTED / VALIDATION OPEN
 
-- The BDA page table still maps each cached Guest VA to its own Vulkan buffer address.
-  Two aliases of the same backing bytes can therefore diverge during one dispatch.
-- The written-page bitmap reports touched Guest-VA pages, not individual stores or their
-  order. A post-dispatch merge cannot reconstruct the GPU-visible result.
-- BDA preparation now detects a candidate whose backing aliases overlap another live
-  cache buffer and fail-stops **before the dispatch is recorded/executed**. This replaces
-  the former post-dispatch-only conflict detection, which allowed divergent GPU writes
-  before stopping. The existing settle batch preflight remains a second defensive check
-  against partial ownership-registry mutation.
-- This is a fail-closed safety guard, **not a semantic fix**: workloads that hit the
-  condition stop rather than continue with potentially corrupted bytes. Shared GPU backing
-  for compatible alias pages (including safe lifetime, remap, and ownership handling) is
-  still required to support those workloads.
-- Acceptance for the full fix: producer-level tests for same-alias and cross-alias writes,
-  partial pages, overlapping candidates, map/unmap and buffer retirement; final backing
-  bytes and owner metadata must agree. Also test that the current guard stops before any
-  conflicting dispatch is submitted.
+- The BDA page table no longer gives every cached Guest VA an independent GPU destination
+  when the views overlap the same fully mapped, page-aligned backing bytes. During alias
+  refresh, each backing page is assigned a canonical registered buffer page; every alias
+  page-table entry points at that same Vulkan device address plus the page-relative offset.
+  Thus stores and atomics through different Guest VAs in one dispatch operate on the same
+  GPU bytes, with the GPU's normal execution order.
+- The shader write bitmap records the original Guest VA. Before ownership settlement,
+  SettleBdaWrites translates those written pages through the same alias-to-canonical map.
+  The canonical producer claim is activated for the actual written backing pages, while
+  the saved alias snapshot keeps every corresponding VA view protected. Untouched candidate
+  slices are cancelled and unprotected without clearing protection for written aliases.
+- The batch preflight remains deliberately fail-closed if distinct producers still claim
+  overlapping canonical backing bytes after translation. That is a genuine ownership
+  ambiguity, not a way to resolve write order; the page bitmap cannot reconstruct ordering
+  between independent GPU destinations. Partial backing pages, unstable mapping snapshots,
+  and aliases that cannot be represented by the page table also remain unsupported.
+- The GPU integration test `CheckBdaWritesSettle` now maps one direct-memory allocation at
+  two Guest VAs, registers cache buffers for both views, and performs a store plus atomic
+  through the first view followed by another atomic through the alias in the same dispatch.
+  It checks the ordered final value and alias-wide GPU protection. This test is compiled by
+  the supported Windows workflow but requires the Vulkan runtime test environment to execute.
+- Remaining acceptance: execute the integration test on a supported Vulkan device; add
+  coverage for same-alias and cross-alias writes across multiple pages, partial-page rejection,
+  overlapping candidates, map/unmap and buffer retirement; verify final backing bytes and
+  owner metadata agree. Keep the pre-dispatch guard for cases that cannot be proven to share
+  the canonical GPU destination.
 
 ### 3. BDA store-log writes overlapping aliases — OPEN / BLOCKING
 
