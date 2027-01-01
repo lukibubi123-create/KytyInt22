@@ -253,10 +253,15 @@ validation remain separate acceptance requirements.
 - Mapping admission is implemented: mapping writers close submission admission and drain admitted
   GPU work before taking the address-space mapping lock or publishing an odd mapping generation.
   This can become the mapping-side queue drain point, but the queue drain hook is not installed yet.
-- Queue implementation has started, but is not ready to enable. The required record must preserve
-  the original dword address, value, byte mask, and stable backing target; drains must commit only
-  a contiguous successful prefix and leave the first failed record plus its suffix queued.
-  A failed or partial backing operation must never cause later records to pass it.
+- Queue implementation has started in BufferCache. Refused preflight batches capture their
+  complete original sequence; a runtime backing read/write failure captures only the unapplied
+  suffix, because earlier records already form a committed prefix. Each record retains the dword
+  address, value, byte mask, and a process-lifetime GuestBackingAlias pointer when the dword is
+  directly backed (otherwise the pointer is null and must be resolved again by a future drain).
+- This FIFO is currently admission-only: no drain routine or guest/mapping barrier consumes it
+  yet, and SettleBdaWrites still fail-stops on a nonzero refused count. It is not safe to resume
+  execution with queued records. The next implementation step is the prefix drain, followed by
+  owner/publication revalidation and the Guest read/write and MappingGuard integration.
 - Still blocking: queue admission must not bypass owner resolution, pending GPU publications, or
   overlapping BDA producer claims. Guest reads and writes through every alias must drain relevant
   queued records before observing or overwriting their bytes. MappingGuard must drain the complete
