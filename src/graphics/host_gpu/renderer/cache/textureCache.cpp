@@ -6612,15 +6612,14 @@ bool TextureCache::DownloadStencilMemory(ImageId id) {
 	KYTY_GPU_OP_SITE("texcache.download_stencil");
 	auto* stencil = m_slot_images.try_get(id);
 	if (stencil == nullptr || !stencil->registered || !stencil->depth_id ||
-	    !stencil->IsGpuModified()) {
+	    !stencil->IsGpuModified() || !stencil->SafeToDownload()) {
 		return false;
 	}
 	const auto depth_id = stencil->depth_id;
 	auto* depth = m_slot_images.try_get(depth_id);
 	if (depth == nullptr || !depth->registered || depth->backing.image == nullptr ||
 	    depth->info.metadata.stencil_compressed || depth->info.samples != 1 ||
-	    depth->backing.samples != 1 || depth->IsBufferModified() || depth->IsCpuDirty() ||
-	    !depth->FullyResident()) {
+	    depth->backing.samples != 1 || !depth->FullyResident()) {
 		return false;
 	}
 	const auto range = stencil->info.data;
