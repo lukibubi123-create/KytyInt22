@@ -23,6 +23,10 @@ public:
 
 	template <bool track>
 	void UpdatePageWatchers(uint64_t vaddr, uint64_t size);
+	// Watches every access (read and write), using PAGE_NOACCESS rather than a write-only
+	// PAGE_READONLY watch. Each acquisition must be paired with the matching release.
+	template <bool track>
+	void UpdatePageAccessWatchers(uint64_t vaddr, uint64_t size);
 	template <bool track, bool is_read = false>
 	void UpdatePageWatchersForRegion(uint64_t base_addr, RegionBits& mask);
 
