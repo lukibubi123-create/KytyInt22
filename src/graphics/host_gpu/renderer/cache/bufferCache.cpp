@@ -1391,17 +1391,21 @@ bool BufferCache::RefreshBdaAliasPageTable() {
 			return false;
 		}
 		for (const auto& alias: aliases) {
-			if ((alias.alias_vaddr % CACHING_PAGESIZE) != 0 ||
-			    (alias.backing_offset % CACHING_PAGESIZE) != 0 ||
-			    (alias.size % CACHING_PAGESIZE) != 0 ||
-			    alias.backing_offset < run.backing ||
-			    alias.backing_offset + alias.size > run.backing + run.size) {
-				continue; // Do not publish a partial or out-of-run alias.
+			const auto backing_begin = std::max(alias.backing_offset, run.backing);
+			const auto backing_end = std::min(alias.backing_offset + alias.size, run.backing + run.size);
+			if (backing_begin >= backing_end) {
+				continue;
 			}
-			for (uint64_t offset = 0; offset < alias.size; offset += CACHING_PAGESIZE) {
-				const auto alias_page = alias.alias_vaddr + offset;
-				const auto canonical_page =
-				    run.address + (alias.backing_offset - run.backing) + offset;
+			const auto alias_begin = alias.alias_vaddr + (backing_begin - alias.backing_offset);
+			const auto alias_size = backing_end - backing_begin;
+			if ((alias_begin % CACHING_PAGESIZE) != 0 ||
+			    (backing_begin % CACHING_PAGESIZE) != 0 ||
+			    (alias_size % CACHING_PAGESIZE) != 0) {
+				continue; // Do not publish a partial backing page.
+			}
+			for (uint64_t offset = 0; offset < alias_size; offset += CACHING_PAGESIZE) {
+				const auto alias_page = alias_begin + offset;
+				const auto canonical_page = run.address + (backing_begin - run.backing) + offset;
 				const auto [it, inserted] = next_aliases.emplace(alias_page, canonical_page);
 				if (!inserted && it->second != canonical_page) {
 					return false;
@@ -7084,8 +7088,15 @@ void BufferCache::PrepareBdaWrites() {
 					break;
 				}
 				for (const auto& alias: aliases) {
-					const auto alias_end = alias.alias_vaddr + alias.size;
-					for (auto page = Common::AlignDown(alias.alias_vaddr, CACHING_PAGESIZE);
+					const auto backing_begin = std::max(alias.backing_offset, interval.offset);
+					const auto backing_end = std::min(alias.backing_offset + alias.size,
+					                                  interval.offset + interval.size);
+					if (backing_begin >= backing_end) {
+						continue;
+					}
+					const auto alias_begin = alias.alias_vaddr + (backing_begin - alias.backing_offset);
+					const auto alias_end = alias_begin + (backing_end - backing_begin);
+					for (auto page = Common::AlignDown(alias_begin, CACHING_PAGESIZE);
 					     page < alias_end; page += CACHING_PAGESIZE) {
 						if (!m_bda_alias_to_canonical.contains(page)) {
 							aliases_valid = false;
