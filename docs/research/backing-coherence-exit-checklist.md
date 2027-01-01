@@ -233,74 +233,39 @@ validation remain separate acceptance requirements.
 
 ### 3. BDA store-log writes overlapping aliases — OPEN / BLOCKING
 
-- Stable central owners overlapping a store-log dword are now published through the
-  shared resolver before the logged write is applied; all mapped VA views are invalidated
-  and marked CPU-modified so subsequent GPU use uploads the common backing value.
-- Mapping transactions, unresolved GPU-dirty ranges, and pending publications can still
-  refuse a dword. The settle path now fail-stops on any refused store-log record instead of
-  continuing with stale backing bytes. Store-log overflow also fail-stops: the shader has already
-  executed stores that did not fit in the log.
-- The current implementation is still correctness-first and fail-closed: a batch is
-  preflighted in full, and a refused dword or a backing read/write failure stops the dispatch
-  rather than applying a partial batch or silently dropping a shader store. Store-log overflow
-  also fail-stops because the shader has already executed stores whose records were not retained.
-- The prerequisite for stable retry destinations is implemented: GuestBackingAlias exposes a
-  process-lifetime backing pointer for one fully mapped interval, and its regression fixture
-  verifies that the pointer continues to identify the original physical bytes after the Guest VA
-  is unmapped/remapped. This pointer is a destination identity only; it is not an access barrier.
-- Mapping admission is implemented: mapping writers close submission admission and drain admitted
-  GPU work before taking the address-space mapping lock or publishing an odd mapping generation.
-  This can become the mapping-side queue drain point, but the queue drain hook is not installed yet.
-- Queue implementation has started in BufferCache. Refused preflight batches capture their
-  complete original sequence; a runtime backing read/write failure captures only the unapplied
-  suffix, because earlier records already form a committed prefix. Each record retains the dword
-  address, value, byte mask, and—only when a stable mapping snapshot proves the complete dword
-  is one direct-memory interval—the process-lifetime GuestBackingAlias pointer plus its original
-  backing offset. Holes, non-direct mappings, split intervals, or a changing map generation are
-  marked as lacking a captured backing identity and must be resolved again by a future drain.
-- The host virtual-memory fixture now checks the exact one-dword backing translation used
-  to qualify that identity: source VA, backing offset, byte size, and an unchanged even
-  mapping generation. This validates the metadata prerequisite, not queue draining or retry.
-- Pending BDA records retain the exact, deduplicated alias-view ranges observed for their
-  source dword, the stable backing pointer/offset, and the admission map generation. Admission
-  accepts that identity only when the dword is one fully backed interval, every alias reports
-  the same source/offset/size, and the generation remains stable. The virtual-memory regression
-  fixture checks both Guest views and their exact offsets.
-- `DrainPendingBdaStores` is GPU-thread-only. It revalidates the current backing pointer,
-  backing offset, complete alias set, and stable map generation before each record; it applies
-  records one at a time through the existing owner/publication preflight and removes only the
-  successfully applied FIFO prefix. A refused front record and its suffix remain queued.
-  Re-entry into queue admission is suppressed while the drain calls the shared apply path.
-- Each stable queue record acquires an all-access watcher on every deduplicated alias before
-  publishing the pending flag. This forces both Guest reads and writes to fault. The watcher
-  references are released only after that record is applied; overlapping records therefore
-  retain independent reference counts. Destruction with unapplied records is fail-stop.
-- Guest fault handling checks the atomic pending flag and synchronously drains on the GPU lane
-  before owner resolution or the VA-local fallback, including for aliases not GPU-mapped.
-  `MappingGuard` drains after `WaitForIdle()` and before a map/unmap transaction; CP-initiated
-  mapping drains directly. `PrepareBdaWrites` drains before a newer BDA dispatch;
-  `BufferCache::ObtainBuffer`, the public `TextureCache` lookup/binding/refresh/clear entry
-  points, and `SynchronizeGpuBackingForRead` drain before GPU-side buffer/image backing reads.
-  CP-side clean-backing reads explicitly drain before their fast path, which otherwise would not
-  fault. Buffer producer-claim admission drains before a newer GPU writer can reserve overlapping
-  backing bytes; image producer entry points drain before taking the texture-cache lock. Shutdown
-  drains before stopping the GPU lane.
-- Settle may defer only when every queued record has a stable backing identity and a nonempty
-  complete alias set protected by all-access watchers. Unbacked, split, ambiguous, or unstable
-  records still fail-stop. Store-log overflow remains fatal because the shader has already
-  executed stores that were never retained.
-- Still blocking: validate that every GPU producer/consumer path that can touch the same backing
-  bytes observes the queue barrier, and prove ordering against overlapping BDA producer claims
-  and pending publications. Add deterministic tests for successful-prefix retry, refusal at the
-  front, masked byte/short stores and neighbouring bytes, overlapping records, alias Guest
-  reads/writes, mapping transactions, concurrent faults, and producer overlap.
-- Store-log overflow remains a separate unrecoverable condition until the shader log has a
-  lossless spill/capacity protocol; a retry queue cannot reconstruct records the shader never
-  retained.
-- Required tests: ordered partial-prefix retry, masked byte/short stores and neighbouring bytes,
-  overlapping records, aliases, pending claims/publications, map/unmap/remap ordering, Guest
-  read/write barriers, and overflow fail-stop. Acceptance requires exact final backing bytes and
-  no dropped guest writes.
+- Store-log writes overlapping stable backing owners use the shared resolver to publish older
+  owners before applying the logged value. All mapped Guest views are invalidated and marked
+  CPU-modified so later GPU use uploads the common backing value.
+- Refused preflight batches are retained in full; a runtime backing read/write failure retains
+  only the unapplied suffix. The GPU-thread FIFO applies one record at a time and removes only
+  its successful prefix. A refused front record and every later record remain queued.
+- Every queued record retains its dword address, value, byte mask, stable process-lifetime backing
+  pointer, backing offset, map generation, and exact deduplicated alias-view set. Admission only
+  permits deferral when the complete dword is one backed interval, all aliases identify the same
+  source/offset/size, and the even map generation is unchanged.
+- Each stable record acquires an all-access watcher on every alias. Guest read/write faults drain
+  the FIFO on the GPU lane before normal owner resolution or the VA-local fallback. Watcher
+  references are released only after the record is applied; overlapping records retain independent
+  references. Unbacked, split, ambiguous, or unstable records still fail-stop.
+- Mapping admission drains after `WaitForIdle()` and before map/unmap transactions; CP-initiated
+  mappings drain directly on the GPU lane. New BDA dispatches drain older records first.
+  Buffer acquisition, public TextureCache lookup/binding/refresh/clear entry points, backing-read
+  synchronization, CP clean-backing reads, and buffer/image producer admission also observe the
+  queue barrier. Shutdown drains before stopping the GPU lane. Host backing writes from a foreign
+  thread fail-stop while records are pending rather than bypassing their order.
+- The GPU integration test now admits two ordered masked-byte records while the backing buffer is
+  GPU-owned, then reads through the second Guest alias. It exercises owner publication, FIFO
+  application, alias fault handling, watcher release, byte-mask ordering, and preservation of an
+  adjacent-dword sentinel; it also checks that the queue is empty before the read returns.
+  PageManager tests separately cover all-access watcher reference lifetimes across alias pages.
+- Still blocking: deterministic coverage for a refused front record with retained suffix, a later
+  successful retry, mapping transactions/remaps, concurrent Guest faults, and overlapping producer
+  claims/publications. Continue auditing all GPU consumer/producer entry points for missed barriers.
+- Store-log overflow remains unrecoverable because the shader has already executed stores whose
+  records were not retained. It remains fail-stop until the shader log has a lossless spill/capacity
+  protocol; the retry queue cannot reconstruct missing records.
+- Acceptance requires exact final backing bytes, no dropped guest writes, no stale alias reads, and
+  successful Windows build plus the relevant host/GPU test suites.
 
 ### 4. Mapping-snapshot contention in BDA preparation — PARTIALLY FIXED / VALIDATION OPEN
 
