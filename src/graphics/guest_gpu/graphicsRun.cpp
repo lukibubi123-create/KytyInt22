@@ -247,6 +247,11 @@ GuestGpu::MappingGuard::MappingGuard(GuestGpu& gpu): m_lock(gpu.m_mapping_admiss
 	// Waiting for idle from that thread would wait for the current command to finish itself.
 	if (!GuestGpu::IsGpuThread()) {
 		gpu.WaitForIdle();
+		bool drained = false;
+		gpu.SendCommandSync([&] { drained = gpu.m_renderer.GetBufferCache().DrainPendingBdaStores(); });
+		EXIT_IF(!drained);
+	} else {
+		EXIT_IF(!gpu.m_renderer.GetBufferCache().DrainPendingBdaStores());
 	}
 }
 
