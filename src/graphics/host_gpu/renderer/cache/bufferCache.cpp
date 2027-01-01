@@ -7685,12 +7685,18 @@ uint32_t BufferCache::ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> s
 		InvalidateMemory(start, bytes);
 		m_texture_cache.InvalidateMemory(start, bytes);
 	});
+	// Preflight the complete dispatch before publishing any logged store. A refused dword
+	// means the backing owner or mapping could not be made coherent; applying the other records
+	// would leave a partially committed dispatch before SettleBdaWrites fail-stops. Keep the
+	// original log intact as one ordered unit until a retry queue can own it.
+	if (!refused.Empty()) {
+		return static_cast<uint32_t>(stores.size());
+	}
 	uint32_t dropped = 0;
 	for (const auto& store: stores) {
 		const auto address = store.Address() & ~uint64_t {3};
 		uint32_t   word    = 0;
-		if (refused.Intersects(address, sizeof(word)) ||
-		    !Libs::LibKernel::Memory::TryReadBacking(address, &word, sizeof(word))) {
+		if (!Libs::LibKernel::Memory::TryReadBacking(address, &word, sizeof(word))) {
 			dropped++;
 			continue;
 		}
