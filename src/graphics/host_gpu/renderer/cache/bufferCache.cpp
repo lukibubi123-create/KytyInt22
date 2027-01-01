@@ -7312,16 +7312,29 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 		Profiler::CountFrameEvent(Profiler::FrameEvent::BdaLoggedStores, writes.stores.size());
 		const auto refused_store_writes = ApplyBdaStoreLog(writes.stores);
 		if (refused_store_writes != 0) {
-			// A refused record is a real guest write, not a disposable cache miss. The old
-			// implementation counted it as dropped and continued with stale backing bytes.
-			// Retrying safely needs an ordered pending-store queue integrated with guest reads;
-			// until that exists, fail-stop instead of corrupting guest-visible memory.
-			EXIT("KYTY_BDA_STORE_LOG: shader 0x%016" PRIx64
-			     " could not order %u logged write(s); refusing to continue with stale backing data\n",
-			     shader_hash, refused_store_writes);
-		}
-		writes.dropped += refused_store_writes;
-		if (FirstBdaWriteNote(shader_hash, 5)) {
+			// Deferral is safe only when every remaining record has a stable physical target
+			// and all aliases are protected by all-access watchers. Unbacked or ambiguous records
+			// still fail-stop: no Guest access or remap may be allowed to bypass them.
+			const bool deferable = !m_pending_bda_stores.empty() &&
+			    std::all_of(m_pending_bda_stores.begin(), m_pending_bda_stores.end(),
+			                [](const PendingBdaStore& pending) {
+				                return pending.has_backing && pending.backing != nullptr &&
+				                       pending.map_generation != 0 &&
+				                       (pending.map_generation & 1u) == 0 &&
+				                       !pending.aliases.empty();
+			                });
+			if (!deferable) {
+				EXIT("KYTY_BDA_STORE_LOG: shader 0x%016" PRIx64
+				     " could not order %u logged write(s) with a stable alias set; refusing to continue\n",
+				     shader_hash, refused_store_writes);
+			}
+			if (FirstBdaWriteNote(shader_hash, 5)) {
+				Log::WriteToConsoleAndLog(fmt::format(
+				    "KYTY_BDA_STORE_LOG: CS shader 0x{:016x} deferred {} logged dword store(s); "
+				    "Guest aliases are access-watched until the ordered retry drain succeeds.\n",
+				    shader_hash, refused_store_writes));
+			}
+		} else if (FirstBdaWriteNote(shader_hash, 5)) {
 			Log::WriteToConsoleAndLog(fmt::format(
 			    "KYTY_BDA_STORE_LOG: CS shader 0x{:016x} stored {} dword(s) to pages without a cache "
 			    "buffer; the settle wrote them into guest memory.\n",
