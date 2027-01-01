@@ -279,9 +279,12 @@ validation remain separate acceptance requirements.
   before owner resolution or the VA-local fallback, including for aliases not GPU-mapped.
   `MappingGuard` drains after `WaitForIdle()` and before a map/unmap transaction; CP-initiated
   mapping drains directly. `PrepareBdaWrites` drains before a newer BDA dispatch;
-  `BufferCache::ObtainBuffer`, the public `TextureCache` lookup/binding/refresh entry points, and
-  `SynchronizeGpuBackingForRead` drain before GPU-side buffer/image backing reads. Buffer producer-claim admission drains before a newer GPU writer can reserve overlapping
-  backing bytes; image producer entry points drain before taking the texture-cache lock. Shutdown drains before stopping the GPU lane.
+  `BufferCache::ObtainBuffer`, the public `TextureCache` lookup/binding/refresh/clear entry
+  points, and `SynchronizeGpuBackingForRead` drain before GPU-side buffer/image backing reads.
+  CP-side clean-backing reads explicitly drain before their fast path, which otherwise would not
+  fault. Buffer producer-claim admission drains before a newer GPU writer can reserve overlapping
+  backing bytes; image producer entry points drain before taking the texture-cache lock. Shutdown
+  drains before stopping the GPU lane.
 - Settle may defer only when every queued record has a stable backing identity and a nonempty
   complete alias set protected by all-access watchers. Unbacked, split, ambiguous, or unstable
   records still fail-stop. Store-log overflow remains fatal because the shader has already
