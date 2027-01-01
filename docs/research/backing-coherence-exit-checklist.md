@@ -92,6 +92,11 @@ here describes source integration; it does not imply a successful build or runti
   now checks that replacing a Guest VA with a different physical page does not redirect
   an already captured backing pointer. This protects destination identity, not ordering:
   the queue must still drain before mapping admission is released and before Guest accesses.
+- `ApplyBdaStoreLog` now preflights every logged dword run before applying any record. If any
+  run is refused because ownership or mapping state cannot be made coherent, the whole dispatch
+  batch is left unapplied and the existing settle path fail-stops. This avoids publishing an
+  accepted subset while another subset is already known to be unsafe. It is not a retry queue,
+  and failures during the subsequent backing read/write phase are not made transactional.
 - Mapping writers publish odd/even transaction generations around OS view changes,
   including nested remaps and rollback. Alias readers validate the generation before,
   during, and after the snapshot and fail fast rather than treating contention as no aliases.
