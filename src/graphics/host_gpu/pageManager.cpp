@@ -1402,6 +1402,14 @@ void PageManager::UpdatePageWatchers(uint64_t vaddr, uint64_t size) {
 template void PageManager::UpdatePageWatchers<true>(uint64_t, uint64_t);
 template void PageManager::UpdatePageWatchers<false>(uint64_t, uint64_t);
 
+template <bool track>
+void PageManager::UpdatePageAccessWatchers(uint64_t vaddr, uint64_t size) {
+	m_impl->UpdatePageWatchers<track, true>(vaddr, size);
+}
+
+template void PageManager::UpdatePageAccessWatchers<true>(uint64_t, uint64_t);
+template void PageManager::UpdatePageAccessWatchers<false>(uint64_t, uint64_t);
+
 template <bool track, bool is_read>
 void PageManager::UpdatePageWatchersForRegion(uint64_t base_addr, RegionBits& mask) {
 	if (base_addr % REGION_SIZE != 0 || base_addr >= ADDRESS_SIZE ||
