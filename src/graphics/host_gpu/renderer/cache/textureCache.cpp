@@ -5803,6 +5803,7 @@ void TextureCache::DownloadDepth(Image& image, vk::Buffer destination, uint64_t 
 
 void TextureCache::DownloadStencil(Image& image, Image& stencil, vk::Buffer destination,
                                       uint64_t destination_offset) {
+	const TileManager::ScratchHold scratch_hold(m_tiler);
 	// The stencil plane has an independent Guest layout but is stored in the depth image's
 	// native stencil aspect. Mirror UploadImage's stencil detile parameters exactly.
 	auto info = image.info;
