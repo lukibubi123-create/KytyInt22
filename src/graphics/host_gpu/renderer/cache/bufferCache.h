@@ -769,7 +769,11 @@ private:
 		// non-direct mappings, or a dword spanning backing intervals.
 		const uint8_t* backing = nullptr;
 		uint64_t backing_offset = 0;
+		uint64_t map_generation = 0;
 		bool has_backing = false;
+		// Exact, deduplicated Guest VA views of this dword at admission. Mapping barriers
+		// must drain the record before these views can be replaced.
+		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
 	};
 	// GPU-thread-owned FIFO. Records keep their shader order and exact byte mask; only a future
 	// successful-prefix drain may pop from the front.
