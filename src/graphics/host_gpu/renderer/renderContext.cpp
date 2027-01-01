@@ -201,7 +201,18 @@ VideoOut::VideoOutDriver& RenderContext::GetVideoOut() const {
 }
 
 bool RenderContext::DrainPendingBdaStores() {
-	return GuestGpu::IsGpuThread() && m_buffer_cache.DrainPendingBdaStores();
+	if (GuestGpu::IsGpuThread()) {
+		return m_buffer_cache.DrainPendingBdaStores();
+	}
+	if (!m_buffer_cache.HasPendingBdaStores()) {
+		return true;
+	}
+	if (m_gpu == nullptr || m_gpu->IsStopping()) {
+		return false;
+	}
+	bool drained = false;
+	m_gpu->SendCommandSync([&] { drained = m_buffer_cache.DrainPendingBdaStores(); });
+	return drained;
 }
 
 bool RenderContext::HandleFault(PageFaultAccess access, uint64_t fault_vaddr) noexcept {
