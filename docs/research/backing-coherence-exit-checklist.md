@@ -249,10 +249,11 @@ validation remain separate acceptance requirements.
   references. Unbacked, split, ambiguous, or unstable records still fail-stop.
 - Mapping admission drains after `WaitForIdle()` and before map/unmap transactions; CP-initiated
   mappings drain directly on the GPU lane. New BDA dispatches drain older records first.
-  Buffer acquisition, public TextureCache lookup/binding/refresh/clear entry points, backing-read
-  synchronization, CP clean-backing reads, and buffer/image producer admission also observe the
-  queue barrier. Shutdown drains before stopping the GPU lane. Host backing writes from a foreign
-  thread fail-stop while records are pending rather than bypassing their order.
+  Buffer acquisition/GC, public TextureCache lookup/repeat-lookup/binding/refresh/clear,
+  unique-image-readback and image-GC entry points, backing-read synchronization, CP clean-backing
+  reads, and buffer/image producer admission also observe the queue barrier. Shutdown drains
+  before stopping the GPU lane. Host backing writes from a foreign thread fail-stop while records
+  are pending rather than bypassing their order.
 - The GPU integration test now admits two ordered masked-byte records while the backing buffer is
   GPU-owned, then reads through the second Guest alias. It exercises owner publication, FIFO
   application, alias fault handling, watcher release, byte-mask ordering, and preservation of an
