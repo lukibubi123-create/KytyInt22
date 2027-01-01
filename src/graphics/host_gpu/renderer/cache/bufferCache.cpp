@@ -6358,6 +6358,9 @@ void BufferCache::RetireUnusedBuffers(uint64_t frame, uint64_t min_age) {
 }
 
 void BufferCache::RunGarbageCollector() {
+	if (HasPendingBdaStores()) {
+		EXIT_IF(!DrainPendingBdaStores());
+	}
 	MaintainHotPages();
 	const auto tick = m_gc_tick++;
 	if (m_graphics.CanReportMemoryUsage()) {
