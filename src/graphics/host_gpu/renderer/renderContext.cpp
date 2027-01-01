@@ -163,6 +163,16 @@ void RenderContext::NotifyGpuProgress() {
 }
 
 void RenderContext::ShutdownGpu() {
+	if (m_gpu != nullptr && m_buffer_cache.HasPendingBdaStores()) {
+		bool drained = false;
+		if (GuestGpu::IsGpuThread()) {
+			drained = m_buffer_cache.DrainPendingBdaStores();
+		} else if (!m_gpu->IsStopping()) {
+			m_gpu->WaitForIdle();
+			m_gpu->SendCommandSync([&] { drained = m_buffer_cache.DrainPendingBdaStores(); });
+		}
+		EXIT_IF(!drained);
+	}
 	{
 		std::unique_lock lock(m_gpu_notify_mutex);
 		m_gpu_notify = nullptr;
