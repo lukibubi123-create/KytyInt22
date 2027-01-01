@@ -267,6 +267,14 @@ validation remain separate acceptance requirements.
   yet, and SettleBdaWrites still fail-stops on a nonzero refused count. It is not safe to resume
   execution with queued records. The next implementation step is the prefix drain, followed by
   owner/publication revalidation and the Guest read/write and MappingGuard integration.
+- The page tracker now exposes an explicit all-access range-watcher API
+  (UpdatePageAccessWatchers<track>), distinct from its write-only convenience API.
+  It installs/removes the existing access-watcher count and therefore requests
+  PAGE_NOACCESS, allowing a future queue barrier to fault on Guest reads as well as writes.
+  PageManagerTests covers overlapping all-access references, coexistence with a write-only
+  watcher, CountWatchedPages, and restoration of the correct protection after each release.
+  This is a prerequisite only: no BDA queue entries acquire these watchers yet, and no
+  fault handler drains the queue.
 - Still blocking: queue admission must not bypass owner resolution, pending GPU publications, or
   overlapping BDA producer claims. Guest reads and writes through every alias must drain relevant
   queued records before observing or overwriting their bytes. MappingGuard must drain the complete
