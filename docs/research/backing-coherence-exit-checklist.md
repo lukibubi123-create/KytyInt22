@@ -267,6 +267,12 @@ validation remain separate acceptance requirements.
   yet, and SettleBdaWrites still fail-stops on a nonzero refused count. It is not safe to resume
   execution with queued records. The next implementation step is the prefix drain, followed by
   owner/publication revalidation and the Guest read/write and MappingGuard integration.
+- Pending BDA records now retain the exact, deduplicated alias-view ranges observed for
+  their source dword, together with the stable backing offset and map generation. Admission
+  accepts that identity only when the source dword is one fully backed interval, every alias
+  reports the same source/offset/size, and the map generation remains unchanged. The virtual-
+  memory regression test checks both Guest views of one dword and their exact offsets. This is
+  still capture-only: the aliases are not watched and the queue is not drained yet.
 - The page tracker now exposes an explicit all-access range-watcher API
   (UpdatePageAccessWatchers<track>), distinct from its write-only convenience API.
   It installs/removes the existing access-watcher count and therefore requests
