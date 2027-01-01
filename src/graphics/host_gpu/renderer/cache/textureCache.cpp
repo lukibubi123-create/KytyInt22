@@ -5864,7 +5864,12 @@ void TextureCache::DownloadStencil(Image& image, Image& stencil, vk::Buffer dest
 	    image.backing.samples != 1 || info.samples != 1) {
 		EXIT("TextureCache: invalid stencil readback layout\n");
 	}
-	const auto slice_size = info.data.size / layers;
+	const auto slice_size       = info.data.size / layers;
+	const uint64_t texels_per_slice = static_cast<uint64_t>(info.pitch) * info.extent.height;
+	EXIT_NOT_IMPLEMENTED(texels_per_slice > UINT32_MAX ||
+	                     texels_per_slice > UINT64_MAX / info.bytes_per_block);
+	const uint64_t guest_slice = texels_per_slice * info.bytes_per_block;
+	EXIT_NOT_IMPLEMENTED(guest_slice > slice_size);
 	auto copies = BuildDepthCopies(info, slice_size, vk::ImageAspectFlagBits::eStencil);
 	for (auto& copy: copies) {
 		copy.imageSubresource.baseArrayLayer += stencil.stencil_subresources.base_layer;
