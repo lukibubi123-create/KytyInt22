@@ -712,6 +712,14 @@ static bool HostWriteTrackingEnabled() {
 
 void RenderContext::PrepareHostBackingWrite(uint64_t vaddr, uint64_t size,
                                             HostWriter writer) noexcept {
+	if (m_buffer_cache.HasPendingBdaStores() &&
+	    !m_buffer_cache.IsDrainingPendingBdaStores()) {
+		if (GuestGpu::IsGpuThread()) {
+			EXIT_IF(!m_buffer_cache.DrainPendingBdaStores());
+		} else {
+			EXIT("HostBackingWrite: cannot bypass pending BDA store ordering from a foreign thread\n");
+		}
+	}
 	// Only the GPU thread: it alone marks pages GPU-dirty, so the ownership checked below cannot
 	// change before the invalidation (which would then download from a completion runner).
 	if (!HostWriteTrackingEnabled() || !GuestGpu::IsGpuThread() || !IsMapped(vaddr, size)) {
