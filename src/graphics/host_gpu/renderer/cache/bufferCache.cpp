@@ -2138,6 +2138,10 @@ BufferCache::BufferCache(GraphicContext& graphics, CommandScheduler& scheduler,
 }
 
 BufferCache::~BufferCache() {
+	if (!m_pending_bda_stores.empty()) {
+		EXIT("BufferCache: destroyed with %zu unapplied BDA store(s)\n",
+		     m_pending_bda_stores.size());
+	}
 	if (g_defer_cache == this) {
 		g_defer_cache = nullptr;
 	}
@@ -7605,6 +7609,15 @@ void BufferCache::SettleBdaWrittenRange(uint64_t vaddr, uint64_t size, uint64_t 
 	}
 }
 
+void BufferCache::ReleasePendingBdaStoreWatchers(const PendingBdaStore& store) {
+	if (!store.has_backing) {
+		return;
+	}
+	for (const auto& alias: store.aliases) {
+		m_page_manager.UpdatePageAccessWatchers<false>(alias.alias_vaddr, alias.size);
+	}
+}
+
 void BufferCache::QueueBdaStoreLog(std::span<const FaultManager::BdaStore> stores) {
 	if (m_draining_bda_stores) {
 		return; // ApplyBdaStoreLog must leave the original front record in place on refusal.
@@ -7650,13 +7663,21 @@ void BufferCache::QueueBdaStoreLog(std::span<const FaultManager::BdaStore> store
 		const bool stable =
 		    one_backing_interval && !aliases.empty() &&
 		    Libs::LibKernel::Memory::GuestBackingMapGeneration() == map_generation;
-		m_pending_bda_stores.push_back({address, store.value, store.mask,
-		                                stable ? backing : nullptr,
-		                                stable ? intervals.front().offset : 0,
-		                                stable ? map_generation : 0,
-		                                stable,
-		                                stable ? std::move(aliases)
-		                                       : std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> {}});
+		PendingBdaStore pending {address, store.value, store.mask,
+		                         stable ? backing : nullptr,
+		                         stable ? intervals.front().offset : 0,
+		                         stable ? map_generation : 0,
+		                         stable,
+		                         stable ? std::move(aliases)
+		                                : std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> {}};
+		// Install PAGE_NOACCESS on every alias before publishing the pending flag. A concurrent
+		// Guest access either faults on an already-installed watcher or observes the queue.
+		if (pending.has_backing) {
+			for (const auto& alias: pending.aliases) {
+				m_page_manager.UpdatePageAccessWatchers<true>(alias.alias_vaddr, alias.size);
+			}
+		}
+		m_pending_bda_stores.push_back(std::move(pending));
 		m_has_pending_bda_stores.store(true, std::memory_order_release);
 	}
 }
@@ -7729,6 +7750,7 @@ bool BufferCache::DrainPendingBdaStores() {
 		if (refused != 0) {
 			return false;
 		}
+		ReleasePendingBdaStoreWatchers(pending);
 		m_pending_bda_stores.pop_front();
 		m_has_pending_bda_stores.store(!m_pending_bda_stores.empty(), std::memory_order_release);
 	}
