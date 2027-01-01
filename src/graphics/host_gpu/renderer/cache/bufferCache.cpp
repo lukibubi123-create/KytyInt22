@@ -7709,6 +7709,7 @@ uint32_t BufferCache::ApplyBdaStoreLog(std::span<const FaultManager::BdaStore> s
 	}
 	// A memory write the command processor orders before later work (syncEpoch.h).
 	SyncEpoch::Advance();
+	return 0;
 }
 
 } // namespace Libs::Graphics
