@@ -619,47 +619,6 @@ public:
 					          }
 					          return a.entry.vaddr < b.entry.vaddr;
 				          });
-				m_backing_index_tree_base = 1;
-				while (m_backing_index_tree_base < m_backing_index.size()) {
-					m_backing_index_tree_base *= 2;
-				}
-				m_backing_index_max_end.assign(m_backing_index_tree_base * 2, 0);
-				for (size_t i = 0; i < m_backing_index.size(); ++i) {
-					const auto& entry = m_backing_index[i].entry;
-					m_backing_index_max_end[m_backing_index_tree_base + i] =
-					    entry.backing_offset + entry.size;
-				}
-				for (size_t i = m_backing_index_tree_base; i-- > 1;) {
-					m_backing_index_max_end[i] =
-					    std::max(m_backing_index_max_end[i * 2], m_backing_index_max_end[i * 2 + 1]);
-				}
-				// Most Guest mappings have no aliases. Precompute that fact once per mapping
-				// generation so the common query path can return its source view without traversing
-				// the interval tree.
-				m_backing_alias_flags.clear();
-				const auto has_other_alias = [&](auto&& self, size_t node, size_t first, size_t last,
-				                                 const MapEntry& source) -> bool {
-					const auto source_end = source.backing_offset + source.size;
-					if (first >= m_backing_index.size() ||
-					    m_backing_index_max_end[node] <= source.backing_offset ||
-					    m_backing_index[first].entry.backing_offset >= source_end) {
-						return false;
-					}
-					if (last - first == 1) {
-						const auto& candidate = m_backing_index[first].entry;
-						return candidate.vaddr != source.vaddr &&
-						       candidate.backing_offset < source_end &&
-						       source.backing_offset < candidate.backing_offset + candidate.size;
-					}
-					const auto middle = first + (last - first) / 2;
-					return self(self, node * 2, first, middle, source) ||
-					       self(self, node * 2 + 1, middle, last, source);
-				};
-				for (const auto& indexed: m_backing_index) {
-					m_backing_alias_flags.emplace(
-					    indexed.entry.vaddr,
-					    has_other_alias(has_other_alias, 1, 0, m_backing_index_tree_base, indexed.entry));
-				}
 				m_backing_index_generation = snapshot_generation;
 			}
 			rebuild_lock.unlock();
@@ -1410,13 +1369,10 @@ private:
 	std::recursive_mutex         m_transaction_mutex;
 	std::shared_mutex            m_mutex;
 	std::map<uint64_t, MapEntry> m_maps;
-	// Backing-offset interval index, lazily rebuilt once per committed map generation.
+	// Backing-offset-sorted mapping snapshot, lazily rebuilt once per committed map generation.
 	mutable std::shared_mutex m_backing_index_mutex;
 	mutable uint64_t m_backing_index_generation = 0;
-	mutable size_t m_backing_index_tree_base = 1;
 	mutable std::vector<BackingIndexEntry> m_backing_index;
-	mutable std::vector<uint64_t> m_backing_index_max_end;
-	mutable std::map<uint64_t, bool> m_backing_alias_flags;
 	mutable std::array<MapEntry, 4> m_map_hints {};
 	mutable size_t m_next_map_hint = 0;
 };
