@@ -1289,7 +1289,7 @@ bool BufferCache::UpdateBufferBackingAliases(const Buffer& buffer) {
 			                          return a.address == b.address && a.size == b.size;
 		                                  });
 	if (unchanged) {
-		return;
+		return true;
 	}
 	for (const auto& old: tracking.views) {
 		m_page_manager.UpdatePageWatchers<false>(old.address, old.size);
@@ -1299,6 +1299,7 @@ bool BufferCache::UpdateBufferBackingAliases(const Buffer& buffer) {
 	}
 	tracking.views = std::move(next);
 	tracking.generation = generation;
+	return true;
 }
 
 bool BufferCache::RefreshBackingAliases() {
