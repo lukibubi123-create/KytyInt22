@@ -848,8 +848,15 @@ void TestGuestBackingAliasQuery() {
 
 	std::vector<Memory::GuestBackingInterval> backing_intervals;
 	uint64_t interval_generation = 0;
-	Check(test, Memory::QueryGuestBackingIntervals(base, SceKernelPageSize * 2,
-	                                              &backing_intervals, &interval_generation) &&
+	const bool complete_translation = Memory::QueryGuestBackingIntervals(
+	    base, SceKernelPageSize * 2, &backing_intervals, &interval_generation);
+	std::printf("[debug] complete=%d gen=%" PRIu64 " expected_gen=%" PRIu64 " intervals=%zu\\n",
+	            complete_translation, interval_generation, generation, backing_intervals.size());
+	for (const auto& interval: backing_intervals) {
+		std::printf("[debug] interval va=%" PRIx64 " offset=%" PRIx64 " size=%" PRIx64 "\\n",
+		            interval.source_vaddr, interval.offset, interval.size);
+	}
+	Check(test, complete_translation &&
 	                backing_intervals.size() == 1 &&
 	                backing_intervals[0].source_vaddr == base &&
 	                backing_intervals[0].offset == static_cast<uint64_t>(physical) +
