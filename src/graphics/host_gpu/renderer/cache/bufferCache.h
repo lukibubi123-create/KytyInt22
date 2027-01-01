@@ -803,6 +803,7 @@ private:
 	MemoryTracker                                     m_memory_tracker;
 	struct BackingAliasTracking {
 		uint64_t generation = 0;
+		bool has_aliases = false; // Includes additional views inside this buffer's own VA range.
 		std::vector<GuestRange> views;
 	};
 	std::map<uint64_t, BackingAliasTracking>           m_backing_alias_tracking;
