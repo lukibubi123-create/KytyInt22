@@ -322,7 +322,7 @@ private:
 	[[nodiscard]] ImageId     GetNullImage(const ImageDesc& desc);
 	void                      RegisterImage(ImageId id);
 	void                      UnregisterImage(ImageId id);
-	void                      DeleteImage(ImageId id);
+	void                      DeleteImage(ImageId id, HangTrace::ImageFreeReason reason);
 	void                      FreeImage(ImageId id, HangTrace::ImageFreeReason reason =
 	                                                    HangTrace::ImageFreeReason::Other);
 	void                      TouchImage(Image& image);
