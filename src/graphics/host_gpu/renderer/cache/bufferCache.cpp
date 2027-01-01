@@ -7034,6 +7034,8 @@ bool BdaWritesVerify() {
 
 void BufferCache::PrepareBdaWrites() {
 	EXIT_IF(!BdaWritesEnabled());
+	// Older deferred stores must become visible before this dispatch can produce newer writes.
+	EXIT_IF(!DrainPendingBdaStores());
 	m_fault_manager.PrepareBdaWrites();
 	// The dispatch may overwrite any known fill.
 	ForgetKnownFills(0, uint64_t {1} << 40u);
