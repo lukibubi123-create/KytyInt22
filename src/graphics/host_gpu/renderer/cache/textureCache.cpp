@@ -4982,6 +4982,10 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 		    image.stencil_subresources.layer_count == 0) {
 			return false;
 		}
+		if (depth->info.metadata.stencil_compressed || depth->info.samples != 1 ||
+		    depth->backing.samples != 1) {
+			return true; // Keep unsupported stencil layouts on the established fallback.
+		}
 	}
 	std::vector<GuestRange> guest_ranges;
 	if (claim.ranges == nullptr) {
@@ -6564,7 +6568,8 @@ bool TextureCache::DownloadStencilMemory(ImageId id) {
 	const auto depth_id = stencil->depth_id;
 	auto* depth = m_slot_images.try_get(depth_id);
 	if (depth == nullptr || !depth->registered || depth->backing.image == nullptr ||
-	    !depth->SafeToDownload() || !depth->FullyResident()) {
+	    depth->info.metadata.stencil_compressed || depth->info.samples != 1 ||
+	    depth->backing.samples != 1 || !depth->SafeToDownload() || !depth->FullyResident()) {
 		return false;
 	}
 	const auto range = stencil->info.data;
