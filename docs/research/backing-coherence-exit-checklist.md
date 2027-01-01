@@ -278,9 +278,11 @@ validation remain separate acceptance requirements.
 - Guest fault handling checks the atomic pending flag and synchronously drains on the GPU lane
   before owner resolution or the VA-local fallback, including for aliases not GPU-mapped.
   `MappingGuard` drains after `WaitForIdle()` and before a map/unmap transaction; CP-initiated
-  mapping drains directly. `PrepareBdaWrites` drains before a newer BDA dispatch, and
-  `SynchronizeGpuBackingForRead` drains before GPU-side backing reads. Shutdown also drains
-  before stopping the GPU lane.
+  mapping drains directly. `PrepareBdaWrites` drains before a newer BDA dispatch;
+  `BufferCache::ObtainBuffer`, `TextureCache::RefreshImage`, and
+  `SynchronizeGpuBackingForRead` drain before GPU-side buffer/image backing reads. Buffer and
+  image producer-claim admission also drains before a newer GPU writer can reserve overlapping
+  backing bytes. Shutdown drains before stopping the GPU lane.
 - Settle may defer only when every queued record has a stable backing identity and a nonempty
   complete alias set protected by all-access watchers. Unbacked, split, ambiguous, or unstable
   records still fail-stop. Store-log overflow remains fatal because the shader has already
