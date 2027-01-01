@@ -7635,9 +7635,9 @@ void BufferCache::QueueBdaStoreLog(std::span<const FaultManager::BdaStore> store
 	if (m_draining_bda_stores) {
 		return; // ApplyBdaStoreLog must leave the original front record in place on refusal.
 	}
-	// Admission only: retain a stable backing identity and every distinct Guest VA view.
-	// Watchers are deliberately not acquired until the fault handler can drain this FIFO;
-	// otherwise a CPU access could fault repeatedly without a path that consumes the record.
+	// Retain a stable backing identity and every distinct Guest VA view. All-access watchers
+	// are acquired before publishing the pending flag, so no Guest read or write can bypass the
+	// fault handler's synchronous FIFO drain.
 	for (const auto& store: stores) {
 		const auto address = store.Address() & ~uint64_t {3};
 		const auto* backing = static_cast<const uint8_t*>(
