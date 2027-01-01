@@ -801,6 +801,24 @@ void TestGuestBackingAliasQuery() {
 	                    static_cast<uint64_t>(physical) + SceKernelPageSize + 0x100 &&
 	                original_backing_intervals.front().size == sizeof(uint32_t),
 	      "backing interval did not retain the exact original backing offset");
+	std::vector<Memory::GuestBackingAliasRange> dword_aliases;
+	uint64_t dword_alias_generation = 0;
+	Check(test, Memory::QueryGuestBackingAliases(base + 0x100, sizeof(uint32_t),
+	                                            &dword_aliases, &dword_alias_generation) &&
+	                dword_alias_generation == original_backing_generation &&
+	                dword_aliases.size() == 2,
+	      "dword alias query did not return both exact Guest views at one stable generation");
+	std::sort(dword_aliases.begin(), dword_aliases.end(), [](const auto& a, const auto& b) {
+		return a.alias_vaddr < b.alias_vaddr;
+	});
+	Check(test, dword_aliases[0].alias_vaddr == base + 0x100 &&
+	                dword_aliases[1].alias_vaddr == base + SceKernelPageSize * 2 + 0x100 &&
+	                std::all_of(dword_aliases.begin(), dword_aliases.end(), [&](const auto& alias) {
+		                return alias.source_vaddr == base + 0x100 &&
+		                       alias.backing_offset == original_backing_intervals.front().offset &&
+		                       alias.size == sizeof(uint32_t);
+	                }),
+	      "dword alias query did not preserve exact source, offset, and alias ranges");
 	uint32_t observed_backing_value = 0;
 	std::memcpy(&observed_backing_value, original_backing_alias, sizeof(observed_backing_value));
 	Check(test, observed_backing_value == original_backing_value,
