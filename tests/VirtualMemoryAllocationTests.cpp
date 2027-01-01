@@ -775,6 +775,21 @@ void TestGuestBackingAliasQuery() {
 	                                                physical, SceKernelPageSize, "alias_source"),
 	        "KernelMapNamedDirectMemory(source)");
 
+	// A queued BDA store cannot retain only its Guest VA: remapping that VA must not
+	// redirect the delayed write. GuestBackingAlias is the process-lifetime backing view.
+	const uint32_t original_backing_value = 0x13579bdfu;
+	Check(test, Memory::TryWriteBacking(base + 0x100, &original_backing_value,
+	                                    sizeof(original_backing_value)),
+	      "failed to seed the original backing page");
+	const auto* original_backing_alias = static_cast<const uint32_t*>(
+	    Memory::GuestBackingAlias(base + 0x100, sizeof(uint32_t)));
+	Check(test, original_backing_alias != nullptr,
+	      "could not capture a stable backing alias for a mapped dword");
+	uint32_t observed_backing_value = 0;
+	std::memcpy(&observed_backing_value, original_backing_alias, sizeof(observed_backing_value));
+	Check(test, observed_backing_value == original_backing_value,
+	      "stable backing alias did not expose the original backing bytes");
+
 	// Exercise the actual generation-tagged table semantics: a cached clean page must be
 	// re-evaluated after another Guest view is mapped onto its backing bytes.
 	Libs::Graphics::CleanVerdict::Table clean_verdicts;
@@ -908,6 +923,32 @@ void TestGuestBackingAliasQuery() {
 	Check(test, Memory::QueryGuestBackingAliases(base, SceKernelPageSize * 2, &ranges, &generation) &&
 	                ranges.size() == 3,
 	      "split adjacent mappings were not translated independently after remap");
+
+	// Replace the original Guest VA with a different physical backing page. The old alias
+	// must continue to identify the bytes that were mapped when it was captured.
+	CheckOk(test, Memory::KernelMunmap(base, SceKernelPageSize),
+	        "KernelMunmap(original backing alias)");
+	void* remapped_first = arena;
+	CheckOk(test, Memory::KernelMapNamedDirectMemory(&remapped_first, SceKernelPageSize,
+	                                                SceKernelProtCpuRw, SceKernelMapFixed,
+	                                                physical + SceKernelPageSize * 2,
+	                                                SceKernelPageSize, "alias_replaced"),
+	        "KernelMapNamedDirectMemory(replaced)");
+	const uint32_t replacement_backing_value = 0x2468ace0u;
+	Check(test, Memory::TryWriteBacking(base + 0x100, &replacement_backing_value,
+	                                    sizeof(replacement_backing_value)),
+	      "failed to write through the replacement mapping");
+	std::memcpy(&observed_backing_value, original_backing_alias, sizeof(observed_backing_value));
+	Check(test, observed_backing_value == original_backing_value,
+	      "captured backing alias was redirected by Guest VA remapping");
+	const auto* replacement_backing_alias = static_cast<const uint32_t*>(
+	    Memory::GuestBackingAlias(base + 0x100, sizeof(uint32_t)));
+	Check(test, replacement_backing_alias != nullptr &&
+	                replacement_backing_alias != original_backing_alias,
+	      "replacement mapping did not resolve to a distinct backing alias");
+	std::memcpy(&observed_backing_value, replacement_backing_alias, sizeof(observed_backing_value));
+	Check(test, observed_backing_value == replacement_backing_value,
+	      "replacement backing alias did not expose the new physical page");
 	CheckOk(test, Memory::KernelMunmap(base, SceKernelPageSize), "KernelMunmap(source first page)");
 	CheckOk(test, Memory::KernelMunmap(base + SceKernelPageSize, SceKernelPageSize),
 	        "KernelMunmap(source remapped page)");
