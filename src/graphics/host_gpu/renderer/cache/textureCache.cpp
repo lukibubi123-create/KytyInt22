@@ -4175,6 +4175,32 @@ ImageId TextureCache::AssociateStencil(ImageId depth_id, GuestRange stencil) {
 	auto& record = m_slot_images[association];
 	TouchImage(record);
 	if (record.depth_id != depth_id) {
+		// A stencil record can be reused by another depth image. Publish every outstanding
+		// claim through its current native parent before changing that relationship; otherwise
+		// the claim would later read the new parent's stencil bits as if they were the old ones.
+		const auto owner = BackingOwnership::Owner::FromSlot(
+		    BackingOwnership::ResourceKind::Image, association);
+		for (;;) {
+			std::vector<BackingOwnership::Entry> snapshot;
+			uint64_t generation = 0;
+			if (!m_backing_ownership.QueryOwner(owner, snapshot, generation)) {
+				EXIT("TextureCache: cannot inspect stencil backing ownership before reparenting\n");
+			}
+			if (snapshot.empty()) {
+				break;
+			}
+			const auto claim_id = snapshot.front().claim_id;
+			std::vector<BackingOwnership::Entry> claim;
+			for (const auto& entry: snapshot) {
+				if (entry.claim_id == claim_id) {
+					claim.push_back(entry);
+				}
+			}
+			if (claim.empty() ||
+			    !ResolveImageBackingOwnerLocked(owner, claim_id, snapshot.front().timeline_tick, claim)) {
+				EXIT("TextureCache: cannot publish stencil backing before reparenting\n");
+			}
+		}
 		// A binding of this image now resolves to the depth image (TextureBindingMemo).
 		NoteStructureChange(record);
 		// Reparented: the previous depth owner no longer retires it (Image::stencil_ids).
