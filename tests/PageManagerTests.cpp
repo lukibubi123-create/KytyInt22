@@ -1138,6 +1138,7 @@ int main(int argc, char **argv) {
 
   // The synchronous paths again, checked by verify mode after every change.
   SetDeferMode(DeferMode::Verify);
+  TestAllAccessWatchers();
   const auto verify_before = PageManager::GetDeferStats();
   TestWatchAndUnwatch();
   TestSharedWatcherCounts();
