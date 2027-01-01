@@ -5633,8 +5633,8 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 	}
 	// Color and depth clears are GPU backing producers just like render-target writes.
 	// Reserve the selected plane's guest backing range before recording either clear command.
-	// Stencil's separate Guest range is tracked only after the native clear is recorded; its
-	// independent backing claim awaits a readback path that can publish that plane.
+	// Stencil's separate Guest range is reserved independently and activated only after the
+	// native clear is recorded; its readback publishes that plane from the parent's stencil aspect.
 	uint64_t backing_claim = 0;
 	if ((range.aspectMask == vk::ImageAspectFlagBits::eColor ||
 	     range.aspectMask == vk::ImageAspectFlagBits::eDepth) &&
@@ -5703,6 +5703,7 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 	CommitGpuWrite(image);
 	if (stencil_id) {
 		CommitGpuWrite(m_slot_images[stencil_id]);
+		ActivateImageBackingWrite(stencil_id, stencil_claim);
 	}
 	ActivateImageBackingWrite(id, backing_claim);
 	return true;
