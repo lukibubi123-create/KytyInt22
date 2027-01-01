@@ -242,16 +242,33 @@ validation remain separate acceptance requirements.
   refuse a dword. The settle path now fail-stops on any refused store-log record instead of
   continuing with stale backing bytes. Store-log overflow also fail-stops: the shader has already
   executed stores that did not fit in the log.
-- This is an intentional correctness-first stopgap, not a complete recovery path. It makes the
-  unsupported case explicit and prevents silent corruption, but a game that reaches it will stop.
-  A lossless retry queue is still open; it must retain the original store order and be drained
-  before guest reads/writes can observe the affected backing bytes. Pending BDA producers are not
-  yet merged with the log.
-- Required work: add an ordered deferred-store queue integrated with guest read/write barriers,
-  preserve dword masks and ordering when a store overlaps a pending BDA producer, and add tests
-  for refusal, retry, overflow, and overlapping stores.
-- Acceptance: tests for disjoint stores, partial dword masks, aliases, pending claims,
-  mapping contention, and exact byte results; no dropped guest writes.
+- The current implementation is still correctness-first and fail-closed: a batch is
+  preflighted in full, and a refused dword or a backing read/write failure stops the dispatch
+  rather than applying a partial batch or silently dropping a shader store. Store-log overflow
+  also fail-stops because the shader has already executed stores whose records were not retained.
+- The prerequisite for stable retry destinations is implemented: GuestBackingAlias exposes a
+  process-lifetime backing pointer for one fully mapped interval, and its regression fixture
+  verifies that the pointer continues to identify the original physical bytes after the Guest VA
+  is unmapped/remapped. This pointer is a destination identity only; it is not an access barrier.
+- Mapping admission is implemented: mapping writers close submission admission and drain admitted
+  GPU work before taking the address-space mapping lock or publishing an odd mapping generation.
+  This can become the mapping-side queue drain point, but the queue drain hook is not installed yet.
+- Queue implementation has started, but is not ready to enable. The required record must preserve
+  the original dword address, value, byte mask, and stable backing target; drains must commit only
+  a contiguous successful prefix and leave the first failed record plus its suffix queued.
+  A failed or partial backing operation must never cause later records to pass it.
+- Still blocking: queue admission must not bypass owner resolution, pending GPU publications, or
+  overlapping BDA producer claims. Guest reads and writes through every alias must drain relevant
+  queued records before observing or overwriting their bytes. MappingGuard must drain the complete
+  queue synchronously on the GPU lane before a map/unmap transaction. New dispatches must drain
+  older queued stores first to preserve dispatch order.
+- Store-log overflow remains a separate unrecoverable condition until the shader log has a
+  lossless spill/capacity protocol; a retry queue cannot reconstruct records the shader never
+  retained.
+- Required tests: ordered partial-prefix retry, masked byte/short stores and neighbouring bytes,
+  overlapping records, aliases, pending claims/publications, map/unmap/remap ordering, Guest
+  read/write barriers, and overflow fail-stop. Acceptance requires exact final backing bytes and
+  no dropped guest writes.
 
 ### 4. Mapping-snapshot contention in BDA preparation — PARTIALLY FIXED / VALIDATION OPEN
 
