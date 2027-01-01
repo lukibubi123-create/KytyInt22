@@ -39,6 +39,7 @@
 #include <algorithm>
 #include <bit>
 #include <intrin.h>
+#include <iterator>
 #include <array>
 #include <atomic>
 #include <chrono>
