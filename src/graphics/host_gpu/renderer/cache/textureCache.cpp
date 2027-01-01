@@ -4115,10 +4115,6 @@ void TextureCache::MaterializeCmaskClear(ImageId id, const ImageDesc& desc,
 
 // TextureBindingMemo::RefreshIsNoOp mirrors when this is a no-op; keep them in sync.
 void TextureCache::RefreshImage(ImageId id, RefreshIntent intent) {
-	if (m_buffer_cache.HasPendingBdaStores() &&
-	    !m_buffer_cache.IsDrainingPendingBdaStores()) {
-		EXIT_IF(!m_buffer_cache.DrainPendingBdaStores());
-	}
 	auto& image = m_slot_images[id];
 	if (image.depth_id &&
 	    (m_slot_images[image.depth_id].info.metadata.stencil_compressed ||
@@ -5013,11 +5009,6 @@ bool TextureCache::ClaimImageBackingWrite(ImageId id, Image& image, const WriteC
 	claim_id = 0;
 	if (!GuestGpu::IsGpuThread() || image.info.data.Empty()) {
 		return true; // Non-backed metadata retains its existing path.
-	}
-	if (m_buffer_cache.HasPendingBdaStores() &&
-	    !m_buffer_cache.IsDrainingPendingBdaStores() &&
-	    !m_buffer_cache.DrainPendingBdaStores()) {
-		return false; // A newer image producer must not overtake an older logged store.
 	}
 	if (image.depth_id) {
 		const auto* depth = m_slot_images.try_get(image.depth_id);
