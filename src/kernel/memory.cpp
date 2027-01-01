@@ -1842,6 +1842,10 @@ bool SynchronizeGpuBackingForRead(uint64_t vaddr, uint64_t size) {
 	       GetGpuResources().SynchronizeGpuBackingForRead(vaddr, size);
 }
 
+bool DrainPendingBdaStores() {
+	return g_gpu_resources == nullptr || GetGpuResources().DrainPendingBdaStores();
+}
+
 uint64_t ClampRangeSizeQuiet(uint64_t vaddr, uint64_t size) {
 	return g_virtual_ranges != nullptr ? g_virtual_ranges->ClampRangeSize(vaddr, size) : 0;
 }
