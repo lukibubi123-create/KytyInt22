@@ -1183,6 +1183,7 @@ bool QueryGuestBackingIntervals(uint64_t vaddr, uint64_t size,
 		uint64_t vaddr;
 		uint64_t offset;
 		uint64_t size;
+		uint64_t mapping_tag;
 	};
 	std::vector<SourceSegment> source;
 	source.reserve(aliases.size());
@@ -1194,17 +1195,22 @@ bool QueryGuestBackingIntervals(uint64_t vaddr, uint64_t size,
 			intervals->clear();
 			return false;
 		}
-		source.push_back({alias.source_vaddr, alias.backing_offset, alias.size});
+		source.push_back({alias.source_vaddr, alias.backing_offset, alias.size,
+		                  g_guest_address_space->BackingMappingTag(alias.source_vaddr)});
 	}
 	std::sort(source.begin(), source.end(), [](const auto& a, const auto& b) {
 		if (a.vaddr != b.vaddr) return a.vaddr < b.vaddr;
 		if (a.offset != b.offset) return a.offset < b.offset;
-		return a.size < b.size;
+		if (a.size != b.size) return a.size < b.size;
+		return a.mapping_tag < b.mapping_tag;
 	});
 	source.erase(std::unique(source.begin(), source.end(), [](const auto& a, const auto& b) {
-		return a.vaddr == b.vaddr && a.offset == b.offset && a.size == b.size;
+		return a.vaddr == b.vaddr && a.offset == b.offset && a.size == b.size &&
+		       a.mapping_tag == b.mapping_tag;
 	}), source.end());
 
+	std::vector<uint64_t> interval_mapping_tags;
+	interval_mapping_tags.reserve(source.size());
 	uint64_t covered_until = vaddr;
 	uint64_t active_source_start = 0;
 	uint64_t active_backing_start = 0;
@@ -1230,12 +1236,14 @@ bool QueryGuestBackingIntervals(uint64_t vaddr, uint64_t size,
 			}
 			const auto tail_offset = segment.offset + (covered_until - segment.vaddr);
 			intervals->push_back({covered_until, tail_offset, segment_end - covered_until});
+			interval_mapping_tags.push_back(segment.mapping_tag);
 			covered_until = segment_end;
 			active_source_start = segment.vaddr;
 			active_backing_start = segment.offset;
 			continue;
 		}
 		intervals->push_back({segment.vaddr, segment.offset, segment.size});
+		interval_mapping_tags.push_back(segment.mapping_tag);
 		covered_until = segment_end;
 		active_source_start = segment.vaddr;
 		active_backing_start = segment.offset;
@@ -1250,10 +1258,12 @@ bool QueryGuestBackingIntervals(uint64_t vaddr, uint64_t size,
 	// separate resource access paths and may carry different GPU-side representations.
 	std::vector<GuestBackingInterval> merged;
 	merged.reserve(intervals->size());
-	for (const auto& interval: *intervals) {
+	for (size_t i = 0; i < intervals->size(); ++i) {
+		const auto& interval = (*intervals)[i];
 		if (!merged.empty() &&
 		    merged.back().source_vaddr + merged.back().size == interval.source_vaddr &&
-		    merged.back().offset + merged.back().size == interval.offset) {
+		    merged.back().offset + merged.back().size == interval.offset &&
+		    interval_mapping_tags[i - 1] == interval_mapping_tags[i]) {
 			merged.back().size += interval.size;
 		} else {
 			merged.push_back(interval);
