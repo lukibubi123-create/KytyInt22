@@ -1203,7 +1203,7 @@ void BufferCache::ChangeRegister(BufferId id) {
 			const bool refreshed = UpdateBufferBackingAliases(buffer);
 			const auto tracking = m_backing_alias_tracking.find(buffer.CpuAddress());
 			refresh_aliases = !refreshed || tracking == m_backing_alias_tracking.end() ||
-			                  !tracking->second.views.empty();
+			                  tracking->second.has_aliases;
 		}
 		m_total_used_memory += buffer.Size();
 		buffer.lru_id   = m_lru_cache.Insert(id, m_gc_tick);
@@ -1221,7 +1221,7 @@ void BufferCache::ChangeRegister(BufferId id) {
 		EXIT_IF(found == m_buffers.end() || found->second != id);
 		const auto aliases = m_backing_alias_tracking.find(buffer.CpuAddress());
 		refresh_aliases = BackingCoherenceEnabled() &&
-		                  (aliases == m_backing_alias_tracking.end() || !aliases->second.views.empty());
+		                  (aliases == m_backing_alias_tracking.end() || aliases->second.has_aliases);
 		if (aliases != m_backing_alias_tracking.end()) {
 			for (const auto& range: aliases->second.views) {
 				m_page_manager.UpdatePageWatchers<false>(range.address, range.size);
@@ -1280,8 +1280,10 @@ bool BufferCache::UpdateBufferBackingAliases(const Buffer& buffer) {
 	}
 	std::vector<GuestRange> next;
 	next.reserve(aliases.size());
+	bool has_aliases = false;
 	const auto buffer_end = buffer.CpuAddress() + buffer.Size();
 	for (const auto& alias: aliases) {
+		has_aliases |= alias.alias_vaddr != alias.source_vaddr;
 		const auto alias_end = alias.alias_vaddr + alias.size;
 		if (alias.alias_vaddr >= buffer.CpuAddress() && alias_end <= buffer_end) {
 			continue; // The canonical buffer view is already covered by its own tracker.
@@ -1298,6 +1300,7 @@ bool BufferCache::UpdateBufferBackingAliases(const Buffer& buffer) {
 		}
 	}
 	const bool unchanged = generation == tracking.generation &&
+	                       has_aliases == tracking.has_aliases &&
 	                       next.size() == tracking.views.size() &&
 	                       std::equal(next.begin(), next.end(), tracking.views.begin(),
 	                                  [](const GuestRange& a, const GuestRange& b) {
@@ -1313,6 +1316,7 @@ bool BufferCache::UpdateBufferBackingAliases(const Buffer& buffer) {
 		m_page_manager.UpdatePageWatchers<true>(range.address, range.size);
 	}
 	tracking.views = std::move(next);
+	tracking.has_aliases = has_aliases;
 	tracking.generation = generation;
 	return true;
 }
