@@ -194,6 +194,40 @@ void TestWatchAndUnwatch() {
   Check(VirtualFree(memory, 0, MEM_RELEASE) != 0, "VirtualFree failed");
 }
 
+void TestAllAccessWatchers() {
+  PageManager manager;
+  const auto page_size = manager.GetPageSize();
+  auto *memory = Allocate(page_size);
+  const auto address = reinterpret_cast<uint64_t>(memory);
+
+  manager.UpdatePageAccessWatchers<true>(address, page_size);
+  Check(Protection(memory) == PAGE_NOACCESS,
+        "all-access watch did not block reads and writes");
+  auto watched = manager.CountWatchedPages(address, page_size);
+  Check(watched.access == 1 && watched.write == 0,
+        "all-access watch was not counted separately");
+
+  // A write-only watcher may coexist with an all-access watcher. Releasing the latter
+  // must leave the page read-only until the write-only watcher is also released.
+  manager.UpdatePageWatchers<true>(address, page_size);
+  manager.UpdatePageAccessWatchers<true>(address, page_size);
+  watched = manager.CountWatchedPages(address, page_size);
+  Check(watched.access == 1 && watched.write == 0,
+        "overlapping all-access watchers were counted incorrectly");
+  manager.UpdatePageAccessWatchers<false>(address, page_size);
+  Check(Protection(memory) == PAGE_NOACCESS,
+        "first all-access unwatch released a shared all-access watcher");
+  manager.UpdatePageAccessWatchers<false>(address, page_size);
+  Check(Protection(memory) == PAGE_READONLY,
+        "releasing all-access watchers did not preserve the write-only watcher");
+  watched = manager.CountWatchedPages(address, page_size);
+  Check(watched.access == 0 && watched.write == 1,
+        "watcher counts after all-access release are incorrect");
+  manager.UpdatePageWatchers<false>(address, page_size);
+  Check(IsWritable(memory), "final write-only unwatch did not restore access");
+  Check(VirtualFree(memory, 0, MEM_RELEASE) != 0, "VirtualFree failed");
+}
+
 void TestSharedWatcherCounts() {
   PageManager manager;
   const auto page_size = manager.GetPageSize();
@@ -1090,6 +1124,7 @@ int main(int argc, char **argv) {
     RunDeathCase(argv[2]);
   }
   TestWatchAndUnwatch();
+  TestAllAccessWatchers();
   TestSharedWatcherCounts();
   TestCrossRegionRange();
   TestBatchedWatcherRanges();
