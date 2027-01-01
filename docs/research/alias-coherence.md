@@ -878,3 +878,42 @@ the Build step. Compilation and tests have not yet been confirmed. No local or
 runtime test result is claimed here. The first user-testable artifact remains a
 successful emulator build; producer integration tests and runtime alias tests
 follow that build gate.
+### ClearImage call-graph trace (first research pass)
+
+Call-site inspection confirms the common clear boundary is reached from:
+
+- DCC known-fill materialization (ClearImage at textureCache.cpp around line 3625),
+  once per selected layer; a subsequent FillBuffer expands the metadata key.
+- DCC CPU fallback (around line 3844), once per selected slice; metadata is
+  separately consumed and written to Guest backing.
+- CMASK fast-clear fallback (around line 4002), once per selected slice; a
+  subsequent FillBuffer expands the CMASK bytes.
+- CMASK readback fallback (around line 4086), once per selected slice, after
+  the metadata was read back and proven to be a clear.
+- ClearImageFromBuffer (around line 5447), which selects a cached image and
+  clears a requested aspect/subresource range in response to a guest fill.
+
+Within ClearImage, invalid range/format shapes are rejected before state changes.
+Then the image is made fully resident. A partial-subresource clear initializes
+guest-owned/buffer-modified contents first, which is an important precondition for
+a later whole-resource ownership claim. The actual clear is recorded either as an
+attachment clear or a transfer clear; both paths call CommitGpuWrite(image).
+Neither path currently calls ClaimImageBackingWrite or ActivateImageBackingWrite.
+
+Depth/stencil is a separate hazard: a stencil clear may create/refresh a stencil
+association, and the full-subresource branch currently calls CommitGpuWrite on the
+associated record before recording the native depth/stencil clear. ClearImageFromBuffer
+also commits the stencil association after ClearImage returns. Since associated
+records have depth_id set, ClaimImageBackingWrite intentionally bypasses them. Any
+fix must claim the actual guest stencil interval through a suitable owner identity,
+not accidentally claim the full depth allocation.
+
+Initial conclusion: ClearImage is a genuine missing common claim boundary, but a
+single unconditional full-image claim is not yet proven correct. The safe next patch
+must establish whether partial depth/stencil views have current untouched bytes and
+whether the clear's resource range corresponds exactly to the image's guest backing
+range. In particular, do not move the existing stencil CommitGpuWrite blindly: its
+current pre-clear timing is suspicious and should be reconciled with the actual
+recorded aspect and scheduler ordering. The next code change should be narrowly
+scoped to color-only clears first, unless the call-site audit proves a shared
+depth/stencil reservation contract.
