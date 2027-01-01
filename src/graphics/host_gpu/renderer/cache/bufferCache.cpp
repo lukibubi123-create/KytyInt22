@@ -7604,27 +7604,56 @@ void BufferCache::SettleBdaWrittenRange(uint64_t vaddr, uint64_t size, uint64_t 
 }
 
 void BufferCache::QueueBdaStoreLog(std::span<const FaultManager::BdaStore> stores) {
-	// This is admission only. A later change will drain the FIFO after the owner/publication
-	// preflight and from the guest-read/write and mapping barriers. Until those barriers exist,
-	// SettleBdaWrites still fail-stops after admission; it must not resume with this queue pending.
+	// Admission only: retain a stable backing identity and every distinct Guest VA view.
+	// Watcher acquisition and FIFO draining are separate prerequisites; until those barriers
+	// are connected, SettleBdaWrites still fail-stops after admission.
 	for (const auto& store: stores) {
 		const auto address = store.Address() & ~uint64_t {3};
 		const auto* backing = static_cast<const uint8_t*>(
 		    Libs::LibKernel::Memory::GuestBackingAlias(address, sizeof(uint32_t)));
 		std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
 		uint64_t map_generation = 0;
 		const bool fully_backed =
 		    Libs::LibKernel::Memory::QueryGuestBackingIntervals(address, sizeof(uint32_t),
 		                                                         &intervals, &map_generation);
+		const bool aliases_found =
+		    Libs::LibKernel::Memory::QueryGuestBackingAliases(address, sizeof(uint32_t),
+		                                                       &aliases, nullptr);
 		const bool one_backing_interval =
-		    fully_backed && map_generation != 0 && (map_generation & 1u) == 0 &&
+		    fully_backed && aliases_found && map_generation != 0 && (map_generation & 1u) == 0 &&
 		    intervals.size() == 1 && intervals.front().source_vaddr == address &&
-		    intervals.front().size == sizeof(uint32_t) && backing != nullptr &&
+		    intervals.front().size == sizeof(uint32_t) && backing != nullptr;
+		if (one_backing_interval) {
+			// A source dword can appear once per alias. Keep one exact entry per Guest VA;
+			// overlapping duplicate observations must not multiply future watcher references.
+			std::sort(aliases.begin(), aliases.end(), [](const auto& a, const auto& b) {
+				if (a.alias_vaddr != b.alias_vaddr) return a.alias_vaddr < b.alias_vaddr;
+				if (a.backing_offset != b.backing_offset) return a.backing_offset < b.backing_offset;
+				return a.size < b.size;
+			});
+			aliases.erase(std::unique(aliases.begin(), aliases.end(), [](const auto& a, const auto& b) {
+				return a.alias_vaddr == b.alias_vaddr && a.backing_offset == b.backing_offset &&
+				       a.size == b.size;
+			}), aliases.end());
+			for (const auto& alias: aliases) {
+				if (alias.source_vaddr != address || alias.size != sizeof(uint32_t) ||
+				    alias.backing_offset != intervals.front().offset) {
+					aliases.clear();
+					break;
+				}
+			}
+		}
+		const bool stable =
+		    one_backing_interval && !aliases.empty() &&
 		    Libs::LibKernel::Memory::GuestBackingMapGeneration() == map_generation;
 		m_pending_bda_stores.push_back({address, store.value, store.mask,
-		                                one_backing_interval ? backing : nullptr,
-		                                one_backing_interval ? intervals.front().offset : 0,
-		                                one_backing_interval});
+		                                stable ? backing : nullptr,
+		                                stable ? intervals.front().offset : 0,
+		                                stable ? map_generation : 0,
+		                                stable,
+		                                stable ? std::move(aliases)
+		                                       : std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> {}});
 	}
 }
 
