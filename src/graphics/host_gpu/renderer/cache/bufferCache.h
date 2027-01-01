@@ -764,9 +764,12 @@ private:
 		uint64_t address = 0;
 		uint32_t value = 0;
 		uint32_t mask = 0;
-		// GuestBackingAlias is stable for the process lifetime, unlike the Guest VA. Null means
-		// the range was not one contiguous direct-memory backing interval at admission.
+		// GuestBackingAlias and backing_offset identify the original physical backing, not a
+		// Guest VA that may later be unmapped and reused. has_backing is false for holes,
+		// non-direct mappings, or a dword spanning backing intervals.
 		const uint8_t* backing = nullptr;
+		uint64_t backing_offset = 0;
+		bool has_backing = false;
 	};
 	// GPU-thread-owned FIFO. Records keep their shader order and exact byte mask; only a future
 	// successful-prefix drain may pop from the front.
