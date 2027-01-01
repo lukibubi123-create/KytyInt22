@@ -5649,6 +5649,9 @@ void BufferCache::FillBuffer(uint64_t vaddr, uint64_t size, uint32_t value, bool
 	if (vaddr == 0) {
 		EXIT("BufferCache: invalid fill memory address\n");
 	}
+	if (HasPendingBdaStores()) {
+		EXIT_IF(!DrainPendingBdaStores());
+	}
 	(void)m_texture_cache.ClearMeta(vaddr);
 	if (!IsRegionGpuModified(vaddr, size)) {
 		// Access the guest mapping so write faults invalidate cached buffers and images.
@@ -5676,6 +5679,9 @@ bool BufferCache::TryWriteDataGpu(uint64_t vaddr, const uint32_t* data, uint64_t
 	if (vaddr == 0 || data == nullptr || size == 0 || (vaddr & 3u) != 0 || (size & 3u) != 0 ||
 	    size > 65536 || !GuestRange {vaddr, size}.Valid()) {
 		return false;
+	}
+	if (HasPendingBdaStores()) {
+		EXIT_IF(!DrainPendingBdaStores());
 	}
 	// Only bytes owned by recorded GPU work need ordering on the GPU timeline; everything else
 	// keeps the CPU write (which faults into the usual invalidation when tracked).
@@ -5819,6 +5825,9 @@ void BufferCache::CopyBuffer(uint64_t dst_vaddr, uint64_t src_vaddr, uint64_t si
 		EXIT("BufferCache: invalid copy range, src=0x%016" PRIx64 " dst=0x%016" PRIx64
 		     " size=0x%016" PRIx64 " src_gds=%d dst_gds=%d\n",
 		     src_vaddr, dst_vaddr, size, static_cast<int>(src_gds), static_cast<int>(dst_gds));
+	}
+	if (HasPendingBdaStores() && (dst_memory || src_memory)) {
+		EXIT_IF(!DrainPendingBdaStores());
 	}
 	// KYTY_ALIAS_BYTES: bytes a GPU-modified image owns without starting at the source (or at the
 	// destination) are not in guest memory either; the GPU path moves them into the buffer.
