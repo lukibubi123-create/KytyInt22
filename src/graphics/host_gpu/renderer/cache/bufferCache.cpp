@@ -1231,6 +1231,9 @@ void BufferCache::ChangeRegister(BufferId id) {
 		                            size_pages * sizeof(vk::DeviceAddress), 0);
 		buffer.is_deleted = true;
 	}
+	if (!RefreshBdaAliasPageTable()) {
+		m_bda_alias_generation = 0;
+	}
 }
 
 // KYTY_BUFFER_LRU_SKIP=1 (default off): draws touch the same buffers many times per GC tick. The
@@ -1302,6 +1305,131 @@ bool BufferCache::UpdateBufferBackingAliases(const Buffer& buffer) {
 	return true;
 }
 
+
+bool BufferCache::RefreshBdaAliasPageTable() {
+	if (!BackingCoherenceEnabled()) {
+		return true;
+	}
+	const auto generation = Libs::LibKernel::Memory::GuestBackingMapGeneration();
+	if (generation == 0 || (generation & 1u) != 0) {
+		return false;
+	}
+	if (generation == m_bda_alias_generation) {
+		return true;
+	}
+
+	struct CanonicalPage {
+		uint64_t address = 0;
+		BufferId id {};
+	};
+	std::map<uint64_t, CanonicalPage> canonical_pages;
+	for (const auto& [address, id]: m_buffers) {
+		(void)address;
+		if (IsBufferInvalid(id)) {
+			continue;
+		}
+		const auto& buffer = m_slot_buffers[id];
+		std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
+		uint64_t interval_generation = 0;
+		(void)Libs::LibKernel::Memory::QueryGuestBackingIntervals(
+		    buffer.CpuAddress(), buffer.Size(), &intervals, &interval_generation);
+		if (interval_generation != generation) {
+			return false;
+		}
+		for (const auto& interval: intervals) {
+			if ((interval.source_vaddr % CACHING_PAGESIZE) != 0 ||
+			    (interval.offset % CACHING_PAGESIZE) != 0 ||
+			    (interval.size % CACHING_PAGESIZE) != 0) {
+				continue; // Partial backing pages remain on the fail-stop/legacy path.
+			}
+			for (uint64_t offset = 0; offset < interval.size; offset += CACHING_PAGESIZE) {
+				const auto backing_page = interval.offset + offset;
+				const auto source_page = interval.source_vaddr + offset;
+				auto [it, inserted] = canonical_pages.emplace(
+				    backing_page, CanonicalPage {source_page, id});
+				if (!inserted && source_page < it->second.address) {
+					it->second = {source_page, id};
+				}
+			}
+		}
+	}
+
+	std::map<uint64_t, uint64_t> next_aliases;
+	std::map<uint64_t, vk::DeviceAddress> next_addresses;
+	for (const auto& [backing_page, canonical]: canonical_pages) {
+		(void)backing_page;
+		if (IsBufferInvalid(canonical.id)) {
+			return false;
+		}
+		const auto& buffer = m_slot_buffers[canonical.id];
+		if (canonical.address < buffer.CpuAddress() ||
+		    canonical.address + CACHING_PAGESIZE > buffer.CpuAddress() + buffer.Size()) {
+			return false;
+		}
+		std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
+		uint64_t alias_generation = 0;
+		(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
+		    canonical.address, CACHING_PAGESIZE, &aliases, &alias_generation);
+		if (alias_generation != generation) {
+			return false;
+		}
+		const auto device_address = buffer.BufferDeviceAddress() +
+		                            (canonical.address - buffer.CpuAddress());
+		for (const auto& alias: aliases) {
+			if (alias.size != CACHING_PAGESIZE ||
+			    (alias.alias_vaddr % CACHING_PAGESIZE) != 0 ||
+			    (alias.backing_offset % CACHING_PAGESIZE) != 0) {
+				continue;
+			}
+			const auto [it, inserted] = next_aliases.emplace(alias.alias_vaddr, canonical.address);
+			if (!inserted && it->second != canonical.address) {
+				return false;
+			}
+			next_addresses[alias.alias_vaddr] = device_address;
+		}
+	}
+
+	auto write_page = [&](uint64_t address, vk::DeviceAddress device_address) {
+		PageTable::PageRange pages {};
+		EXIT_IF(!PageTable::TryGetPageRange(address, CACHING_PAGESIZE, pages));
+		EXIT_IF(pages.last_exclusive - pages.first != 1);
+		EnsureBdaTableResident(pages.first, 1);
+		WriteDataBuffer(m_bda_pagetable_buffer, pages.first * sizeof(vk::DeviceAddress),
+		                &device_address, sizeof(device_address));
+	};
+
+	// Remove stale aliases first, restoring a normal registered buffer mapping if one owns the VA.
+	for (const auto& [alias_page, old_canonical]: m_bda_alias_to_canonical) {
+		(void)old_canonical;
+		if (next_aliases.contains(alias_page)) {
+			continue;
+		}
+		vk::DeviceAddress address = 0;
+		auto it = m_buffers.upper_bound(alias_page);
+		if (it != m_buffers.begin()) {
+			--it;
+			if (!IsBufferInvalid(it->second)) {
+				const auto& buffer = m_slot_buffers[it->second];
+				if (alias_page >= buffer.CpuAddress() &&
+				    alias_page + CACHING_PAGESIZE <= buffer.CpuAddress() + buffer.Size()) {
+					address = buffer.BufferDeviceAddress() + (alias_page - buffer.CpuAddress());
+				}
+			}
+		}
+		write_page(alias_page, address);
+	}
+	for (const auto& [alias_page, address]: next_addresses) {
+		write_page(alias_page, address);
+	}
+
+	if (next_aliases != m_bda_alias_to_canonical) {
+		InvalidateBdaSynchronization();
+	}
+	m_bda_alias_to_canonical = std::move(next_aliases);
+	m_bda_alias_generation = generation;
+	return Libs::LibKernel::Memory::GuestBackingMapGeneration() == generation;
+}
+
 bool BufferCache::RefreshBackingAliases() {
 	bool complete = true;
 	for (const auto& [address, id]: m_buffers) {
@@ -1310,7 +1438,7 @@ bool BufferCache::RefreshBackingAliases() {
 			complete = UpdateBufferBackingAliases(*buffer) && complete;
 		}
 	}
-	return complete;
+	return complete && RefreshBdaAliasPageTable();
 }
 
 void BufferCache::TouchBuffer(const Buffer& buffer) {
@@ -6854,6 +6982,7 @@ void BufferCache::PrepareBdaWrites() {
 	if (!BackingCoherenceEnabled()) {
 		return;
 	}
+	EXIT_IF(!RefreshBdaAliasPageTable());
 
 	// Reserve cache-backed BDA destinations not already covered by writable descriptors.
 	// Protect every alias while the batch is pending: CPU faults are serialized onto this GPU
@@ -6914,6 +7043,12 @@ void BufferCache::PrepareBdaWrites() {
 			}
 			bool ambiguous_alias = false;
 			for (const auto& interval: candidate_backing) {
+				if ((interval.source_vaddr % CACHING_PAGESIZE) != 0 ||
+				    (interval.offset % CACHING_PAGESIZE) != 0 ||
+				    (interval.size % CACHING_PAGESIZE) != 0) {
+					ambiguous_alias = true;
+					break;
+				}
 				std::vector<Libs::LibKernel::Memory::GuestBackingAliasRange> aliases;
 				uint64_t alias_generation = 0;
 				(void)Libs::LibKernel::Memory::QueryGuestBackingAliases(
@@ -6923,6 +7058,12 @@ void BufferCache::PrepareBdaWrites() {
 					break;
 				}
 				for (const auto& alias: aliases) {
+					if ((alias.alias_vaddr % CACHING_PAGESIZE) != 0 ||
+					    (alias.backing_offset % CACHING_PAGESIZE) != 0 ||
+					    (alias.size % CACHING_PAGESIZE) != 0) {
+						ambiguous_alias = true;
+						break;
+					}
 					const auto alias_end = alias.alias_vaddr + alias.size;
 					auto       it        = m_buffers.upper_bound(alias.alias_vaddr);
 					if (it != m_buffers.begin()) {
@@ -7147,6 +7288,23 @@ void BufferCache::SettleBdaWrites(uint64_t shader_hash) {
 		for (const auto page: writes.pages) {
 			written.Add(page, CACHING_PAGESIZE);
 		}
+	}
+
+	// The hardware bitmap reports the Guest VA used by the shader. Alias page-table entries
+	// point at one canonical buffer, so ownership and readback must settle that same VA page.
+	if (!m_bda_alias_to_canonical.empty()) {
+		RangeSet canonical_written;
+		written.ForEach([&](uint64_t begin, uint64_t end) {
+			for (auto page = Common::AlignDown(begin, CACHING_PAGESIZE); page < end;
+			     page += CACHING_PAGESIZE) {
+				const auto first = std::max(begin, page);
+				const auto last = std::min(end, page + CACHING_PAGESIZE);
+				const auto found = m_bda_alias_to_canonical.find(page);
+				const auto canonical = found != m_bda_alias_to_canonical.end() ? found->second : page;
+				canonical_written.Add(canonical + (first - page), last - first);
+			}
+		});
+		written = std::move(canonical_written);
 	}
 	// Resolve every batch candidate into the exact pages the dispatch reported. Reserved
 	// candidates activate their existing claim; ambiguous candidates install a new claim only
