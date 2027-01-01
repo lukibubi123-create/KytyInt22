@@ -321,6 +321,9 @@ public:
 	[[nodiscard]] bool HasPendingBdaStores() const noexcept {
 		return m_has_pending_bda_stores.load(std::memory_order_acquire);
 	}
+	[[nodiscard]] bool IsDrainingPendingBdaStores() const noexcept {
+		return m_draining_bda_stores;
+	}
 
 private:
 	friend struct BufferCacheTestAccess;
