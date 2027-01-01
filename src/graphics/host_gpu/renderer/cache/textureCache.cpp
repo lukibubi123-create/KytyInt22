@@ -4825,8 +4825,12 @@ void TextureCache::MarkGpuWritten(ImageId id) {
 	ActivateImageBackingWrite(id, backing_claim);
 	if (image.info.HasStencil()) {
 		const auto stencil_id = AssociateStencil(id, image.info.stencil);
+		auto& stencil = m_slot_images[stencil_id];
 		TrackImage(stencil_id);
-		CommitGpuWrite(m_slot_images[stencil_id]);
+		uint64_t stencil_claim = 0;
+		EXIT_IF(!ClaimImageBackingWrite(stencil_id, stencil, WriteClaim {}, stencil_claim));
+		CommitGpuWrite(stencil);
+		ActivateImageBackingWrite(stencil_id, stencil_claim);
 	}
 }
 
@@ -5129,7 +5133,7 @@ bool TextureCache::ResolveImageBackingOwnerLocked(
 	if (image == nullptr || !image->registered) {
 		return false;
 	}
-	const bool stencil_owner = image->depth_id.operator bool();
+	const bool stencil_owner = static_cast<bool>(image->depth_id);
 	const auto depth_id = stencil_owner ? image->depth_id : ImageId {};
 	if (stencil_owner) {
 		const auto* depth = m_slot_images.try_get(depth_id);
@@ -5471,10 +5475,6 @@ bool TextureCache::ClearImageFromBuffer(CommandBuffer& command, uint64_t address
 	                clear, "clear-from-buffer")) {
 		return false;
 	}
-	if (stencil_id) {
-		TrackImage(stencil_id);
-		CommitGpuWrite(m_slot_images[stencil_id]);
-	}
 	return true;
 }
 
@@ -5611,6 +5611,11 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 	    !ClaimImageBackingWrite(id, image, WriteClaim {}, backing_claim)) {
 		return false;
 	}
+	uint64_t stencil_claim = 0;
+	if (stencil_id &&
+	    !ClaimImageBackingWrite(stencil_id, m_slot_images[stencil_id], WriteClaim {}, stencil_claim)) {
+		return false;
+	}
 	command.EndRendering();
 	// Recorder-aware (no drain): the transitions go through the batcher (Identity() targets).
 	const auto sink = command.HelperSink();
@@ -5645,6 +5650,7 @@ bool TextureCache::ClearImage(CommandBuffer& command, ImageId id, vk::Format for
 		CommitGpuWrite(image);
 		if (stencil_id) {
 			CommitGpuWrite(m_slot_images[stencil_id]);
+			ActivateImageBackingWrite(stencil_id, stencil_claim);
 		}
 		ActivateImageBackingWrite(id, backing_claim);
 		return true;
