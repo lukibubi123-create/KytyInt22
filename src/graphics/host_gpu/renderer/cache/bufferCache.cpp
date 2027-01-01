@@ -7646,6 +7646,8 @@ void BufferCache::QueueBdaStoreLog(std::span<const FaultManager::BdaStore> store
 	// fault handler's synchronous FIFO drain.
 	for (const auto& store: stores) {
 		const auto address = store.Address() & ~uint64_t {3};
+		const auto admission_generation =
+		    Libs::LibKernel::Memory::GuestBackingMapGeneration();
 		const auto* backing = static_cast<const uint8_t*>(
 		    Libs::LibKernel::Memory::GuestBackingAlias(address, sizeof(uint32_t)));
 		std::vector<Libs::LibKernel::Memory::GuestBackingInterval> intervals;
@@ -7680,7 +7682,8 @@ void BufferCache::QueueBdaStoreLog(std::span<const FaultManager::BdaStore> store
 			}
 		}
 		const bool stable =
-		    one_backing_interval && !aliases.empty() &&
+		    one_backing_interval && !aliases.empty() && admission_generation != 0 &&
+		    (admission_generation & 1u) == 0 && admission_generation == map_generation &&
 		    Libs::LibKernel::Memory::GuestBackingMapGeneration() == map_generation;
 		PendingBdaStore pending {address, store.value, store.mask,
 		                         stable ? backing : nullptr,
