@@ -1214,6 +1214,7 @@ bool QueryGuestBackingIntervals(uint64_t vaddr, uint64_t size,
 	uint64_t covered_until = vaddr;
 	uint64_t active_source_start = 0;
 	uint64_t active_backing_start = 0;
+	uint64_t active_mapping_tag = 0;
 	bool     have_active_source = false;
 	for (const auto& segment: source) {
 		const auto segment_end = segment.vaddr + segment.size;
@@ -1228,7 +1229,7 @@ bool QueryGuestBackingIntervals(uint64_t vaddr, uint64_t size,
 				return false;
 			}
 			const auto expected_offset = active_backing_start + (segment.vaddr - active_source_start);
-			if (segment.offset != expected_offset) {
+			if (segment.offset != expected_offset || segment.mapping_tag != active_mapping_tag) {
 				return false;
 			}
 			if (segment_end <= covered_until) {
@@ -1240,6 +1241,7 @@ bool QueryGuestBackingIntervals(uint64_t vaddr, uint64_t size,
 			covered_until = segment_end;
 			active_source_start = segment.vaddr;
 			active_backing_start = segment.offset;
+			active_mapping_tag = segment.mapping_tag;
 			continue;
 		}
 		intervals->push_back({segment.vaddr, segment.offset, segment.size});
@@ -1247,6 +1249,7 @@ bool QueryGuestBackingIntervals(uint64_t vaddr, uint64_t size,
 		covered_until = segment_end;
 		active_source_start = segment.vaddr;
 		active_backing_start = segment.offset;
+		active_mapping_tag = segment.mapping_tag;
 		have_active_source = true;
 	}
 	if (covered_until != vaddr + size) {
