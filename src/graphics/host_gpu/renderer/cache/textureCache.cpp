@@ -4234,7 +4234,15 @@ ImageId TextureCache::AssociateStencil(ImageId depth_id, GuestRange stencil) {
 	return association;
 }
 
+void TextureCache::EnsurePendingBdaStoresDrained() {
+	if (m_buffer_cache.HasPendingBdaStores() &&
+	    !m_buffer_cache.IsDrainingPendingBdaStores()) {
+		EXIT_IF(!m_buffer_cache.DrainPendingBdaStores());
+	}
+}
+
 ImageId TextureCache::FindImage(ImageDesc& desc, bool exact_format, RepeatLookup* record) {
+	EnsurePendingBdaStoresDrained();
 	KYTY_PROFILER_DETAIL_FUNCTION();
 	if (record != nullptr) {
 		*record = {};
@@ -4536,6 +4544,7 @@ void TextureCache::EraseSurfaceMeta(uint64_t address) {
 }
 
 void TextureCache::UpdateImage(ImageId id) {
+	EnsurePendingBdaStoresDrained();
 	std::scoped_lock lock {m_lock};
 	auto&            image = m_slot_images[id];
 	TouchImage(image);
@@ -4618,6 +4627,7 @@ void PrintSummary() {
 
 ImageId TextureCache::FindImageFromRange(uint64_t address, uint64_t size, bool ensure_valid,
                                          bool buffer_sync) {
+	EnsurePendingBdaStoresDrained();
 	if (!GuestRange {address, size}.Valid()) {
 		return {};
 	}
@@ -4702,6 +4712,7 @@ ImageId TextureCache::FindImageFromRangeLocked(uint64_t address, uint64_t size, 
 }
 
 vk::ImageView TextureCache::FindTexture(ImageId id, const ImageDesc& desc) {
+	EnsurePendingBdaStoresDrained();
 	std::scoped_lock lock {m_lock};
 	auto&            image = m_slot_images[id];
 	TouchImage(image);
@@ -4752,6 +4763,7 @@ vk::ImageView TextureCache::FindTexture(ImageId id, const ImageDesc& desc) {
 
 vk::ImageView TextureCache::FindRenderTarget(ImageId id, const ImageDesc& desc,
                                              const vk::Rect2D* written) {
+	EnsurePendingBdaStoresDrained();
 	if (desc.type != BindingType::RenderTarget) {
 		EXIT("TextureCache: invalid color-target binding\n");
 	}
@@ -4798,6 +4810,7 @@ vk::ImageView TextureCache::FindRenderTarget(ImageId id, const ImageDesc& desc,
 }
 
 vk::ImageView TextureCache::FindDepthTarget(ImageId id, const ImageDesc& desc) {
+	EnsurePendingBdaStoresDrained();
 	if (desc.type != BindingType::DepthTarget) {
 		EXIT("TextureCache: invalid depth-target binding\n");
 	}
@@ -4872,6 +4885,7 @@ vk::ImageView TextureCache::FindDepthTarget(ImageId id, const ImageDesc& desc) {
 }
 
 void TextureCache::MarkGpuWritten(ImageId id) {
+	EnsurePendingBdaStoresDrained();
 	std::scoped_lock lock {m_lock};
 	auto&            image = m_slot_images[id];
 	if (!image.registered || image.depth_id) {
@@ -5465,6 +5479,7 @@ void TextureCache::CommitGpuWrite(Image& image, const WriteClaim& claim) {
 
 bool TextureCache::ClearImageFromBuffer(CommandBuffer& command, uint64_t address, uint64_t size,
                                         uint32_t packed_clear) {
+	EnsurePendingBdaStoresDrained();
 	KYTY_GPU_OP_SITE("texcache.clear_from_buffer");
 	if (command.IsInvalid() || !GuestRange {address, size}.Valid()) {
 		EXIT("TextureCache: invalid image clear\n");
@@ -7985,6 +8000,7 @@ void TextureCache::ReportVram() {
 }
 
 void TextureCache::ProcessDownloadImages() {
+	EnsurePendingBdaStoresDrained();
 	if (!m_readback_linear_images && !m_readback_tiled_images) {
 		return;
 	}
