@@ -142,9 +142,7 @@ public:
 
 	[[nodiscard]] bool HandleFault(PageFaultAccess access, uint64_t fault_vaddr) noexcept;
 	// GPU-thread barrier for CP-side Guest reads that bypass page-fault handling.
-	[[nodiscard]] bool DrainPendingBdaStores() {
-		return GuestGpu::IsGpuThread() && m_buffer_cache.DrainPendingBdaStores();
-	}
+	[[nodiscard]] bool DrainPendingBdaStores();
 	[[nodiscard]] bool InvalidateMemory(uint64_t vaddr, uint64_t size);
 	// A host write of the whole of [vaddr, vaddr + size) is about to happen (an APR file read):
 	// when resource tracking watches any of its pages, one invalidation of the range (as the
