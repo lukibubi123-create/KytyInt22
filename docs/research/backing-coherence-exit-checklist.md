@@ -88,8 +88,11 @@ here describes source integration; it does not imply a successful build or runti
 - Mapping writers publish odd/even transaction generations around OS view changes,
   including nested remaps and rollback. Alias readers validate the generation before,
   during, and after the snapshot and fail fast rather than treating contention as no aliases.
-- The backing alias lookup uses a lazy generation-tagged augmented interval tree, a
-  non-aliased mapping fast path, and concurrent readers of the immutable cached index.
+- The backing alias lookup uses a lazy generation-tagged backing-offset-sorted vector,
+  a non-aliased mapping fast path, and concurrent readers of the immutable cached index.
+  Source intervals are partitioned at all overlapping alias boundaries. If the derived
+  index mutex is contended, the GPU path scans the already shared-locked mapping table
+  rather than blocking or treating contention as an empty alias set.
 - Ownership interval queries, conflict discovery, partial publication, and splitting use
   ordered/overlap-limited lookups. The remaining linear work is on registry mutation and
   owner-wide transitions, not the optimized read-side probes.
@@ -249,13 +252,25 @@ validation remain separate acceptance requirements.
 - Acceptance: deterministic mapping-change and concurrent-index-reader tests; no deadlock,
   stale snapshot, orphaned reservation, or dispatch recorded without a valid ownership plan.
 
-### 5. Alias-index correctness and lifecycle — OPEN / VALIDATION
+### 5. Alias-query correctness and lifecycle — IMPLEMENTED / VALIDATION OPEN
 
-- The lazy backing-offset segment tree and per-mapping alias flags need executable
-  tests for long intervals, nested/adjacent mappings, split/unmap/remap, failed unmap
-  rollback, and concurrent readers during generation changes.
-- Acceptance: compare indexed results against a simple exhaustive reference model
-  over randomized mapping sets and operation sequences.
+- The old augmented interval tree and per-mapping alias flags have been removed.
+  `QueryAliases` uses a generation-tagged sorted vector of mapping entries and clips
+  each source interval against every overlapping backing mapping. It partitions the
+  source view itself at alias boundaries, preserving exact source/alias VA
+  correspondence across partial overlaps.
+- If the derived-index mutex is busy, the query uses an exhaustive scan of the
+  stable shared-locked mapping table. It never waits for the index mutex on the GPU
+  path. A mapping-table lock conflict or odd/changed mapping generation still fails
+  closed and requires retry; it is not interpreted as an empty alias set.
+- The Windows fixture `TestGuestBackingAliasQuery` covers whole-range and partial
+  translation, overlap partitioning, source holes, split mappings, unmap/remap, and
+  mapping-generation changes. Its expected offsets were corrected to match the
+  fixture's actual mapping arguments (`physical` for the first source byte and
+  `physical + page` for the second page).
+- Remaining acceptance: run the fixture in the supported Windows CTest matrix and
+  add randomized/model-based mapping sequences for long/nested/adjacent ranges,
+  failed-unmap rollback, and concurrent readers during generation changes.
 
 ### 6. Ownership-registry invariants and lifecycle — OPEN / VALIDATION
 
@@ -287,3 +302,23 @@ Do not replace the registry vector, add lock-free mutation, or tune fault-path c
 until all correctness blockers above are closed and the validation gate is green.
 After that, measure scaling and frame-level impact with reproducible workloads; do not
 treat synthetic microbenchmark timings as emulator performance claims.
+
+
+## Documentation and implementation consistency (2027-01-01)
+
+The alias-query implementation and its regression fixture have now been audited
+against the current source. The earlier tree-based description is obsolete: the
+runtime uses a sorted mapping vector plus exact overlap partitioning and a
+non-blocking linear fallback for derived-index contention. The test's backing
+offset expectations are based on the actual `KernelMapNamedDirectMemory` offsets,
+not on a presumed page shift.
+
+The BDA multi-alias dispatch path is source-integrated and has a focused GPU
+integration test, but its Vulkan execution remains open. The BDA store-log retry
+queue is still a correctness blocker. Mapping-admission and alias-watcher retry
+hardening are implemented but still need deterministic concurrency tests.
+
+The latest Windows workflow for branch head `f04b78f` is in progress. This
+documentation does not claim that build, CTest, or GPU runtime validation has
+passed. Keep the validation gate open until the workflow completes and the
+Vulkan-only tests are run on a supported device.
